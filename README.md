@@ -11,7 +11,8 @@ crown a winner (or a tie) at the end.
 
 Built for phones that get passed hand to hand: it holds a Screen Wake Lock
 while a turn is in play so the display can't dim mid-game, and there are no
-accounts and no backend. A game in progress is kept in `localStorage` (a
+accounts. The game runs entirely on the device; a small server for submitting
+words from other phones is in progress (see [Server](#server)). A game in progress is kept in `localStorage` (a
 single slot), saved at each turn boundary, so if the tab closes or the phone
 dies mid-turn you can resume from the start of the current player's turn — the
 interrupted turn itself replays from the beginning rather than restoring any
@@ -73,12 +74,46 @@ salad_bowl/
 │   ├── words/            # Word normalization + bowl pick/switch (+ tests)
 │   ├── wordSources/      # WordSource implementations (LocalWordSource)
 │   └── test/             # Vitest setup (jest-dom), renderWithSound helper
+├── server/               # Word-submission server (Hono), its own npm package
 ├── .github/workflows/    # test.yml (CI), build_and_deploy.yml (GitHub Pages)
 ├── eslint.config.js      # ESLint flat config
 ├── tsconfig.json         # Project references → tsconfig.app.json / tsconfig.node.json
 ├── vite.config.ts        # Vite + Vitest config; base path /salad_bowl/
 └── .nvmrc                # Pins the Node version
 ```
+
+## Server
+
+`server/` is a small [Hono](https://hono.dev) app that will let guests submit
+words from their own phones. So far it only has a health check, and the game
+doesn't use it yet. It is a separate npm package with its own dependencies and
+tests. Node runs the TypeScript directly, so there is no build step.
+
+```sh
+cd server
+npm ci
+npm run dev                             # restarts when files change
+curl -i http://127.0.0.1:3000/health    # {"status":"ok"}
+npm run typecheck                       # Node doesn't check types itself
+npx vitest run
+```
+
+| Variable          | Default                                       | Description                                             |
+| ----------------- | --------------------------------------------- | ------------------------------------------------------- |
+| `PORT`            | `3000`                                        | Port to listen on, on `127.0.0.1` only                  |
+| `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated origins allowed to read responses (CORS) |
+
+To let the live game reach it, allow the GitHub Pages origin and expose the
+port over HTTPS with [Tailscale Funnel](https://tailscale.com/kb/1223/tailscale-funnel):
+
+```sh
+ALLOWED_ORIGINS=https://bryanluu.github.io npm start
+sudo tailscale funnel --bg 3000             # in another terminal
+sudo tailscale funnel --https=443 off       # take it offline again
+```
+
+Funnel makes the port public, and CORS only restricts browsers, so any limits
+must be enforced by the server.
 
 ## Architecture notes
 
@@ -131,7 +166,8 @@ npx vitest run     # single pass
 ```
 
 - **Test** (`.github/workflows/test.yml`) — lints and runs the test suite on
-  every pull request and push to `main`; it's a required status check.
+  every pull request and push to `main`; it's a required status check. A
+  separate `Server` job type-checks and tests `server/`.
 - **Build & Deploy** (`.github/workflows/build_and_deploy.yml`) — builds and
   deploys to GitHub Pages on pushes to `main`. The Vite base path is
   `/salad_bowl/` to match the Pages subpath, which is why asset URLs are
