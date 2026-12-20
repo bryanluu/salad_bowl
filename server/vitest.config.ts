@@ -5,5 +5,6 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
+    env: { ALLOWED_ORIGINS: 'https://allowed.example' },
   },
 })

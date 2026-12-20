@@ -7,7 +7,10 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 // Comma-separated list, e.g. "https://example.com,http://localhost:5173"
-const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? 'http://localhost:5173')
+// Vite's dev server can be opened at either default address, and the browser
+// treats them as different origins.
+const defaultOrigins = 'http://localhost:5173,http://127.0.0.1:5173'
+const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? defaultOrigins)
   .split(',')
   .map((origin) => origin.trim())
   .filter((origin) => origin !== '')
