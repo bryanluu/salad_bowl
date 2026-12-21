@@ -832,6 +832,11 @@ footer .logo {
   letter-spacing: 0.2em;
 }
 
+.room-panel__qr {
+  display: block;
+  margin: var(--space-2) auto;
+}
+
 .room-panel__message {
   font-size: var(--fs-sm);
   color: var(--color-text-muted);

@@ -8,6 +8,8 @@ import { generateWord } from "../words/generateWord.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects"
 import { useRoom, type RoomState } from "../hooks/useRoom.ts"
 import { closeRoom } from "../rooms/roomsApi.ts"
+import { joinUrl } from "../rooms/joinUrl.ts"
+import { QRCodeSVG } from "qrcode.react"
 
 function WordEntry({ word, onClick }: { word: Word, onClick: () => void }) {
   return (
@@ -29,6 +31,13 @@ function RoomPanel({ state }: { state: RoomState }) {
       {state.status === 'ready' && <>
         <p className="room-panel__label">{copy.wordEntry.room.codeLabel}</p>
         <p className="room-panel__code">{state.room.code}</p>
+        <QRCodeSVG
+          className="room-panel__qr"
+          value={joinUrl(state.room.code)}
+          size={160}
+          title={copy.wordEntry.room.qrLabel(state.room.code)}
+          role="img"
+        />
         <p className="room-panel__message">{copy.wordEntry.room.help}</p>
       </>}
     </div>

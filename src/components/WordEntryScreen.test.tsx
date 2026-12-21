@@ -56,6 +56,7 @@ describe('WordEntryScreen room', () => {
 
     expect(screen.getByText(copy.wordEntry.room.creating)).toBeInTheDocument()
     expect(await screen.findByText('ABCD')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: copy.wordEntry.room.qrLabel('ABCD') })).toBeInTheDocument()
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ wordLimit: 20 })
   })
 
