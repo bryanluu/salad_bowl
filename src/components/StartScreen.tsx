@@ -15,7 +15,7 @@ function StartScreen({ onStart, onResume }: { onStart: () => void, onResume?: ()
           {copy.start.title}
         </h1>
       </header>
-      <img src={assetUrl("logo.svg")} alt="Cartoon of a smiling salad bowl" className="logo" />
+      <img src={assetUrl("logo.svg")} alt={copy.start.logoAlt} className="logo" />
       {onResume ?
         <>
           <button className="btn btn--primary" onClick={() => { play("tap"); onResume() }} autoFocus>{copy.start.resumeButton}</button>

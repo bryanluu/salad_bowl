@@ -184,7 +184,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
 
       {(count < source.maxWords) && <form className="input-add" onSubmit={(event) => event.preventDefault()}>
         <label className="sr-only" htmlFor="word-input">
-          Word
+          {copy.wordEntry.inputLabel}
         </label>
         <input
           className="input"

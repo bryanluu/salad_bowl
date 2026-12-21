@@ -148,3 +148,11 @@ describe("WordEntryScreen room", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe("WordEntryScreen prompt input", () => {
+  it("is labelled for screen readers", () => {
+    renderScreen({ status: "off" })
+
+    expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toHaveAttribute("placeholder", copy.wordEntry.placeholder)
+  })
+})
