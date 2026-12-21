@@ -133,7 +133,13 @@ describe('GET /rooms/:code', () => {
     const response = await app.request(`/rooms/${code}`)
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ code, wordLimit: 20, status: 'open' })
+    expect(await response.json()).toEqual({
+      code,
+      wordLimit: 20,
+      phoneWordLimit: null,
+      status: 'open',
+      wordCount: 0,
+    })
   })
 
   it('responds with 404 for an unknown code', async () => {
