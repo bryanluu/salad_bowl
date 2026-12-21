@@ -64,10 +64,11 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
   const assignedPlayers = newConfig.teams.reduce((sum, t) => sum + t.players, 0)
   const validation = validateRoster(newConfig.teams, newConfig.totalPlayers)
 
+  // Phones have nothing to add when every prompt is generated.
+  const showPhoneOptions = !newConfig.generateAllWords
+  const collectsFromPhones = showPhoneOptions && newConfig.collectWordsFromPhones
   // A custom code only matters when a room will be created for it.
-  const wantsCustomRoomCode = newConfig.collectWordsFromPhones
-    && newConfig.useCustomRoomCode
-    && !newConfig.generateAllWords
+  const wantsCustomRoomCode = collectsFromPhones && newConfig.useCustomRoomCode
   const roomCodeValidation = validateRoomCode(newConfig.customRoomCode)
   const { availability: roomCodeAvailability, checkNow: checkRoomCodeNow } = useRoomCodeAvailability(
     newConfig.customRoomCode,
@@ -218,8 +219,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
           />
         </div>
 
-        {/* Phones have nothing to add when every prompt is generated. */}
-        {!newConfig.generateAllWords && (
+        {showPhoneOptions && (
           <div className="field-row">
             <label className="field-row__label" htmlFor="collect-words-from-phones">
               {copy.gameSetup.collectWordsFromPhonesLabel}
@@ -234,7 +234,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
           </div>
         )}
 
-        {!newConfig.generateAllWords && newConfig.collectWordsFromPhones && (
+        {collectsFromPhones && (
           <div className="field-row">
             <label className="field-row__label" htmlFor="use-custom-room-code">
               {copy.gameSetup.customRoomCode.label}
@@ -249,7 +249,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
           </div>
         )}
 
-        {!newConfig.generateAllWords && newConfig.collectWordsFromPhones && newConfig.useCustomRoomCode && (
+        {wantsCustomRoomCode && (
           <div className="room-code">
             <label className="sr-only" htmlFor="custom-room-code">
               {copy.gameSetup.customRoomCode.inputLabel}

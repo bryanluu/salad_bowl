@@ -32,7 +32,7 @@ export interface GameConfig {
   shuffleTeamOrder: boolean
   hideWordsDuringEntry: boolean
   generateAllWords: boolean
-  // Guests add prompts from their own phones, using a room code.
+  // Players add prompts from their own phones, using a room code.
   collectWordsFromPhones: boolean
   // The host picks the room code instead of getting a random one.
   useCustomRoomCode: boolean

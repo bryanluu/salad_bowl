@@ -108,11 +108,11 @@ export const copy = {
     removeLabel: 'Remove prompt',
     room: {
       codeLabel: 'Room code',
-      creating: 'Setting up a room…',
       codeTaken: 'That room code was just taken, so add prompts on this phone.',
-      failed: "Couldn't set up a room, so add prompts on this phone.",
       copiedLabel: 'Copied!',
       copyLinkLabel: 'Copy join link',
+      creating: 'Setting up a room…',
+      failed: "Couldn't set up a room, so add prompts on this phone.",
       help: 'Scan or copy this code to add prompts',
       joinLinkLabel: 'Join link',
       qrLabel: (code: string) => `QR code to join room ${code}`,

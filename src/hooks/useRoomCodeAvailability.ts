@@ -25,7 +25,7 @@ async function askServer(code: string): Promise<CheckedAvailability> {
 export function useRoomCodeAvailability(code: string, enabled: boolean) {
   const [result, setResult] = useState<CheckResult | null>(null)
 
-  useEffect(() => {
+  useEffect(function checkAfterTypingPauses() {
     if (!enabled) return
     let ignore = false
     const timer = setTimeout(() => {

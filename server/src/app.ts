@@ -48,14 +48,9 @@ export function createApp(db: DatabaseSync) {
   })
 
   app.get('/rooms/:code', (c) => {
-    const roomCode = c.req.param('code')
-    const room = findRoom(db, roomCode)
-    if (room) {
-      return c.json(room)
-    } else {
-      c.status(404)
-      return c.json({ error: 'room-not-found' })
-    }
+    const room = findRoom(db, c.req.param('code'))
+    if (!room) return c.json({ error: 'room-not-found' }, 404)
+    return c.json(room)
   })
 
   app.post('/rooms/:code/close', (c) => {
