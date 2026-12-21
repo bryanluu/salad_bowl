@@ -837,6 +837,22 @@ footer .logo {
   margin: var(--space-2) auto;
 }
 
+.copy-link {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+/* Read-only, so it looks like a disabled field but can still be selected. */
+.copy-link__input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+}
+
 .room-panel__message {
   font-size: var(--fs-sm);
   color: var(--color-text-muted);

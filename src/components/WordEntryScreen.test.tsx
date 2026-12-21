@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import WordEntryScreen from './WordEntryScreen'
 import { LocalWordSource } from '../wordSources/LocalWordSource'
 import { copy } from '../copy/en'
 import type { GameConfig } from '../types'
 import type { RoomState } from '../hooks/useRoom'
 import { renderWithSound } from '../test/renderWithSound'
+import { joinUrl } from '../rooms/joinUrl'
 
 const fetchMock = vi.fn()
 const readyRoom: RoomState = { status: 'ready', room: { code: 'ABCD', hostToken: 'secret' } }
@@ -70,6 +71,38 @@ describe('WordEntryScreen room', () => {
 
     expect(screen.getByText('ABCD')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: copy.wordEntry.room.qrLabel('ABCD') })).toBeInTheDocument()
+  })
+
+  it('shows the join link as text', () => {
+    renderScreen(readyRoom)
+
+    const link = screen.getByLabelText(copy.wordEntry.room.joinLinkLabel)
+    expect(link).toHaveValue(joinUrl('ABCD'))
+    expect(link).toHaveAttribute('readonly')
+  })
+
+  it('copies the join link', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    renderScreen(readyRoom)
+
+    fireEvent.click(screen.getByRole('button', { name: copy.wordEntry.room.copyLinkLabel }))
+
+    expect(writeText).toHaveBeenCalledWith(joinUrl('ABCD'))
+    expect(await screen.findByRole('button', { name: copy.wordEntry.room.copiedLabel })).toBeInTheDocument()
+  })
+
+  it('selects the join link when copying is refused', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('Not allowed'))
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    renderScreen(readyRoom)
+    const link = screen.getByLabelText<HTMLInputElement>(copy.wordEntry.room.joinLinkLabel)
+
+    fireEvent.click(screen.getByRole('button', { name: copy.wordEntry.room.copyLinkLabel }))
+
+    await waitFor(() => expect(link.selectionEnd).toBe(link.value.length))
+    expect(link.selectionStart).toBe(0)
+    expect(screen.getByRole('button', { name: copy.wordEntry.room.copyLinkLabel })).toBeInTheDocument()
   })
 
   it('lets the host add prompts when the server is unreachable', () => {

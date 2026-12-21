@@ -10,6 +10,7 @@ import type { RoomState } from "../hooks/useRoom.ts"
 import { closeRoom } from "../rooms/roomsApi.ts"
 import { joinUrl } from "../rooms/joinUrl.ts"
 import { QRCodeSVG } from "qrcode.react"
+import { Check, Copy } from "lucide-react"
 
 function WordEntry({ word, onClick }: { word: Word, onClick: () => void }) {
   return (
@@ -19,6 +20,57 @@ function WordEntry({ word, onClick }: { word: Word, onClick: () => void }) {
         &times;
       </button>
     </li>
+  )
+}
+
+// How long the button shows "Copied!" before going back to the copy icon.
+const copiedDisplayMs = 2000
+
+// The join link as text, for players who can't scan the QR code.
+function CopyLink({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(function resetCopiedAfterAWhile() {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), copiedDisplayMs)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+    } catch (error) {
+      // Some browsers refuse clipboard access. Select the link instead, so
+      // the host can copy it by hand.
+      console.warn('Could not copy the join link:', error)
+      inputRef.current?.select()
+    }
+  }
+
+  return (
+    <div className="copy-link">
+      <label className="sr-only" htmlFor="join-link">{copy.wordEntry.room.joinLinkLabel}</label>
+      <input
+        className="input copy-link__input"
+        id="join-link"
+        type="text"
+        value={url}
+        ref={inputRef}
+        readOnly
+        onFocus={(event) => event.currentTarget.select()}
+      />
+      <button
+        className="btn btn--secondary btn--icon"
+        type="button"
+        aria-label={copied ? copy.wordEntry.room.copiedLabel : copy.wordEntry.room.copyLinkLabel}
+        title={copied ? copy.wordEntry.room.copiedLabel : copy.wordEntry.room.copyLinkLabel}
+        onClick={handleCopy}
+      >
+        {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+      </button>
+    </div>
   )
 }
 
@@ -40,6 +92,7 @@ function RoomPanel({ state }: { state: RoomState }) {
           title={copy.wordEntry.room.qrLabel(state.room.code)}
           role="img"
         />
+        <CopyLink url={joinUrl(state.room.code)} />
         <p className="room-panel__message">{copy.wordEntry.room.help}</p>
       </>}
     </div>
