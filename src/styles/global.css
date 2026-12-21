@@ -854,6 +854,7 @@ footer .logo {
 .room-panel__qr {
   width: fit-content;
   margin: var(--space-3) auto 0;
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   overflow: hidden;
   line-height: 0;
