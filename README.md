@@ -90,8 +90,9 @@ salad_bowl/
 SQLite, using Node's built-in [`node:sqlite`](https://nodejs.org/api/sqlite.html).
 When the host ticks **Collect prompts from phones?** in game setup, tapping
 **Start game** creates a room, and word entry shows its code, a QR code and a
-copyable join link. Tapping **Done** closes the room. Players can't add prompts
-from their phones yet; that comes in a later ticket.
+copyable join link. Tapping **Done** closes the room. The server can already
+store prompts sent from phones, but the page players open to send them comes
+in a later ticket.
 
 It is a separate npm package with its own dependencies and tests. Node runs
 the TypeScript directly, so there is no build step.
@@ -113,19 +114,54 @@ npx vitest run
 
 ### Endpoints
 
-| Endpoint                    | Description                                                                  |
-| --------------------------- | ---------------------------------------------------------------------------- |
-| `GET /health`               | `{ "status": "ok" }`                                                         |
-| `POST /rooms`               | Body `{ wordLimit, code? }`. `201` with `{ code, hostToken }`; `400` if invalid; `409` if the code is in use |
-| `GET /rooms/:code`          | `{ code, wordLimit, status }` (no host token), or `404`                      |
-| `POST /rooms/:code/close`   | Needs `Authorization: Bearer <hostToken>`. `403` for a wrong token, `404` for an unknown room |
+| Endpoint                                   | Description                                                                                                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                              | `{ "status": "ok" }`                                                                                                                                    |
+| `POST /rooms`                              | Body `{ wordLimit, phoneWordLimit?, code? }`. `201` with `{ code, hostToken }`; `400` if invalid; `409` if the code is in use                           |
+| `GET /rooms/:code`                         | `{ code, wordLimit, phoneWordLimit, status, wordCount }` (no host token), or `404`                                                                      |
+| `PUT /rooms/:code/players/:playerId/words` | Body `{ words }`. Replaces this phone's prompts; `200` with `{ words }`. See below for errors                                                           |
+| `GET /rooms/:code/players/:playerId/words` | `{ words }`: this phone's prompts. `400` for a bad player id, `404` for an unknown room                                                                 |
+| `POST /rooms/:code/close`                  | Needs `Authorization: Bearer <hostToken>`. `200` with `{ status, words }`, every prompt in the room; `403` for a wrong token, `404` for an unknown room |
 
 - **Codes:** random codes are 4 letters without I or O. A custom code is 4–8
   capital letters (lowercase is converted).
 - **Expiry:** a room counts as open only until it's closed or 24 hours old.
-  After that it reports `closed`, and its code can be used again.
+  After that it reports `closed`, and its code can be used again. Reusing a
+  code deletes the old room's prompts.
 - **Host token:** only the device that created a room gets its token, so only
   it can close the room.
+- **Players:** a `playerId` is a UUID the phone makes once and keeps. It stands
+  for one phone, not one person: several people can share a phone.
+- **Limits:** `wordLimit` caps the whole room. `phoneWordLimit` (1–15) is
+  optional and caps each phone; leave it out when phones are shared.
+- **Prompts:** each is 3–50 characters once trimmed. Duplicates are compared
+  the way the app compares them (case, spaces and punctuation ignored), against
+  other phones' prompts and within the list. A phone's own earlier prompts
+  don't count, since a `PUT` replaces them.
+
+Sending prompts can fail with:
+
+| Status | `error`             | Meaning                                                                                    |
+| ------ | ------------------- | ------------------------------------------------------------------------------------------ |
+| `400`  | `invalid-player-id` | The player id isn't a UUID                                                                 |
+| `400`  | `invalid-words`     | Not a list of up to 450 strings, or some prompts are too short or long (listed in `words`) |
+| `400`  | `too-many-words`    | More than the room's `phoneWordLimit`                                                      |
+| `404`  | `room-not-found`    | No room has that code                                                                      |
+| `409`  | `room-closed`       | The room is closed or expired                                                              |
+| `409`  | `room-full`         | The room has no space for the list; `spaceLeft` says how much there is                     |
+| `409`  | `duplicate-words`   | Another phone already sent these, or the list repeats them (listed in `words`)             |
+
+`400` means the request itself is wrong; `409` means it clashes with the room
+as it is now.
+
+### Database migrations
+
+`server/src/db.ts` keeps a list of SQL migrations and records how many have
+run in SQLite's [`user_version`](https://www.sqlite.org/pragma.html#pragma_user_version).
+On startup the server runs the ones a database file hasn't had yet, each in a
+transaction, so restarting it upgrades an existing `salad-bowl.db` in place.
+To change the schema, add a migration to the end of the list; never edit one
+that has shipped.
 
 ### Developing with the server
 
