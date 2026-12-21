@@ -1,42 +1,61 @@
 import { DatabaseSync } from 'node:sqlite'
 
-// Each migration changes the schema once. They run in order, and the database
-// file remembers how many it has had in `PRAGMA user_version` (0 for a new
-// file), so each runs exactly once per file. Never edit one that has shipped:
-// add a new one to the end instead.
+// Each migration changes the schema once, and can be undone. `up` makes the
+// change and `down` reverses it, in the opposite order. The database file
+// remembers how many migrations it has had in `PRAGMA user_version` (0 for a
+// new file), so each `up` runs exactly once per file.
 // https://www.sqlite.org/pragma.html#pragma_user_version
-const migrations: string[] = [
-  // 1. Rooms (SB-44). `IF NOT EXISTS` because files made before migrations
-  // existed already have this table, while their user_version is still 0.
-  `
-    CREATE TABLE IF NOT EXISTS rooms (
-      code       TEXT PRIMARY KEY,
-      word_limit INTEGER NOT NULL,
-      status     TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
-      host_token TEXT NOT NULL,
-      created_at INTEGER NOT NULL
-    ) STRICT
-  `,
-  // 2. Prompts sent from phones (SB-46). phone_word_limit is NULL when a
-  // phone may send any number of prompts, up to the room's word_limit.
-  // `normalized` is the prompt ignoring case and spacing, so the UNIQUE rule
-  // refuses "Ice cream" when the room already has "ice-cream".
-  `
-    ALTER TABLE rooms ADD COLUMN phone_word_limit INTEGER;
+//
+// Never edit a migration that has shipped: add a new one to the end instead.
+// A `down` only undoes the schema. Data it drops is gone, so `npm run migrate`
+// backs the file up before going down.
+type Migration = { name: string; up: string; down: string }
 
-    CREATE TABLE words (
-      room_code  TEXT NOT NULL REFERENCES rooms (code),
-      player_id  TEXT NOT NULL,
-      word       TEXT NOT NULL,
-      normalized TEXT NOT NULL,
-      created_at INTEGER NOT NULL,
-      UNIQUE (room_code, normalized)
-    ) STRICT;
+const migrations: Migration[] = [
+  {
+    // `IF NOT EXISTS` because files made before migrations existed already
+    // have this table, while their user_version is still 0.
+    name: '2026-12-21 rooms (SB-44)',
+    up: `
+      CREATE TABLE IF NOT EXISTS rooms (
+        code       TEXT PRIMARY KEY,
+        word_limit INTEGER NOT NULL,
+        status     TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+        host_token TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      ) STRICT
+    `,
+    down: `DROP TABLE rooms`,
+  },
+  {
+    // phone_word_limit is NULL when a phone may send any number of prompts,
+    // up to the room's word_limit. `normalized` is the prompt ignoring case
+    // and spacing, so the UNIQUE rule refuses "Ice cream" when the room
+    // already has "ice-cream".
+    name: '2026-12-21 prompts and phone limits (SB-46)',
+    up: `
+      ALTER TABLE rooms ADD COLUMN phone_word_limit INTEGER;
 
-    CREATE INDEX words_by_player ON words (room_code, player_id);
-  `,
+      CREATE TABLE words (
+        room_code  TEXT NOT NULL REFERENCES rooms (code),
+        player_id  TEXT NOT NULL,
+        word       TEXT NOT NULL,
+        normalized TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        UNIQUE (room_code, normalized)
+      ) STRICT;
+
+      CREATE INDEX words_by_player ON words (room_code, player_id);
+    `,
+    down: `
+      DROP INDEX words_by_player;
+      DROP TABLE words;
+      ALTER TABLE rooms DROP COLUMN phone_word_limit;
+    `,
+  },
 ]
 
+// The version a database is at once every migration has run.
 export const schemaVersion = migrations.length
 
 // Runs `work` as one transaction: if it throws, every change it made is
@@ -67,30 +86,89 @@ export function inTransaction<T>(db: DatabaseSync, work: () => T): T {
   }
 }
 
-function migrate(db: DatabaseSync) {
+export function readVersion(db: DatabaseSync): number {
   const row = db.prepare('PRAGMA user_version').get()
-  const applied = Number(row?.user_version ?? 0)
+  return Number(row?.user_version ?? 0)
+}
 
-  for (let index = applied; index < migrations.length; index++) {
-    // The migration and its new version number are saved together, so a
-    // failed migration leaves the file as it was, and it's tried again on
-    // the next start.
+export type MigrationStep = { direction: 'up' | 'down'; version: number; name: string }
+
+// Runs `up`s or `down`s, one migration at a time, until the database is at
+// `target`. Returns the steps it ran, in order.
+//
+// Each step and its new version number are saved together in one
+// transaction, so a failed step leaves the file at the last version that
+// worked, and nothing half-done.
+export function migrateTo(db: DatabaseSync, target: number): MigrationStep[] {
+  if (!Number.isInteger(target) || target < 0 || target > schemaVersion) {
+    throw new Error(`The target version must be 0 to ${schemaVersion}, got ${target}`)
+  }
+
+  const current = readVersion(db)
+  // A version this code has no migration for means newer code changed the
+  // schema. Carrying on would run queries against tables this code doesn't
+  // know, and only the newer code has the `down` to undo it.
+  if (current > schemaVersion) {
+    throw new Error(
+      `The database is at version ${current}, but this code only knows versions up to ` +
+        `${schemaVersion}. Newer code changed it: roll it back from that branch with ` +
+        `"npm run migrate -- ${schemaVersion}", or point DATABASE_PATH at another file.`,
+    )
+  }
+
+  const steps: MigrationStep[] = []
+
+  // Going up, migration N takes the file from version N - 1 to N.
+  for (let version = current + 1; version <= target; version++) {
+    const migration = migrations[version - 1]
     inTransaction(db, () => {
-      db.exec(migrations[index])
+      db.exec(migration.up)
       // PRAGMA can't take a ? placeholder. The number comes from this file,
       // never from a request.
-      db.exec(`PRAGMA user_version = ${index + 1}`)
+      db.exec(`PRAGMA user_version = ${version}`)
     })
+    steps.push({ direction: 'up', version, name: migration.name })
   }
+
+  // Going down, migration N's `down` takes the file from N back to N - 1.
+  for (let version = current; version > target; version--) {
+    const migration = migrations[version - 1]
+    inTransaction(db, () => {
+      db.exec(migration.down)
+      db.exec(`PRAGMA user_version = ${version - 1}`)
+    })
+    steps.push({ direction: 'down', version, name: migration.name })
+  }
+
+  return steps
+}
+
+// Copies the whole database to a new file next to it, named with the current
+// time, and returns that file's path. VACUUM INTO writes a clean, complete
+// copy even while the file is open, and refuses to overwrite a file.
+// https://www.sqlite.org/lang_vacuum.html#vacuum_with_an_into_clause
+export function backUp(db: DatabaseSync, path: string, now = new Date()): string {
+  // Colons aren't allowed in Windows file names.
+  const stamp = now.toISOString().replaceAll(':', '-')
+  const backupPath = `${path}.backup-${stamp}`
+  db.prepare('VACUUM INTO ?').run(backupPath)
+  return backupPath
+}
+
+// Opens the database file, creating it if needed, without changing its
+// schema. `npm run migrate` uses this; the server uses openDatabase.
+export function connect(path: string): DatabaseSync {
+  const db = new DatabaseSync(path)
+  // SQLite only checks REFERENCES when this is on, and it's off by default
+  // for every new connection.
+  db.exec('PRAGMA foreign_keys = ON')
+  return db
 }
 
 // Opens the database file, creating it if needed, and brings its schema up
 // to date. Pass ':memory:' for a temporary database, as the tests do.
 export function openDatabase(path: string): DatabaseSync {
-  const db = new DatabaseSync(path)
-  // SQLite only checks REFERENCES when this is on, and it's off by default
-  // for every new connection.
-  db.exec('PRAGMA foreign_keys = ON')
-  migrate(db)
+  const db = connect(path)
+  migrateTo(db, schemaVersion)
   return db
 }
