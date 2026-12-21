@@ -12,10 +12,14 @@
 // loading returns `null` (and clears a bad entry).
 import type { GameConfig, Round, Scores, Team, Word } from '../types'
 
-// Bump whenever GameplaySnapshot, GameConfig, or the types they use change
-// shape or meaning: an old save is rejected (not migrated), so a bump costs
-// players one in-progress game, while a missed bump can crash on Resume.
-export const SAVE_VERSION = 2
+// Change whenever GameplaySnapshot, GameConfig, or the types they use change
+// shape or meaning: an old save is rejected (not migrated), so a change costs
+// players one in-progress game, while a missed change can crash on Resume.
+// Format: the date of the change, then a word for what changed. Branches
+// made on different days can't pick the same version by accident, the way
+// two branches could both bump a number from 2 to 3. Saves are only checked
+// for an exact match, never compared as older or newer.
+export const SAVE_VERSION = '2026-12-21-rooms'
 const STORAGE_KEY = 'salad-bowl:game'
 
 // The point in a game we can safely resume from — captured at a curtain,
@@ -40,7 +44,7 @@ export type GameplaySnapshot = {
 // every round refills the bowl from the source, so resuming needs the full
 // word list back, not just what's left in the current bowl.
 export type SavedGame = GameplaySnapshot & {
-  version: number
+  version: string
   config: GameConfig
   sourceWords: Word[]
 }

@@ -182,8 +182,9 @@ must be enforced by the server.
   whenever it returns to the start screen and passes the snapshot to
   `GameplayScreen` as `initialState` on Resume. `loadGame` never throws: a
   corrupt, wrong-version, or internally inconsistent save (words not in the
-  source list, scores that don't match the teams) is discarded. Bump
-  `SAVE_VERSION` whenever the saved types change shape or meaning.
+  source list, scores that don't match the teams) is discarded. Change
+  `SAVE_VERSION` whenever the saved types change shape or meaning: it's the
+  date of the change plus a word for what changed, like `2026-12-21-rooms`.
 - **Pure game logic, tested next to itself.** Bowl mechanics (`src/words/`),
   roster math and team shuffling (`src/teams/`), and validation
   (`src/validation/`) are framework-free modules, each paired with a

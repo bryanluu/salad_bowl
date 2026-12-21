@@ -103,8 +103,12 @@ describe('gameStorage', () => {
       expectClearedSlot()
     }
 
-    it('rejects a wrong version', () => {
-      expectRejected((game) => { game.version = SAVE_VERSION + 1 })
+    it('rejects a different version', () => {
+      expectRejected((game) => { game.version = '2000-01-01-old' })
+    })
+
+    it('rejects a save from before dated versions', () => {
+      expectRejected((game) => { game.version = 2 })
     })
 
     it('rejects an empty teams array', () => {
