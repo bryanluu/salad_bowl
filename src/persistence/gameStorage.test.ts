@@ -224,3 +224,70 @@ describe('gameStorage', () => {
     })
   })
 })
+
+// Every field a save holds, with its type, as `path: type` lines, like
+// `config.teams[].name: string`. Arrays list their first item's fields
+// under `[]`. Objects whose keys are data rather than field names (team
+// ids in wonWords) list their first value under `*`.
+function listSavedFields(value: unknown, path = ''): string[] {
+  if (value === null) return [`${path}: null`]
+  if (Array.isArray(value)) {
+    if (value.length === 0) return [`${path}[]: empty`]
+    return listSavedFields(value[0], `${path}[]`)
+  }
+  if (typeof value === 'object') {
+    const entries = Object.entries(value)
+    if (keyedByData.has(path)) {
+      return listSavedFields(entries[0][1], `${path}.*`)
+    }
+    return entries
+      .flatMap(([key, child]) => listSavedFields(child, path === '' ? key : `${path}.${key}`))
+      .sort()
+  }
+  return [`${path}: ${typeof value}`]
+}
+
+const keyedByData = new Set(['wonWords'])
+
+describe('SAVE_VERSION', () => {
+  // TypeScript makes buildSavedGame list every saved field, so a new or
+  // changed field shows up here. When this fails: change SAVE_VERSION (see
+  // gameStorage.ts), then update both the version and the fields below.
+  it('changes whenever the saved fields change', () => {
+    expect(
+      { version: SAVE_VERSION, fields: listSavedFields(buildSavedGame()) },
+      'The saved fields changed: change SAVE_VERSION, then update this test',
+    ).toEqual({
+      version: '2026-12-21-rooms',
+      fields: [
+        'bowl[]: string',
+        'config.collectWordsFromPhones: boolean',
+        'config.customRoomCode: string',
+        'config.generateAllWords: boolean',
+        'config.hideWordsDuringEntry: boolean',
+        'config.shuffleTeamOrder: boolean',
+        'config.teams[].id: string',
+        'config.teams[].name: string',
+        'config.teams[].players: number',
+        'config.timerSeconds: number',
+        'config.totalPlayers: number',
+        'config.useCustomRoomCode: boolean',
+        'config.wordsPerPlayer: number',
+        'currentWord: string',
+        'round: number',
+        'roundJustEnded: boolean',
+        'scores[].id: string',
+        'scores[].name: string',
+        'scores[].rounds[]: number',
+        'sourceWords[]: string',
+        'teams[].id: string',
+        'teams[].name: string',
+        'teams[].players: number',
+        'turn: number',
+        'turnEnded: boolean',
+        'version: string',
+        'wonWords.*[]: string',
+      ],
+    })
+  })
+})
