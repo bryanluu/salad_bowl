@@ -38,17 +38,17 @@ const migrations: Migration[] = [
 
       CREATE TABLE words (
         room_code  TEXT NOT NULL REFERENCES rooms (code),
-        player_id  TEXT NOT NULL,
+        phone_id  TEXT NOT NULL,
         word       TEXT NOT NULL,
         normalized TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         UNIQUE (room_code, normalized)
       ) STRICT;
 
-      CREATE INDEX words_by_player ON words (room_code, player_id);
+      CREATE INDEX words_by_phone ON words (room_code, phone_id);
     `,
     down: `
-      DROP INDEX words_by_player;
+      DROP INDEX words_by_phone;
       DROP TABLE words;
       ALTER TABLE rooms DROP COLUMN phone_word_limit;
     `,

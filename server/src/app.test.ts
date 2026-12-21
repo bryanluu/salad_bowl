@@ -71,8 +71,8 @@ async function createTestRoom(): Promise<{ code: string; hostToken: string }> {
 const alice = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed'
 const bob = '9c5b94b1-35ad-49bb-b118-8e8fc24abf80'
 
-function putWords(code: string, playerId: string, words: unknown) {
-  return app.request(`/rooms/${code}/players/${playerId}/words`, {
+function putWords(code: string, phoneId: string, words: unknown) {
+  return app.request(`/rooms/${code}/phones/${phoneId}/words`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ words }),
@@ -218,7 +218,7 @@ describe('POST /rooms/:code/close', () => {
   })
 })
 
-describe('PUT /rooms/:code/players/:playerId/words', () => {
+describe('PUT /rooms/:code/phones/:phoneId/words', () => {
   it("saves the phone's prompts", async () => {
     const { code } = await createTestRoom()
 
@@ -234,7 +234,7 @@ describe('PUT /rooms/:code/players/:playerId/words', () => {
     const response = await putWords(code, 'not-a-uuid', ['Apple'])
 
     expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ error: 'invalid-player-id' })
+    expect(await response.json()).toEqual({ error: 'invalid-phone-id' })
   })
 
   it.each([
@@ -310,7 +310,7 @@ describe('PUT /rooms/:code/players/:playerId/words', () => {
   it('allows the GitHub Pages origin, like the other routes', async () => {
     const { code } = await createTestRoom()
 
-    const response = await app.request(`/rooms/${code}/players/${alice}/words`, {
+    const response = await app.request(`/rooms/${code}/phones/${alice}/words`, {
       method: 'OPTIONS',
       headers: {
         Origin: 'https://allowed.example',
@@ -324,13 +324,13 @@ describe('PUT /rooms/:code/players/:playerId/words', () => {
   })
 })
 
-describe('GET /rooms/:code/players/:playerId/words', () => {
+describe('GET /rooms/:code/phones/:phoneId/words', () => {
   it("responds with only this phone's prompts", async () => {
     const { code } = await createTestRoom()
     await putWords(code, alice, ['Apple'])
     await putWords(code, bob, ['Banana'])
 
-    const response = await app.request(`/rooms/${code}/players/${alice}/words`)
+    const response = await app.request(`/rooms/${code}/phones/${alice}/words`)
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ words: ['Apple'] })
@@ -339,13 +339,13 @@ describe('GET /rooms/:code/players/:playerId/words', () => {
   it('responds with an empty list for a phone that sent nothing', async () => {
     const { code } = await createTestRoom()
 
-    const response = await app.request(`/rooms/${code}/players/${alice}/words`)
+    const response = await app.request(`/rooms/${code}/phones/${alice}/words`)
 
     expect(await response.json()).toEqual({ words: [] })
   })
 
   it('responds with 404 for an unknown room', async () => {
-    const response = await app.request(`/rooms/ABCD/players/${alice}/words`)
+    const response = await app.request(`/rooms/ABCD/phones/${alice}/words`)
 
     expect(response.status).toBe(404)
   })
@@ -353,7 +353,7 @@ describe('GET /rooms/:code/players/:playerId/words', () => {
   it('rejects an id that is not a UUID', async () => {
     const { code } = await createTestRoom()
 
-    const response = await app.request(`/rooms/${code}/players/nope/words`)
+    const response = await app.request(`/rooms/${code}/phones/nope/words`)
 
     expect(response.status).toBe(400)
   })

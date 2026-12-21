@@ -40,7 +40,7 @@ describe('openDatabase', () => {
 
     expect(readVersion(db)).toBe(schemaVersion)
     expect(columns(db, 'rooms')).toContain('phone_word_limit')
-    expect(columns(db, 'words')).toEqual(['room_code', 'player_id', 'word', 'normalized', 'created_at'])
+    expect(columns(db, 'words')).toEqual(['room_code', 'phone_id', 'word', 'normalized', 'created_at'])
   })
 
   it('brings a file from before migrations up to date, keeping its rooms', () => {
@@ -82,7 +82,7 @@ describe('openDatabase', () => {
     const db = openDatabase(':memory:')
 
     expect(() =>
-      db.prepare("INSERT INTO words VALUES ('NOPE', 'player', 'Apple', 'apple', 0)").run(),
+      db.prepare("INSERT INTO words VALUES ('NOPE', 'phone', 'Apple', 'apple', 0)").run(),
     ).toThrow(/FOREIGN KEY/)
   })
 })
@@ -103,7 +103,7 @@ describe('migrateTo', () => {
     db.exec(`
       INSERT INTO rooms (code, word_limit, host_token, created_at, phone_word_limit)
         VALUES ('PARTY', 20, 'token', 0, 5);
-      INSERT INTO words VALUES ('PARTY', 'player', 'Apple', 'apple', 0);
+      INSERT INTO words VALUES ('PARTY', 'phone', 'Apple', 'apple', 0);
     `)
 
     const steps = migrateTo(db, 1)
@@ -138,7 +138,7 @@ describe('migrateTo', () => {
   it('leaves the file at the last version that worked when a step fails', () => {
     const db = openDatabase(':memory:')
     // Migration 2's `down` starts by dropping this index, so it will fail.
-    db.exec('DROP INDEX words_by_player')
+    db.exec('DROP INDEX words_by_phone')
 
     expect(() => migrateTo(db, 0)).toThrow(/no such index/)
 

@@ -4,7 +4,7 @@ import { cors } from 'hono/cors'
 import { config } from './config.ts'
 import { isValidRoomCode } from './roomCode.ts'
 import { closeRoom, createRoom, findRoom } from './rooms.ts'
-import { listPlayerWords, listRoomWords, replacePlayerWords } from './words.ts'
+import { listPhoneWords, listRoomWords, replacePhoneWords } from './words.ts'
 
 // The biggest game the app allows: 30 players with 15 words each.
 const maxWordLimit = 450
@@ -12,7 +12,7 @@ const maxPhoneWordLimit = 15
 
 // A phone's id is a random UUID it makes once (crypto.randomUUID()). The
 // server only checks the format, so nothing else can sneak into the URL.
-const playerIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const phoneIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function isIntegerBetween(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
@@ -78,9 +78,9 @@ export function createApp(db: DatabaseSync) {
   })
 
   // Replaces every prompt this phone has sent to the room.
-  app.put('/rooms/:code/players/:playerId/words', async (c) => {
-    const playerId = c.req.param('playerId')
-    if (!playerIdPattern.test(playerId)) return c.json({ error: 'invalid-player-id' }, 400)
+  app.put('/rooms/:code/phones/:phoneId/words', async (c) => {
+    const phoneId = c.req.param('phoneId')
+    if (!phoneIdPattern.test(phoneId)) return c.json({ error: 'invalid-phone-id' }, 400)
 
     const body = await c.req.json<{ words?: unknown } | null>().catch(() => null)
     const words = body?.words
@@ -92,7 +92,7 @@ export function createApp(db: DatabaseSync) {
       return c.json({ error: 'invalid-words' }, 400)
     }
 
-    const result = replacePlayerWords(db, c.req.param('code'), playerId, words)
+    const result = replacePhoneWords(db, c.req.param('code'), phoneId, words)
     if (result.ok) return c.json({ words: result.words })
     switch (result.reason) {
       case 'room-not-found':
@@ -110,14 +110,14 @@ export function createApp(db: DatabaseSync) {
     }
   })
 
-  // The prompts this phone sent, so a player who reloads the page sees them.
-  app.get('/rooms/:code/players/:playerId/words', (c) => {
-    const playerId = c.req.param('playerId')
-    if (!playerIdPattern.test(playerId)) return c.json({ error: 'invalid-player-id' }, 400)
+  // The prompts this phone sent, so reloading the page brings them back.
+  app.get('/rooms/:code/phones/:phoneId/words', (c) => {
+    const phoneId = c.req.param('phoneId')
+    if (!phoneIdPattern.test(phoneId)) return c.json({ error: 'invalid-phone-id' }, 400)
 
     const code = c.req.param('code')
     if (!findRoom(db, code)) return c.json({ error: 'room-not-found' }, 404)
-    return c.json({ words: listPlayerWords(db, code, playerId) })
+    return c.json({ words: listPhoneWords(db, code, phoneId) })
   })
 
   return app

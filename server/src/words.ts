@@ -34,10 +34,10 @@ export type ReplaceWordsResult =
 // Replaces every prompt one phone has sent to a room with `words`, or
 // changes nothing and says why. Sending an empty list removes the phone's
 // prompts.
-export function replacePlayerWords(
+export function replacePhoneWords(
   db: DatabaseSync,
   code: string,
-  playerId: string,
+  phoneId: string,
   words: string[],
   now = Date.now(),
 ): ReplaceWordsResult {
@@ -60,8 +60,8 @@ export function replacePlayerWords(
     }
 
     const fromOthers = db
-      .prepare('SELECT normalized FROM words WHERE room_code = ? AND player_id != ?')
-      .all(room.code, playerId)
+      .prepare('SELECT normalized FROM words WHERE room_code = ? AND phone_id != ?')
+      .all(room.code, phoneId)
       .map((row) => String(row.normalized))
 
     const spaceLeft = room.wordLimit - fromOthers.length
@@ -78,23 +78,23 @@ export function replacePlayerWords(
     }
     if (duplicates.length > 0) return { ok: false, reason: 'duplicate-words', words: duplicates }
 
-    db.prepare('DELETE FROM words WHERE room_code = ? AND player_id = ?').run(room.code, playerId)
+    db.prepare('DELETE FROM words WHERE room_code = ? AND phone_id = ?').run(room.code, phoneId)
     const insert = db.prepare(`
-      INSERT INTO words (room_code, player_id, word, normalized, created_at)
+      INSERT INTO words (room_code, phone_id, word, normalized, created_at)
       VALUES (?, ?, ?, ?, ?)
     `)
     for (const word of trimmed) {
-      insert.run(room.code, playerId, word, normalizeWord(word), now)
+      insert.run(room.code, phoneId, word, normalizeWord(word), now)
     }
     return { ok: true, words: trimmed }
   })
 }
 
 // One phone's prompts, in the order it sent them.
-export function listPlayerWords(db: DatabaseSync, code: string, playerId: string): string[] {
+export function listPhoneWords(db: DatabaseSync, code: string, phoneId: string): string[] {
   return db
-    .prepare('SELECT word FROM words WHERE room_code = ? AND player_id = ? ORDER BY rowid')
-    .all(code.toUpperCase(), playerId)
+    .prepare('SELECT word FROM words WHERE room_code = ? AND phone_id = ? ORDER BY rowid')
+    .all(code.toUpperCase(), phoneId)
     .map((row) => String(row.word))
 }
 

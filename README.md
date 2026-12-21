@@ -114,14 +114,14 @@ npx vitest run
 
 ### Endpoints
 
-| Endpoint                                   | Description                                                                                                                                             |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`                              | `{ "status": "ok" }`                                                                                                                                    |
-| `POST /rooms`                              | Body `{ wordLimit, phoneWordLimit?, code? }`. `201` with `{ code, hostToken }`; `400` if invalid; `409` if the code is in use                           |
-| `GET /rooms/:code`                         | `{ code, wordLimit, phoneWordLimit, status, wordCount }` (no host token), or `404`                                                                      |
-| `PUT /rooms/:code/players/:playerId/words` | Body `{ words }`. Replaces this phone's prompts; `200` with `{ words }`. See below for errors                                                           |
-| `GET /rooms/:code/players/:playerId/words` | `{ words }`: this phone's prompts. `400` for a bad player id, `404` for an unknown room                                                                 |
-| `POST /rooms/:code/close`                  | Needs `Authorization: Bearer <hostToken>`. `200` with `{ status, words }`, every prompt in the room; `403` for a wrong token, `404` for an unknown room |
+| Endpoint                                 | Description                                                                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                            | `{ "status": "ok" }`                                                                                                                                    |
+| `POST /rooms`                            | Body `{ wordLimit, phoneWordLimit?, code? }`. `201` with `{ code, hostToken }`; `400` if invalid; `409` if the code is in use                           |
+| `GET /rooms/:code`                       | `{ code, wordLimit, phoneWordLimit, status, wordCount }` (no host token), or `404`                                                                      |
+| `PUT /rooms/:code/phones/:phoneId/words` | Body `{ words }`. Replaces this phone's prompts; `200` with `{ words }`. See below for errors                                                           |
+| `GET /rooms/:code/phones/:phoneId/words` | `{ words }`: this phone's prompts. `400` for a bad phone id, `404` for an unknown room                                                                  |
+| `POST /rooms/:code/close`                | Needs `Authorization: Bearer <hostToken>`. `200` with `{ status, words }`, every prompt in the room; `403` for a wrong token, `404` for an unknown room |
 
 - **Codes:** random codes are 4 letters without I or O. A custom code is 4–8
   capital letters (lowercase is converted).
@@ -130,8 +130,8 @@ npx vitest run
   code deletes the old room's prompts.
 - **Host token:** only the device that created a room gets its token, so only
   it can close the room.
-- **Players:** a `playerId` is a UUID the phone makes once and keeps. It stands
-  for one phone, not one person: several people can share a phone.
+- **Phones:** a `phoneId` is a UUID the phone makes for each room and keeps. It
+  stands for one phone, not one person: several people can share a phone.
 - **Limits:** `wordLimit` caps the whole room. `phoneWordLimit` (1–15) is
   optional and caps each phone; leave it out when phones are shared.
 - **Prompts:** each is 3–50 characters once trimmed. Duplicates are compared
@@ -141,15 +141,15 @@ npx vitest run
 
 Sending prompts can fail with:
 
-| Status | `error`             | Meaning                                                                                    |
-| ------ | ------------------- | ------------------------------------------------------------------------------------------ |
-| `400`  | `invalid-player-id` | The player id isn't a UUID                                                                 |
-| `400`  | `invalid-words`     | Not a list of up to 450 strings, or some prompts are too short or long (listed in `words`) |
-| `400`  | `too-many-words`    | More than the room's `phoneWordLimit`                                                      |
-| `404`  | `room-not-found`    | No room has that code                                                                      |
-| `409`  | `room-closed`       | The room is closed or expired                                                              |
-| `409`  | `room-full`         | The room has no space for the list; `spaceLeft` says how much there is                     |
-| `409`  | `duplicate-words`   | Another phone already sent these, or the list repeats them (listed in `words`)             |
+| Status | `error`            | Meaning                                                                                    |
+| ------ | ------------------ | ------------------------------------------------------------------------------------------ |
+| `400`  | `invalid-phone-id` | The phone id isn't a UUID                                                                  |
+| `400`  | `invalid-words`    | Not a list of up to 450 strings, or some prompts are too short or long (listed in `words`) |
+| `400`  | `too-many-words`   | More than the room's `phoneWordLimit`                                                      |
+| `404`  | `room-not-found`   | No room has that code                                                                      |
+| `409`  | `room-closed`      | The room is closed or expired                                                              |
+| `409`  | `room-full`        | The room has no space for the list; `spaceLeft` says how much there is                     |
+| `409`  | `duplicate-words`  | Another phone already sent these, or the list repeats them (listed in `words`)             |
 
 `400` means the request itself is wrong; `409` means it clashes with the room
 as it is now.
