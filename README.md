@@ -156,17 +156,17 @@ as it is now.
 
 ### Database migrations
 
-`server/src/db.ts` keeps a list of migrations, each with an `up` that changes
-the schema and a `down` that undoes it. SQLite's
+Each migration is a pair of SQL files in `server/migrations/`:
+`NNN_name.up.sql` changes the schema and `NNN_name.down.sql` undoes it.
+`NNN` is the version, counting up from `001` with no gaps. SQLite's
 [`user_version`](https://www.sqlite.org/pragma.html#pragma_user_version)
 records how many have run. On startup the server runs any missing `up`s, each
 in a transaction, so restarting it upgrades an existing `salad-bowl.db` in
-place.
+place. It refuses to start if a file is misnamed, a version is missing or
+repeated, or a migration lacks a half.
 
-To change the schema, add a migration with both halves to the end of the list;
-never edit one that has shipped. Each has a dated name, like
-`2026-12-21 prompts and phone limits (SB-46)`, but the order in the list is
-what counts.
+To change the schema, add the next pair of files, with the date and ticket in
+a comment at the top; never edit a migration that has shipped.
 
 To roll back, stop the server and run:
 

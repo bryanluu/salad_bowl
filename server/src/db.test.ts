@@ -1,9 +1,18 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { backUp, connect, inTransaction, migrateTo, openDatabase, readVersion, schemaVersion } from './db.ts'
+import {
+  backUp,
+  connect,
+  inTransaction,
+  loadMigrations,
+  migrateTo,
+  openDatabase,
+  readVersion,
+  schemaVersion,
+} from './db.ts'
 
 // The SQL of every table and index, to compare whole schemas.
 function schema(db: DatabaseSync): string[] {
@@ -87,6 +96,55 @@ describe('openDatabase', () => {
   })
 })
 
+describe('loadMigrations', () => {
+  let folder: string
+
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), 'salad-bowl-migrations-'))
+  })
+
+  afterEach(() => {
+    rmSync(folder, { recursive: true, force: true })
+  })
+
+  function write(...files: string[]) {
+    for (const file of files) writeFileSync(join(folder, file), `-- ${file}`)
+  }
+
+  it('loads every migration in order, with both halves', () => {
+    write('002_words.down.sql', '001_rooms.up.sql', '002_words.up.sql', '001_rooms.down.sql')
+
+    expect(loadMigrations(folder)).toEqual([
+      { name: '001_rooms', up: '-- 001_rooms.up.sql', down: '-- 001_rooms.down.sql' },
+      { name: '002_words', up: '-- 002_words.up.sql', down: '-- 002_words.down.sql' },
+    ])
+  })
+
+  it('refuses a file that is named wrongly', () => {
+    write('001_rooms.up.sql', '001_rooms.down.sql', 'notes.txt')
+
+    expect(() => loadMigrations(folder)).toThrow(/notes\.txt .* isn't named like/)
+  })
+
+  it('refuses a gap in the versions', () => {
+    write('001_rooms.up.sql', '001_rooms.down.sql', '003_words.up.sql', '003_words.down.sql')
+
+    expect(() => loadMigrations(folder)).toThrow('Migration 002 is missing')
+  })
+
+  it('refuses a migration without its down', () => {
+    write('001_rooms.up.sql')
+
+    expect(() => loadMigrations(folder)).toThrow('001_rooms needs both')
+  })
+
+  it('refuses two migrations with the same version', () => {
+    write('001_rooms.up.sql', '001_rooms.down.sql', '001_words.up.sql', '001_words.down.sql')
+
+    expect(() => loadMigrations(folder)).toThrow('Migration 001 has two names')
+  })
+})
+
 describe('migrateTo', () => {
   let folder: string
 
@@ -108,7 +166,7 @@ describe('migrateTo', () => {
 
     const steps = migrateTo(db, 1)
 
-    expect(steps).toEqual([{ direction: 'down', version: 2, name: expect.stringContaining('SB-46') }])
+    expect(steps).toEqual([{ direction: 'down', version: 2, name: '002_prompts_and_phone_limits' }])
     expect(readVersion(db)).toBe(1)
     expect(tables(db)).toEqual(['rooms'])
     expect(columns(db, 'rooms')).not.toContain('phone_word_limit')

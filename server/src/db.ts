@@ -1,59 +1,62 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-// Each migration changes the schema once, and can be undone. `up` makes the
-// change and `down` reverses it, in the opposite order. The database file
-// remembers how many migrations it has had in `PRAGMA user_version` (0 for a
-// new file), so each `up` runs exactly once per file.
-// https://www.sqlite.org/pragma.html#pragma_user_version
+// Each migration changes the schema once, and can be undone. Each is a pair of
+// files in server/migrations: NNN_name.up.sql makes the change, and
+// NNN_name.down.sql reverses it, in the opposite order. NNN is its version,
+// counting up from 001 with no gaps.
 //
-// Never edit a migration that has shipped: add a new one to the end instead.
-// A `down` only undoes the schema. Data it drops is gone, so `npm run migrate`
-// backs the file up before going down.
+// The database file remembers how many migrations it has had in
+// `PRAGMA user_version` (0 for a new file), so each `up` runs exactly once per
+// file. https://www.sqlite.org/pragma.html#pragma_user_version
+//
+// Never edit a migration that has shipped: add a new one instead. A `down`
+// only undoes the schema. Data it drops is gone, so `npm run migrate` backs
+// the file up before going down.
 type Migration = { name: string; up: string; down: string }
 
-const migrations: Migration[] = [
-  {
-    // `IF NOT EXISTS` because files made before migrations existed already
-    // have this table, while their user_version is still 0.
-    name: '2026-12-21 rooms (SB-44)',
-    up: `
-      CREATE TABLE IF NOT EXISTS rooms (
-        code       TEXT PRIMARY KEY,
-        word_limit INTEGER NOT NULL,
-        status     TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
-        host_token TEXT NOT NULL,
-        created_at INTEGER NOT NULL
-      ) STRICT
-    `,
-    down: `DROP TABLE rooms`,
-  },
-  {
-    // phone_word_limit is NULL when a phone may send any number of prompts,
-    // up to the room's word_limit. `normalized` is the prompt ignoring case
-    // and spacing, so the UNIQUE rule refuses "Ice cream" when the room
-    // already has "ice-cream".
-    name: '2026-12-21 prompts and phone limits (SB-46)',
-    up: `
-      ALTER TABLE rooms ADD COLUMN phone_word_limit INTEGER;
+const migrationFile = /^(\d{3})_([a-z0-9_]+)\.(up|down)\.sql$/
 
-      CREATE TABLE words (
-        room_code  TEXT NOT NULL REFERENCES rooms (code),
-        phone_id  TEXT NOT NULL,
-        word       TEXT NOT NULL,
-        normalized TEXT NOT NULL,
-        created_at INTEGER NOT NULL,
-        UNIQUE (room_code, normalized)
-      ) STRICT;
+// Reads every migration in `folder`, in order. Throws if a file is misnamed,
+// a version is missing or repeated, or a migration lacks a half, so a typo
+// can't silently skip a migration.
+export function loadMigrations(folder: string): Migration[] {
+  const byVersion = new Map<number, { name: string; up?: string; down?: string }>()
 
-      CREATE INDEX words_by_phone ON words (room_code, phone_id);
-    `,
-    down: `
-      DROP INDEX words_by_phone;
-      DROP TABLE words;
-      ALTER TABLE rooms DROP COLUMN phone_word_limit;
-    `,
-  },
-]
+  for (const file of readdirSync(folder)) {
+    const match = migrationFile.exec(file)
+    if (!match) {
+      throw new Error(`${file} in ${folder} isn't named like 001_name.up.sql or 001_name.down.sql`)
+    }
+    const [, number, name, half] = match
+    const version = Number(number)
+    const migration = byVersion.get(version) ?? { name: `${number}_${name}` }
+    if (migration.name !== `${number}_${name}`) {
+      throw new Error(`Migration ${number} has two names: ${migration.name} and ${number}_${name}`)
+    }
+    migration[half as 'up' | 'down'] = readFileSync(join(folder, file), 'utf8')
+    byVersion.set(version, migration)
+  }
+
+  const migrations: Migration[] = []
+  for (let version = 1; version <= byVersion.size; version++) {
+    const migration = byVersion.get(version)
+    if (!migration) {
+      throw new Error(`Migration ${String(version).padStart(3, '0')} is missing from ${folder}`)
+    }
+    if (migration.up === undefined || migration.down === undefined) {
+      throw new Error(`${migration.name} needs both an .up.sql and a .down.sql file`)
+    }
+    migrations.push({ name: migration.name, up: migration.up, down: migration.down })
+  }
+  return migrations
+}
+
+// server/migrations, found from this file's location so it doesn't depend on
+// the folder the server is started from.
+const migrationsFolder = join(import.meta.dirname, '..', 'migrations')
+const migrations = loadMigrations(migrationsFolder)
 
 // The version a database is at once every migration has run.
 export const schemaVersion = migrations.length
