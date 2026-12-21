@@ -68,7 +68,7 @@ describe('GameSetupScreen custom room code', () => {
     fireEvent.change(screen.getAllByPlaceholderText(/name/)[0], { target: { value: '' } })
 
     expect(screen.getByText(errors['invalid-team-name'])).toBeInTheDocument()
-    expect(screen.queryByText(errors['room-code-too-short'])).not.toBeInTheDocument()
+    expect(screen.queryByText(errors['room-code-wrong-length'])).not.toBeInTheDocument()
   })
 
   it('only offers a custom code when collecting prompts from phones', () => {
@@ -109,7 +109,7 @@ describe('GameSetupScreen custom room code', () => {
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
 
-    expect(screen.getByText(errors['room-code-too-short'])).toBeInTheDocument()
+    expect(screen.getByText(errors['room-code-wrong-length'])).toBeInTheDocument()
     expect(startButton()).toBeDisabled()
   })
 

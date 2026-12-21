@@ -6,12 +6,8 @@ describe('validateRoomCode', () => {
     expect(validateRoomCode(code)).toEqual({ ok: true })
   })
 
-  it.each(['', 'ABC'])('rejects "%s" as too short', (code) => {
-    expect(validateRoomCode(code)).toEqual({ ok: false, reason: 'room-code-too-short' })
-  })
-
-  it('rejects more than 8 letters', () => {
-    expect(validateRoomCode('ABCDEFGHI')).toEqual({ ok: false, reason: 'room-code-too-long' })
+  it.each(['', 'ABC', 'ABCDEFGHI'])('rejects "%s" for its length', (code) => {
+    expect(validateRoomCode(code)).toEqual({ ok: false, reason: 'room-code-wrong-length' })
   })
 
   it.each(['PARTY25', 'party', 'AB-D', 'AB D', 'ÄBCD'])('rejects "%s" for its characters', (code) => {
