@@ -805,3 +805,105 @@ footer .logo {
 .score-table tr.is-tied td {
   color: var(--color-warning-strong);
 }
+
+/* -------------------------------------------------------------------------
+   Word entry: room code
+   ------------------------------------------------------------------------- */
+
+.room {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.room__hint {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.room-panel {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+/* A room players can join: shaded so it stands out on the screen. */
+.room-panel--ready {
+  padding: var(--space-5);
+  background: var(--color-bg);
+}
+
+.room-panel__label {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.room-panel__code {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+/* The QR code on a white tile: its own white margin helps phones scan it. */
+.room-panel__qr {
+  width: fit-content;
+  margin: var(--space-3) auto 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  line-height: 0;
+}
+
+.copy-link {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* Read-only, so it looks like a disabled field but can still be selected. */
+.copy-link__input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+}
+
+.copy-link .btn--icon {
+  background: var(--color-surface);
+}
+
+.room-panel__message {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+/* -------------------------------------------------------------------------
+   Game setup: custom room code
+   ------------------------------------------------------------------------- */
+
+.room-code {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Help text elsewhere tucks up under its setting row; under the input it
+   needs room to breathe instead. */
+.room-code .field-row__help {
+  margin-top: 0;
+}
+
+.room-code__input {
+  font-family: var(--font-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}

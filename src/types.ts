@@ -32,6 +32,12 @@ export interface GameConfig {
   shuffleTeamOrder: boolean
   hideWordsDuringEntry: boolean
   generateAllWords: boolean
+  // Players add prompts from their own phones, using a room code.
+  collectWordsFromPhones: boolean
+  // The host picks the room code instead of getting a random one.
+  useCustomRoomCode: boolean
+  // Kept while useCustomRoomCode is off, so ticking it again restores it.
+  customRoomCode: string
 }
 
 export type Round = 1 | 2 | 3

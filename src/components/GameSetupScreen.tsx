@@ -3,8 +3,10 @@ import Stepper from './Stepper'
 import { minPlayersPerTeam, maxPlayersForTeam, splitPlayersEvenly } from '../teams/roster'
 import { copy } from '../copy/en.ts'
 import type { GameConfig, Team } from '../types.ts'
-import { validateRoster } from '../validation/validateRoster.ts'
+import { validateRoster, type Rejection as RosterRejection } from '../validation/validateRoster.ts'
 import { useSoundEffects } from '../hooks/useSoundEffects'
+import { useRoomCodeAvailability } from '../hooks/useRoomCodeAvailability'
+import { maxRoomCodeLength, validateRoomCode, type Rejection as RoomCodeRejection } from '../validation/validateRoomCode.ts'
 
 const minTeams = 2
 const minPlayers = 4
@@ -47,6 +49,13 @@ function TeamRow({ team, index, totalPlayers, assignedPlayers, onEditTeam, onSup
   )
 }
 
+// A problem that stops the game from starting, shown under the form. Team
+// problems come first, then the room code's.
+type SetupProblem =
+  | RosterRejection['reason']
+  | RoomCodeRejection['reason']
+  | 'room-code-in-use'
+
 function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (gc: GameConfig) => void }) {
   const { play } = useSoundEffects()
   const [newConfig, setNewConfig] = useState<GameConfig>({ ...config })
@@ -54,6 +63,36 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
   const maxTeams = Math.floor(newConfig.totalPlayers / minPlayersPerTeam)
   const assignedPlayers = newConfig.teams.reduce((sum, t) => sum + t.players, 0)
   const validation = validateRoster(newConfig.teams, newConfig.totalPlayers)
+
+  // Phones have nothing to add when every prompt is generated.
+  const showPhoneOptions = !newConfig.generateAllWords
+  const collectsFromPhones = showPhoneOptions && newConfig.collectWordsFromPhones
+  // A custom code only matters when a room will be created for it.
+  const wantsCustomRoomCode = collectsFromPhones && newConfig.useCustomRoomCode
+  const roomCodeValidation = validateRoomCode(newConfig.customRoomCode)
+  const { availability: roomCodeAvailability, checkNow: checkRoomCodeNow } = useRoomCodeAvailability(
+    newConfig.customRoomCode,
+    wantsCustomRoomCode && roomCodeValidation.ok,
+  )
+  // True while Start game waits for the server to answer about the code.
+  const [isStarting, setIsStarting] = useState(false)
+
+  let problem: SetupProblem | null = null
+  if (!validation.ok) {
+    problem = validation.reason
+  } else if (wantsCustomRoomCode && !roomCodeValidation.ok) {
+    problem = roomCodeValidation.reason
+  } else if (wantsCustomRoomCode && roomCodeAvailability === 'in-use') {
+    problem = 'room-code-in-use'
+  }
+  const roomCodeHasProblem = problem !== null && problem.startsWith('room-code-')
+  const canStart = problem === null && !isStarting
+
+  // Under the room code input: how the check with the server is going.
+  let roomCodeHelp: string | null = null
+  if (roomCodeAvailability === 'checking') roomCodeHelp = copy.gameSetup.customRoomCode.checking
+  if (roomCodeAvailability === 'available') roomCodeHelp = copy.gameSetup.customRoomCode.available
+  if (roomCodeAvailability === 'unreachable') roomCodeHelp = copy.gameSetup.customRoomCode.unreachable
 
   // Generic setter for any top-level GameConfig field.
   function editConfig<K extends keyof GameConfig>(field: K, value: GameConfig[K]) {
@@ -77,8 +116,18 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
     }))
   }
 
-  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!canStart) return
+    if (wantsCustomRoomCode) {
+      // If the check after typing hasn't answered yet, ask now. An in-use
+      // code shows its error and stops here. If the server can't be reached,
+      // the game still starts, with prompts entered on this phone.
+      setIsStarting(true)
+      const availability = await checkRoomCodeNow()
+      setIsStarting(false)
+      if (availability === 'in-use') return
+    }
     play('tap')
     onSubmit(newConfig)
   }
@@ -170,6 +219,65 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
           />
         </div>
 
+        {showPhoneOptions && (
+          <div className="field-row">
+            <label className="field-row__label" htmlFor="collect-words-from-phones">
+              {copy.gameSetup.collectWordsFromPhonesLabel}
+            </label>
+            <input
+              id="collect-words-from-phones"
+              className="checkbox"
+              type="checkbox"
+              checked={newConfig.collectWordsFromPhones}
+              onChange={(e) => editConfig('collectWordsFromPhones', e.target.checked)}
+            />
+          </div>
+        )}
+
+        {collectsFromPhones && (
+          <div className="field-row">
+            <label className="field-row__label" htmlFor="use-custom-room-code">
+              {copy.gameSetup.customRoomCode.label}
+            </label>
+            <input
+              id="use-custom-room-code"
+              className="checkbox"
+              type="checkbox"
+              checked={newConfig.useCustomRoomCode}
+              onChange={(e) => editConfig('useCustomRoomCode', e.target.checked)}
+            />
+          </div>
+        )}
+
+        {wantsCustomRoomCode && (
+          <div className="room-code">
+            <label className="sr-only" htmlFor="custom-room-code">
+              {copy.gameSetup.customRoomCode.inputLabel}
+            </label>
+            <input
+              id="custom-room-code"
+              className="input room-code__input"
+              type="text"
+              placeholder={copy.gameSetup.customRoomCode.placeholder}
+              value={newConfig.customRoomCode}
+              maxLength={maxRoomCodeLength}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              autoCorrect="off"
+              aria-invalid={roomCodeHasProblem}
+              aria-describedby={roomCodeHasProblem ? 'game-setup-error' : 'custom-room-code-help'}
+              onChange={(e) => editConfig('customRoomCode', e.target.value.toUpperCase())}
+              onKeyDown={suppressEnter}
+            />
+            {roomCodeHelp && (
+              <p className="field-row__help" id="custom-room-code-help" role="status">
+                {roomCodeHelp}
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="field-row">
           <label className="field-row__label" htmlFor="hide-words-during-entry">
             {copy.gameSetup.hideWordsDuringEntryLabel}
@@ -207,17 +315,17 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
           />
         </div>
 
-        {!validation.ok && (
+        {problem && (
           <p className="setup-error" id="game-setup-error" role="status">
-            {copy.gameSetup.errors[validation.reason]}
+            {copy.gameSetup.errors[problem]}
           </p>
         )}
 
         <button
           className="btn btn--primary"
           type="submit"
-          disabled={!validation.ok}
-          aria-describedby={!validation.ok ? 'game-setup-error' : undefined}>
+          disabled={!canStart}
+          aria-describedby={problem ? 'game-setup-error' : undefined}>
           {copy.gameSetup.startButton}
         </button>
       </form>

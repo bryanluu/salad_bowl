@@ -34,6 +34,9 @@ function buildConfig(timerSeconds: number): GameConfig {
     shuffleTeamOrder: false,
     hideWordsDuringEntry: false,
     generateAllWords: false,
+    collectWordsFromPhones: false,
+    useCustomRoomCode: false,
+    customRoomCode: '',
   }
 }
 

@@ -15,4 +15,7 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? defaultOrigins)
   .map((origin) => origin.trim())
   .filter((origin) => origin !== '')
 
-export const config = { port, allowedOrigins }
+// Relative paths start from the folder the server is run in.
+const databasePath = process.env.DATABASE_PATH ?? 'salad-bowl.db'
+
+export const config = { port, allowedOrigins, databasePath }
