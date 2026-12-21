@@ -19,9 +19,11 @@ import {
 } from './persistence/gameStorage'
 import { generateWord } from './words/generateWord.ts'
 import { useSoundEffects } from './hooks/useSoundEffects'
+import { useRoom, type RoomState } from './hooks/useRoom'
 
 type ScreenProps = {
   source: WordSource
+  room: RoomState
   config: GameConfig
   onCommitConfig: (newConfig: GameConfig) => void
   // The plain new-game route (the scoreboard's "New game").
@@ -39,6 +41,7 @@ type ScreenProps = {
 function renderScreen(screenId: ScreenId,
   {
     source,
+    room,
     config,
     onCommitConfig,
     onNewGame,
@@ -53,7 +56,7 @@ function renderScreen(screenId: ScreenId,
     case 'game-setup':
       return <GameSetupScreen config={config} onSubmit={onCommitConfig} />
     case 'word-entry':
-      return <WordEntryScreen config={config} source={source} onSubmitWords={onSubmitWords} />
+      return <WordEntryScreen config={config} source={source} room={room} onSubmitWords={onSubmitWords} />
     case 'gameplay':
       return <GameplayScreen
         config={config}
@@ -75,6 +78,8 @@ const defaultGameConfig: GameConfig = {
   hideWordsDuringEntry: true,
   generateAllWords: false,
   collectWordsFromPhones: false,
+  useCustomRoomCode: false,
+  customRoomCode: '',
 }
 
 function App() {
@@ -91,6 +96,8 @@ function App() {
   // cleared to undefined on every non-resume route into gameplay so a new
   // game never begins from an old snapshot.
   const [resumeState, setResumeState] = useState<GameplaySnapshot | undefined>(undefined)
+  // The room phones add prompts to, when the host asked for one.
+  const { room, openRoom, clearRoom } = useRoom()
   const started = (activeScreen !== 'start')
 
   function resetSource() {
@@ -109,6 +116,7 @@ function App() {
     setSavedGame(loadGame())
     setResumeState(undefined)
     resetSource()
+    clearRoom()
     switchScreen('game-setup')
   }
 
@@ -134,6 +142,13 @@ function App() {
       }
       return source
     })
+    // With every prompt generated, there's nothing left for phones to add.
+    if (newConfig.collectWordsFromPhones && !newConfig.generateAllWords) {
+      const wordLimit = newConfig.totalPlayers * newConfig.wordsPerPlayer
+      openRoom(wordLimit, newConfig.useCustomRoomCode ? newConfig.customRoomCode : undefined)
+    } else {
+      clearRoom()
+    }
     if (newConfig.generateAllWords && newConfig.hideWordsDuringEntry) {
       // we skip the word entry screen, because all words are generated and
       // nobody can see them
@@ -181,6 +196,7 @@ function App() {
     }
     setGameConfig(saved.config)
     setSource(source)
+    clearRoom()
     setResumeState(snapshot)
     switchScreen('gameplay')
   }
@@ -209,6 +225,7 @@ function App() {
         {renderScreen(activeScreen,
           {
             source,
+            room,
             config: gameConfig,
             onCommitConfig: handleSubmitConfig,
             onSubmitWords: handleSubmitWords,

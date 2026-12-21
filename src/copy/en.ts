@@ -53,11 +53,23 @@ export const copy = {
   },
   gameSetup: {
     collectWordsFromPhonesLabel: 'Collect prompts from phones?',
+    customRoomCode: {
+      available: 'This code is free.',
+      checking: 'Checking the code…',
+      inputLabel: 'Room code',
+      label: 'Custom room code?',
+      placeholder: 'e.g. PARTY',
+      unreachable: "Couldn't check the code. You can still start, but prompts will be added on this phone.",
+    },
     errors: {
       'duplicate-team-name': 'Team names must be unique.',
       'insufficient-players-per-team': 'Each team needs at least 2 players.',
       'invalid-configuration': 'Add at least one team and one player.',
       'invalid-team-name': 'Give every team a name.',
+      'room-code-in-use': 'That room code is in use. Try another.',
+      'room-code-invalid-characters': 'Use only letters in the room code.',
+      'room-code-too-long': 'Use at most 8 letters in the room code.',
+      'room-code-too-short': 'Use at least 4 letters in the room code.',
       'too-many-players': 'You have more players on teams than in total.',
       'unassigned-players': 'Put every player on a team to start.',
     },
@@ -98,6 +110,7 @@ export const copy = {
     room: {
       codeLabel: 'Room code',
       creating: 'Setting up a room…',
+      codeTaken: 'That room code was just taken, so add prompts on this phone.',
       failed: "Couldn't set up a room, so add prompts on this phone.",
       help: 'Players use this code to add prompts from their phones.',
       qrLabel: (code: string) => `QR code to join room ${code}`,

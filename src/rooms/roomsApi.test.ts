@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { closeRoom, createRoom } from './roomsApi'
+import { checkRoomCode, closeRoom, createRoom, RoomCodeInUseError } from './roomsApi'
 
 const fetchMock = vi.fn()
 
@@ -53,6 +53,49 @@ describe('createRoom', () => {
 
     await expect(createRoom(20)).rejects.toThrow('VITE_API_URL is not set')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('createRoom with a chosen code', () => {
+  it('sends the code', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ code: 'PARTY', hostToken: 'secret' }, 201))
+
+    await createRoom(20, 'PARTY')
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ wordLimit: 20, code: 'PARTY' })
+  })
+
+  it('rejects with RoomCodeInUseError when the code is taken', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ error: 'room-code-in-use' }, 409))
+
+    await expect(createRoom(20, 'PARTY')).rejects.toBeInstanceOf(RoomCodeInUseError)
+  })
+})
+
+describe('checkRoomCode', () => {
+  it('reports an unknown code as available', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ error: 'room-not-found' }, 404))
+
+    await expect(checkRoomCode('PARTY')).resolves.toBe('available')
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.example/rooms/PARTY')
+  })
+
+  it('reports a closed room as available', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ code: 'PARTY', wordLimit: 20, status: 'closed' }))
+
+    await expect(checkRoomCode('PARTY')).resolves.toBe('available')
+  })
+
+  it('reports an open room as in use', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ code: 'PARTY', wordLimit: 20, status: 'open' }))
+
+    await expect(checkRoomCode('PARTY')).resolves.toBe('in-use')
+  })
+
+  it('rejects when the server responds with an error', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({}, 500))
+
+    await expect(checkRoomCode('PARTY')).rejects.toThrow('status 500')
   })
 })
 

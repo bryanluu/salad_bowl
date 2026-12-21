@@ -89,6 +89,8 @@ function isConfig(value: unknown): value is GameConfig {
     && typeof config.hideWordsDuringEntry === 'boolean'
     && typeof config.generateAllWords === 'boolean'
     && typeof config.collectWordsFromPhones === 'boolean'
+    && typeof config.useCustomRoomCode === 'boolean'
+    && typeof config.customRoomCode === 'string'
 }
 
 // Cross-field checks the per-field guards can't see. Cheap on purpose: just

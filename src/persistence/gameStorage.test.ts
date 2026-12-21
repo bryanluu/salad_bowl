@@ -27,6 +27,8 @@ function buildSavedGame(overrides: Partial<SavedGame> = {}): SavedGame {
       hideWordsDuringEntry: false,
       generateAllWords: false,
       collectWordsFromPhones: false,
+      useCustomRoomCode: false,
+      customRoomCode: '',
     },
     teams: [teamA, teamB],
     round: 1,

@@ -35,6 +35,8 @@ function buildConfig(timerSeconds: number): GameConfig {
     hideWordsDuringEntry: false,
     generateAllWords: false,
     collectWordsFromPhones: false,
+    useCustomRoomCode: false,
+    customRoomCode: '',
   }
 }
 

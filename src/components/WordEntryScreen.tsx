@@ -6,7 +6,7 @@ import { validateBowl } from "../validation/validateBowl.ts"
 import { copy } from "../copy/en.ts"
 import { generateWord } from "../words/generateWord.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects"
-import { useRoom, type RoomState } from "../hooks/useRoom.ts"
+import type { RoomState } from "../hooks/useRoom.ts"
 import { closeRoom } from "../rooms/roomsApi.ts"
 import { joinUrl } from "../rooms/joinUrl.ts"
 import { QRCodeSVG } from "qrcode.react"
@@ -27,7 +27,9 @@ function RoomPanel({ state }: { state: RoomState }) {
   return (
     <div className="room-panel" role="status">
       {state.status === 'creating' && <p className="room-panel__message">{copy.wordEntry.room.creating}</p>}
-      {state.status === 'failed' && <p className="room-panel__message">{copy.wordEntry.room.failed}</p>}
+      {state.status === 'failed' && <p className="room-panel__message">
+        {state.reason === 'code-in-use' ? copy.wordEntry.room.codeTaken : copy.wordEntry.room.failed}
+      </p>}
       {state.status === 'ready' && <>
         <p className="room-panel__label">{copy.wordEntry.room.codeLabel}</p>
         <p className="room-panel__code">{state.room.code}</p>
@@ -44,16 +46,14 @@ function RoomPanel({ state }: { state: RoomState }) {
   )
 }
 
-function WordEntryScreen({ config, source, onSubmitWords }:
-  { config: GameConfig, source: WordSource, onSubmitWords: () => void }) {
+function WordEntryScreen({ config, source, room, onSubmitWords }:
+  { config: GameConfig, source: WordSource, room: RoomState, onSubmitWords: () => void }) {
   const { play } = useSoundEffects()
   const { words, addWord, removeWord, count } = useWordSource(source)
   const [candidateWord, setCandidateWord] = useState("")
   const doneButtonRef = useRef<HTMLButtonElement>(null)
   const wordInputRef = useRef<HTMLInputElement>(null)
   const [bowlFilledOnceAlready, setBowlFilledOnceAlready] = useState(false)
-  // With every prompt generated, there's nothing left for guests to add.
-  const room = useRoom(config.collectWordsFromPhones && !config.generateAllWords, source.maxWords)
 
   const wordValidation = validateWord(candidateWord, words)
   const bowlValidation = validateBowl(words, source.maxWords)

@@ -1,4 +1,5 @@
 // src/App.test.tsx
+import { StrictMode } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, fireEvent } from '@testing-library/react'
 import App from './App'
@@ -29,6 +30,8 @@ function buildSavedGame(overrides: Partial<SavedGame> = {}): SavedGame {
       hideWordsDuringEntry: true,
       generateAllWords: false,
       collectWordsFromPhones: false,
+      useCustomRoomCode: false,
+      customRoomCode: '',
     },
     teams: [teamA, teamB],
     round: 1,
@@ -186,5 +189,43 @@ describe('App save & resume', () => {
     expect(screen.getByText(copy.gameplay.roundCurtain.roundLabel(1))).toBeInTheDocument()
     expect(screen.getByText(copy.gameplay.roundCurtain.readyPrompt(teamA.name))).toBeInTheDocument()
     expect(screen.queryByText(copy.gameplay.turnCurtain.turnOverLabel)).toBeNull()
+  })
+})
+
+describe('App rooms', () => {
+  const fetchMock = vi.fn()
+
+  beforeEach(() => {
+    localStorage.clear()
+    vi.stubEnv('VITE_API_URL', 'https://api.example')
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    fetchMock.mockReset()
+  })
+
+  // StrictMode runs effects twice in development. Creating the room in an
+  // effect once made two rooms, so a custom code clashed with itself.
+  it('creates exactly one room with a custom code, even in StrictMode', async () => {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(
+      url.endsWith('/rooms')
+        ? new Response(JSON.stringify({ code: 'PARTY', hostToken: 'secret' }), { status: 201 })
+        : new Response(JSON.stringify({ error: 'room-not-found' }), { status: 404 }),
+    ))
+    renderWithSound(<StrictMode><App /></StrictMode>)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.customRoomCode.label))
+    fireEvent.change(screen.getByLabelText(copy.gameSetup.customRoomCode.inputLabel), { target: { value: 'PARTY' } })
+    await screen.findByText(copy.gameSetup.customRoomCode.available)
+
+    click(copy.gameSetup.startButton)
+
+    expect(await screen.findByText('PARTY')).toBeInTheDocument()
+    const creates = fetchMock.mock.calls.filter(([url]) => url === 'https://api.example/rooms')
+    expect(creates).toHaveLength(1)
   })
 })
