@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generateRoomCode } from './roomCode.ts'
+import { generateRoomCode, isValidRoomCode } from './roomCode.ts'
 
 describe('generateRoomCode', () => {
   it('returns four letters, never I or O', () => {
@@ -15,5 +15,15 @@ describe('generateRoomCode', () => {
     }
 
     expect(seen.size).toBe(24)
+  })
+})
+
+describe('isValidRoomCode', () => {
+  it.each(['ABCD', 'PARTYDAY', 'OIOI'])('accepts %s', (code) => {
+    expect(isValidRoomCode(code)).toBe(true)
+  })
+
+  it.each(['', 'ABC', 'ABCDEFGHI', 'party', 'PARTY25', 'AB D', 'ÄBCD', ' ABCD'])('rejects "%s"', (code) => {
+    expect(isValidRoomCode(code)).toBe(false)
   })
 })

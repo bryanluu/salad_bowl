@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { config } from './config.ts'
+import { isValidRoomCode } from './roomCode.ts'
 import { closeRoom, createRoom, findRoom } from './rooms.ts'
 
 // The biggest game the app allows: 30 players with 15 words each.
@@ -18,7 +19,9 @@ export function createApp(db: DatabaseSync) {
 
   app.post('/rooms', async (c) => {
     // A missing or malformed JSON body becomes null, and is rejected below.
-    const body = await c.req.json<{ wordLimit?: unknown } | null>().catch(() => null)
+    const body = await c.req
+      .json<{ wordLimit?: unknown; code?: unknown } | null>()
+      .catch(() => null)
     const wordLimit = body?.wordLimit
     if (
       typeof wordLimit !== 'number' ||
@@ -29,7 +32,19 @@ export function createApp(db: DatabaseSync) {
       return c.json({ error: 'invalid-word-limit' }, 400)
     }
 
-    return c.json(createRoom(db, wordLimit), 201)
+    // The code is optional. Without one, the server picks a random code.
+    let code: string | undefined
+    if (body?.code !== undefined) {
+      // Codes are stored in capitals, so "party" means PARTY.
+      if (typeof body.code !== 'string' || !isValidRoomCode(body.code.toUpperCase())) {
+        return c.json({ error: 'invalid-room-code' }, 400)
+      }
+      code = body.code.toUpperCase()
+    }
+
+    const result = createRoom(db, { wordLimit, code })
+    if (!result.ok) return c.json({ error: 'room-code-in-use' }, 409)
+    return c.json({ code: result.code, hostToken: result.hostToken }, 201)
   })
 
   app.get('/rooms/:code', (c) => {

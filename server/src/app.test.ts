@@ -101,6 +101,31 @@ describe('POST /rooms', () => {
   })
 })
 
+describe('POST /rooms with a chosen code', () => {
+  it('creates the room with that code, in capitals', async () => {
+    const response = await postRoom(JSON.stringify({ wordLimit: 20, code: 'party' }))
+
+    expect(response.status).toBe(201)
+    expect(await response.json()).toMatchObject({ code: 'PARTY' })
+  })
+
+  it.each(['"ABC"', '"AB-D"', '"PARTY25"', '"ABCDEFGHI"', '42', 'null'])('rejects the code %s', async (code) => {
+    const response = await postRoom(`{"wordLimit":20,"code":${code}}`)
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'invalid-room-code' })
+  })
+
+  it('responds with 409 while the code is in use', async () => {
+    await postRoom(JSON.stringify({ wordLimit: 20, code: 'PARTY' }))
+
+    const response = await postRoom(JSON.stringify({ wordLimit: 20, code: 'PARTY' }))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({ error: 'room-code-in-use' })
+  })
+})
+
 describe('GET /rooms/:code', () => {
   it('responds with the room, without its host token', async () => {
     const { code } = await createTestRoom()

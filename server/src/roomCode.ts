@@ -11,3 +11,9 @@ export function generateRoomCode(): string {
   }
   return roomCode
 }
+
+// Codes a host types in: 4 to 8 capital letters from A to Z. I and O are
+// allowed here, since the host chose them on purpose.
+export function isValidRoomCode(code: string): boolean {
+  return /^[A-Z]{4,8}$/.test(code)
+}
