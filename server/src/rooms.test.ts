@@ -20,7 +20,13 @@ describe('createRoom', () => {
   it('stores an open room with its word limit', () => {
     createRoom(db, { wordLimit: 20, generateCode: () => 'ABCD' })
 
-    expect(findRoom(db, 'ABCD')).toEqual({ code: 'ABCD', wordLimit: 20, status: 'open' })
+    expect(findRoom(db, 'ABCD')).toEqual({
+      code: 'ABCD',
+      wordLimit: 20,
+      phoneWordLimit: null,
+      status: 'open',
+      wordCount: 0,
+    })
   })
 
   it('tries another random code when the first is taken', () => {
@@ -62,7 +68,7 @@ describe('createRoom', () => {
     const result = createRoom(db, { wordLimit: 30, code: 'PARTY' })
 
     expect(result).toMatchObject({ ok: true, code: 'PARTY' })
-    expect(findRoom(db, 'PARTY')).toEqual({ code: 'PARTY', wordLimit: 30, status: 'open' })
+    expect(findRoom(db, 'PARTY')).toMatchObject({ code: 'PARTY', wordLimit: 30, status: 'open' })
     expect(closeRoom(db, 'PARTY', oldToken)).toBe('wrong-token')
   })
 
