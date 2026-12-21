@@ -10,14 +10,15 @@ import type { RoomState } from "../hooks/useRoom.ts"
 import { closeRoom } from "../rooms/roomsApi.ts"
 import { joinUrl } from "../rooms/joinUrl.ts"
 import { QRCodeSVG } from "qrcode.react"
-import { Check, Copy } from "lucide-react"
+import { Check, Copy, Dice5, Plus, X } from "lucide-react"
+import { iconSize } from "./iconSize.ts"
 
 function WordEntry({ word, onClick }: { word: Word, onClick: () => void }) {
   return (
     <li className="word-list__item">
       <span>{word}</span>
       <button className="word-list__remove" type="button" aria-label={copy.wordEntry.removeLabel} onClick={onClick}>
-        &times;
+        <X size={iconSize} aria-hidden="true" />
       </button>
     </li>
   )
@@ -68,7 +69,7 @@ function CopyLink({ url }: { url: string }) {
         title={copied ? copy.wordEntry.room.copiedLabel : copy.wordEntry.room.copyLinkLabel}
         onClick={handleCopy}
       >
-        {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+        {copied ? <Check size={iconSize} aria-hidden="true" /> : <Copy size={iconSize} aria-hidden="true" />}
       </button>
     </div>
   )
@@ -208,7 +209,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
           onClick={handleAddWord}
           disabled={!wordValidation.ok || (count >= source.maxWords)}
         >
-          +
+          <Plus size={iconSize} aria-hidden="true" />
         </button>
       </form>}
 
@@ -242,7 +243,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
           onClick={handleGenerateWord}
           disabled={count >= source.maxWords}
         >
-          {copy.wordEntry.generateButton} ⚂
+          {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
         </button>}
 
       <button

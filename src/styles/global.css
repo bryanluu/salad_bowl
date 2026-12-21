@@ -553,6 +553,7 @@ footer .logo {
 }
 
 .word-list__remove {
+  display: inline-flex;
   flex-shrink: 0;
   color: var(--color-text-faint);
 }
