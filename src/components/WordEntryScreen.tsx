@@ -76,25 +76,37 @@ function CopyLink({ url }: { url: string }) {
 
 function RoomPanel({ state }: { state: RoomState }) {
   if (state.status === 'off') return null
+  if (state.status !== 'ready') {
+    return (
+      <div className="room-panel" role="status">
+        <p className="room-panel__message">
+          {state.status === 'creating' && copy.wordEntry.room.creating}
+          {state.status === 'failed' && (
+            state.reason === 'code-in-use' ? copy.wordEntry.room.codeTaken : copy.wordEntry.room.failed
+          )}
+        </p>
+      </div>
+    )
+  }
+
+  const url = joinUrl(state.room.code)
   return (
-    <div className="room-panel" role="status">
-      {state.status === 'creating' && <p className="room-panel__message">{copy.wordEntry.room.creating}</p>}
-      {state.status === 'failed' && <p className="room-panel__message">
-        {state.reason === 'code-in-use' ? copy.wordEntry.room.codeTaken : copy.wordEntry.room.failed}
-      </p>}
-      {state.status === 'ready' && <>
+    <div className="room">
+      <div className="room-panel room-panel--ready" role="status">
         <p className="room-panel__label">{copy.wordEntry.room.codeLabel}</p>
         <p className="room-panel__code">{state.room.code}</p>
-        <QRCodeSVG
-          className="room-panel__qr"
-          value={joinUrl(state.room.code)}
-          size={160}
-          title={copy.wordEntry.room.qrLabel(state.room.code)}
-          role="img"
-        />
-        <CopyLink url={joinUrl(state.room.code)} />
-        <p className="room-panel__message">{copy.wordEntry.room.help}</p>
-      </>}
+        <div className="room-panel__qr">
+          <QRCodeSVG
+            value={url}
+            size={160}
+            marginSize={2}
+            title={copy.wordEntry.room.qrLabel(state.room.code)}
+            role="img"
+          />
+        </div>
+        <CopyLink url={url} />
+      </div>
+      <p className="room__hint">{copy.wordEntry.room.help}</p>
     </div>
   )
 }
@@ -161,13 +173,14 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
 
   return (
     <section className="screen" aria-labelledby="word-entry-title">
+      {/* The room comes first: players need the code before anyone types. */}
+      <RoomPanel state={room} />
+
       <header className="screen__header">
         <h1 className="screen__title" id="word-entry-title">
           {copy.wordEntry.title}
         </h1>
       </header>
-
-      <RoomPanel state={room} />
 
       {(count < source.maxWords) && <form className="input-add" onSubmit={(event) => event.preventDefault()}>
         <label className="sr-only" htmlFor="word-input">

@@ -810,12 +810,31 @@ footer .logo {
    Word entry: room code
    ------------------------------------------------------------------------- */
 
+.room {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.room__hint {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
 .room-panel {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   text-align: center;
+}
+
+/* A room players can join: tinted so it stands out on the screen. */
+.room-panel--ready {
+  padding: var(--space-5);
+  border-color: var(--color-accent-soft);
+  background: var(--color-accent-soft);
 }
 
 .room-panel__label {
@@ -825,6 +844,10 @@ footer .logo {
   letter-spacing: 0.08em;
 }
 
+.room-panel--ready .room-panel__label {
+  color: var(--color-accent-strong);
+}
+
 .room-panel__code {
   font-family: var(--font-display);
   font-size: var(--fs-2xl);
@@ -832,15 +855,19 @@ footer .logo {
   letter-spacing: 0.2em;
 }
 
+/* The QR code on a white tile: its own white margin helps phones scan it. */
 .room-panel__qr {
-  display: block;
-  margin: var(--space-2) auto;
+  width: fit-content;
+  margin: var(--space-3) auto 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  line-height: 0;
 }
 
 .copy-link {
   display: flex;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
+  margin-top: var(--space-4);
 }
 
 /* Read-only, so it looks like a disabled field but can still be selected. */
@@ -848,9 +875,14 @@ footer .logo {
   flex: 1;
   min-width: 0;
   padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
   text-overflow: ellipsis;
+}
+
+.copy-link .btn--icon {
+  background: var(--color-surface);
 }
 
 .room-panel__message {
