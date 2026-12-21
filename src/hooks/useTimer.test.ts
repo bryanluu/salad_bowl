@@ -1,9 +1,8 @@
-// src/hooks/useTimer.test.ts
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
-import { useTimer } from './useTimer'
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { renderHook, act } from "@testing-library/react"
+import { useTimer } from "./useTimer.ts"
 
-describe('useTimer', () => {
+describe("useTimer", () => {
   beforeEach(() => {
     vi.useFakeTimers()
   })
@@ -12,14 +11,14 @@ describe('useTimer', () => {
     vi.useRealTimers()
   })
 
-  it('does not count down until started', () => {
+  it("does not count down until started", () => {
     const { result } = renderHook(() => useTimer(5, vi.fn()))
 
     act(() => { vi.advanceTimersByTime(10000) })
     expect(result.current.timeLeft).toBe(5)
   })
 
-  it('counts down one second at a time and clamps at zero', () => {
+  it("counts down one second at a time and clamps at zero", () => {
     const { result } = renderHook(() => useTimer(3, vi.fn()))
 
     act(() => result.current.startTimer())
@@ -37,7 +36,7 @@ describe('useTimer', () => {
     expect(result.current.timeLeft).toBe(0) // stays at zero, never goes negative
   })
 
-  it('fires onExpiry exactly once when the clock hits zero', () => {
+  it("fires onExpiry exactly once when the clock hits zero", () => {
     const onExpiry = vi.fn()
     const { result } = renderHook(() => useTimer(3, onExpiry))
 
@@ -53,7 +52,7 @@ describe('useTimer', () => {
     expect(onExpiry).toHaveBeenCalledTimes(1)
   })
 
-  it('pauses on stopTimer and resumes from the same value', () => {
+  it("pauses on stopTimer and resumes from the same value", () => {
     const { result } = renderHook(() => useTimer(5, vi.fn()))
 
     act(() => result.current.startTimer())
@@ -69,7 +68,7 @@ describe('useTimer', () => {
     expect(result.current.timeLeft).toBe(1)
   })
 
-  it('resetTimer restarts from full without over-decrementing', () => {
+  it("resetTimer restarts from full without over-decrementing", () => {
     const onExpiry = vi.fn()
     const { result } = renderHook(() => useTimer(3, onExpiry))
 
@@ -86,7 +85,7 @@ describe('useTimer', () => {
     expect(onExpiry).toHaveBeenCalledTimes(1)
   })
 
-  it('re-arms the countdown when onExpiry restarts the timer in the same batch', () => {
+  it("re-arms the countdown when onExpiry restarts the timer in the same batch", () => {
     // Mirrors GameplayScreen.handleTimerExpiry: the expiry handler calls
     // resetTimer + startTimer synchronously, so all updates land in one
     // React batch (the production call stack the old boolean `running`
@@ -104,7 +103,7 @@ describe('useTimer', () => {
     expect(result.current.timeLeft).toBe(1) // with the stale-interval bug it stays 2
   })
 
-  it('never fires expiry when timeInSeconds is zero', () => {
+  it("never fires expiry when timeInSeconds is zero", () => {
     const onExpiry = vi.fn()
     const { result } = renderHook(() => useTimer(0, onExpiry))
 

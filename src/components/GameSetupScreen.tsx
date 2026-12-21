@@ -1,12 +1,12 @@
-import { useState } from 'react'
-import Stepper from './Stepper'
-import { minPlayersPerTeam, maxPlayersForTeam, splitPlayersEvenly } from '../teams/roster'
-import { copy } from '../copy/en.ts'
-import type { GameConfig, Team } from '../types.ts'
-import { validateRoster, type Rejection as RosterRejection } from '../validation/validateRoster.ts'
-import { useSoundEffects } from '../hooks/useSoundEffects'
-import { useRoomCodeAvailability } from '../hooks/useRoomCodeAvailability'
-import { maxRoomCodeLength, validateRoomCode, type Rejection as RoomCodeRejection } from '../validation/validateRoomCode.ts'
+import { useState } from "react"
+import Stepper from "./Stepper.tsx"
+import { minPlayersPerTeam, maxPlayersForTeam, splitPlayersEvenly } from "../teams/roster.ts"
+import { copy } from "../copy/en.ts"
+import type { GameConfig, Team } from "../types.ts"
+import { validateRoster, type Rejection as RosterRejection } from "../validation/validateRoster.ts"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
+import { useRoomCodeAvailability } from "../hooks/useRoomCodeAvailability.ts"
+import { maxRoomCodeLength, validateRoomCode, type Rejection as RoomCodeRejection } from "../validation/validateRoomCode.ts"
 
 const minTeams = 2
 const minPlayers = 4
@@ -34,7 +34,7 @@ function TeamRow({ team, index, totalPlayers, assignedPlayers, onEditTeam, onSup
         type="text"
         placeholder={copy.gameSetup.teamNamePlaceholder(index + 1)}
         value={team.name}
-        onChange={(e) => onEditTeam('name', e.target.value)}
+        onChange={(e) => onEditTeam("name", e.target.value)}
         onKeyDown={onSuppressEnter}
         required
       />
@@ -43,7 +43,7 @@ function TeamRow({ team, index, totalPlayers, assignedPlayers, onEditTeam, onSup
         value={team.players}
         min={minPlayersPerTeam}
         max={maxPlayersForTeam(totalPlayers, assignedPlayers, team.players)}
-        onChange={(v) => onEditTeam('players', v)}
+        onChange={(v) => onEditTeam("players", v)}
       />
     </div>
   )
@@ -52,9 +52,9 @@ function TeamRow({ team, index, totalPlayers, assignedPlayers, onEditTeam, onSup
 // A problem that stops the game from starting, shown under the form. Team
 // problems come first, then the room code's.
 type SetupProblem =
-  | RosterRejection['reason']
-  | RoomCodeRejection['reason']
-  | 'room-code-in-use'
+  | RosterRejection["reason"]
+  | RoomCodeRejection["reason"]
+  | "room-code-in-use"
 
 function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (gc: GameConfig) => void }) {
   const { play } = useSoundEffects()
@@ -82,17 +82,17 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
     problem = validation.reason
   } else if (wantsCustomRoomCode && !roomCodeValidation.ok) {
     problem = roomCodeValidation.reason
-  } else if (wantsCustomRoomCode && roomCodeAvailability === 'in-use') {
-    problem = 'room-code-in-use'
+  } else if (wantsCustomRoomCode && roomCodeAvailability === "in-use") {
+    problem = "room-code-in-use"
   }
-  const roomCodeHasProblem = problem !== null && problem.startsWith('room-code-')
+  const roomCodeHasProblem = problem !== null && problem.startsWith("room-code-")
   const canStart = problem === null && !isStarting
 
   // Under the room code input: how the check with the server is going.
   let roomCodeHelp: string | null = null
-  if (roomCodeAvailability === 'checking') roomCodeHelp = copy.gameSetup.customRoomCode.checking
-  if (roomCodeAvailability === 'available') roomCodeHelp = copy.gameSetup.customRoomCode.available
-  if (roomCodeAvailability === 'unreachable') roomCodeHelp = copy.gameSetup.customRoomCode.unreachable
+  if (roomCodeAvailability === "checking") roomCodeHelp = copy.gameSetup.customRoomCode.checking
+  if (roomCodeAvailability === "available") roomCodeHelp = copy.gameSetup.customRoomCode.available
+  if (roomCodeAvailability === "unreachable") roomCodeHelp = copy.gameSetup.customRoomCode.unreachable
 
   // Generic setter for any top-level GameConfig field.
   function editConfig<K extends keyof GameConfig>(field: K, value: GameConfig[K]) {
@@ -126,16 +126,16 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
       setIsStarting(true)
       const availability = await checkRoomCodeNow()
       setIsStarting(false)
-      if (availability === 'in-use') return
+      if (availability === "in-use") return
     }
-    play('tap')
+    play("tap")
     onSubmit(newConfig)
   }
 
   // Enter in a team name input would implicitly submit the form, but
   // Start is the only submit path, so swallow Enter in the inputs.
   function suppressEnter(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter') {
+    if (event.key === "Enter") {
       event.preventDefault()
     }
   }
@@ -158,7 +158,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
               min={minPlayers}
               max={maxPlayers}
               onChange={(v) => {
-                editConfig('totalPlayers', v)
+                editConfig("totalPlayers", v)
                 setTeamCount(newConfig.teams.length)
               }}
             />
@@ -202,7 +202,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
             className="checkbox"
             type="checkbox"
             checked={newConfig.shuffleTeamOrder}
-            onChange={(e) => editConfig('shuffleTeamOrder', e.target.checked)}
+            onChange={(e) => editConfig("shuffleTeamOrder", e.target.checked)}
           />
         </div>
 
@@ -215,7 +215,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
             className="checkbox"
             type="checkbox"
             checked={newConfig.generateAllWords}
-            onChange={(e) => editConfig('generateAllWords', e.target.checked)}
+            onChange={(e) => editConfig("generateAllWords", e.target.checked)}
           />
         </div>
 
@@ -229,7 +229,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
               className="checkbox"
               type="checkbox"
               checked={newConfig.collectWordsFromPhones}
-              onChange={(e) => editConfig('collectWordsFromPhones', e.target.checked)}
+              onChange={(e) => editConfig("collectWordsFromPhones", e.target.checked)}
             />
           </div>
         )}
@@ -244,7 +244,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
               className="checkbox"
               type="checkbox"
               checked={newConfig.useCustomRoomCode}
-              onChange={(e) => editConfig('useCustomRoomCode', e.target.checked)}
+              onChange={(e) => editConfig("useCustomRoomCode", e.target.checked)}
             />
           </div>
         )}
@@ -266,8 +266,8 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
               spellCheck={false}
               autoCorrect="off"
               aria-invalid={roomCodeHasProblem}
-              aria-describedby={roomCodeHasProblem ? 'game-setup-error' : 'custom-room-code-help'}
-              onChange={(e) => editConfig('customRoomCode', e.target.value.toUpperCase())}
+              aria-describedby={roomCodeHasProblem ? "game-setup-error" : "custom-room-code-help"}
+              onChange={(e) => editConfig("customRoomCode", e.target.value.toUpperCase())}
               onKeyDown={suppressEnter}
             />
             {roomCodeHelp && (
@@ -287,7 +287,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
             className="checkbox"
             type="checkbox"
             checked={newConfig.hideWordsDuringEntry}
-            onChange={(e) => editConfig('hideWordsDuringEntry', e.target.checked)}
+            onChange={(e) => editConfig("hideWordsDuringEntry", e.target.checked)}
           />
         </div>
 
@@ -300,7 +300,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
             max={maxTimerSeconds}
             step={timerStepSeconds}
             formatValue={(s) => `${s}s`}
-            onChange={(v) => editConfig('timerSeconds', v)}
+            onChange={(v) => editConfig("timerSeconds", v)}
           />
         </div>
 
@@ -311,7 +311,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
             value={newConfig.wordsPerPlayer}
             min={minWordsPerPlayer}
             max={maxWordsPerPlayer}
-            onChange={(v) => editConfig('wordsPerPlayer', v)}
+            onChange={(v) => editConfig("wordsPerPlayer", v)}
           />
         </div>
 
@@ -325,7 +325,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
           className="btn btn--primary"
           type="submit"
           disabled={!canStart}
-          aria-describedby={problem ? 'game-setup-error' : undefined}>
+          aria-describedby={problem ? "game-setup-error" : undefined}>
           {copy.gameSetup.startButton}
         </button>
       </form>

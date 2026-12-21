@@ -1,4 +1,4 @@
-import type { Word } from "../types"
+import type { Word } from "../types.ts"
 
 // pickWord.ts — pure, no mutation
 export function pickWord(words: readonly Word[]): { word: Word | undefined; remaining: Word[] } {

@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import type { Round } from '../types.ts'
-import { copy } from '../copy/en'
-import { useTimer } from '../hooks/useTimer'
-import { useSoundEffects } from '../hooks/useSoundEffects'
+import { useState } from "react"
+import type { Round } from "../types.ts"
+import { copy } from "../copy/en.ts"
+import { useTimer } from "../hooks/useTimer.ts"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
 // How long a player must hold the continue button before it fires. Chosen
 // to comfortably outlast the stray follow-up tap that lands here right
@@ -37,7 +37,7 @@ function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: 
   // this timer, not on the animation completing (which prefers-reduced-motion
   // or a dropped frame could otherwise suppress).
   const { timeLeft, startTimer, stopTimer, resetTimer } = useTimer(HOLD_SECONDS, function holdComplete() {
-    play('tap')
+    play("tap")
     onNext()
   })
 
@@ -67,7 +67,7 @@ function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: 
   // confirm.
   function handleClick(event: React.MouseEvent) {
     if (event.detail === 0) {
-      play('tap')
+      play("tap")
       onNext()
     }
   }
@@ -96,8 +96,8 @@ function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: 
       }
 
       <button
-        className={`btn turn-curtain__continue${isHolding ? ' turn-curtain__continue--holding' : ''}`}
-        style={{ '--hold-duration': `${HOLD_SECONDS * 1000}ms` } as React.CSSProperties}
+        className={`btn turn-curtain__continue${isHolding ? " turn-curtain__continue--holding" : ""}`}
+        style={{ "--hold-duration": `${HOLD_SECONDS * 1000}ms` } as React.CSSProperties}
         type="button"
         onPointerDown={beginHold}
         onPointerUp={cancelHold}

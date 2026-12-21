@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from "react"
-import type { Round, Team, Word } from "../types"
-import { copy } from "../copy/en"
-import { useKeyPress } from "../hooks/useKeyPress"
-import { interpolateColor, colorToRgbString, hexToColor, type Color } from "../colors/interpolateColor"
+import type { Round, Team, Word } from "../types.ts"
+import { copy } from "../copy/en.ts"
+import { useKeyPress } from "../hooks/useKeyPress.ts"
+import { interpolateColor, colorToRgbString, hexToColor, type Color } from "../colors/interpolateColor.ts"
 
 type TurnScreenProps = {
   round: Round
@@ -21,9 +21,9 @@ type TurnScreenProps = {
 
 // Renders a raw seconds count as M:SS for the on-screen timer display.
 function formatTime(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`
 }
 
 // The active-turn half of GameplayScreen: word card, timer, and the
@@ -35,8 +35,8 @@ function formatTime(totalSeconds: number): string {
 function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, onWin }: TurnScreenProps) {
   const inPlay = Boolean(currentWord) // only false when bowl is empty
   const [knobOffsetX, setKnobOffsetX] = useState<number | undefined>(undefined)
-  const leftPressed = useKeyPress('ArrowLeft')
-  const rightPressed = useKeyPress('ArrowRight')
+  const leftPressed = useKeyPress("ArrowLeft")
+  const rightPressed = useKeyPress("ArrowRight")
   const controlsRef = useRef<HTMLDivElement>(null)
   const wordCardRef = useRef<HTMLDivElement>(null)
   const prevLeftPressed = useRef(false)
@@ -57,9 +57,9 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
     function initPalette() {
       const styles = getComputedStyle(document.documentElement)
       return {
-        bg: hexToColor(styles.getPropertyValue('--color-bg')),
-        danger: hexToColor(styles.getPropertyValue('--color-danger')),
-        accent: hexToColor(styles.getPropertyValue('--color-accent')),
+        bg: hexToColor(styles.getPropertyValue("--color-bg")),
+        danger: hexToColor(styles.getPropertyValue("--color-danger")),
+        accent: hexToColor(styles.getPropertyValue("--color-accent")),
       }
     }
   )
@@ -122,7 +122,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
 
     // Dragging should track the finger 1:1 with no easing — disable the
     // CSS transition for the duration of the drag.
-    if (wordCardRef.current) wordCardRef.current.style.transition = 'none'
+    if (wordCardRef.current) wordCardRef.current.style.transition = "none"
 
     const rect = container.getBoundingClientRect()
     const horizontalGap = 25 // experimentally determined
@@ -149,7 +149,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
 
     // Re-enable the transition so the card eases back to its base color
     // instead of snapping.
-    if (wordCardRef.current) wordCardRef.current.style.transition = ''
+    if (wordCardRef.current) wordCardRef.current.style.transition = ""
 
     const rect = container.getBoundingClientRect()
     const threshold = 0.3 * rect.width
@@ -192,9 +192,9 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
 
       <div
         className={`word-card${inPlay ? (
-          ((leftPressed && bowlLength > 0) ? ' word-card--skip' : '') +
-          (rightPressed ? ' word-card--correct' : '')
-        ) : ''}`}
+          ((leftPressed && bowlLength > 0) ? " word-card--skip" : "") +
+          (rightPressed ? " word-card--correct" : "")
+        ) : ""}`}
         ref={wordCardRef}
       >
         {/* role="status" (implies aria-live="polite" + aria-atomic) so a
@@ -209,7 +209,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
         ref={controlsRef}
       >
         <button
-          className={`turn-controls__side turn-controls__side--skip${inPlay && bowlLength > 0 && leftPressed ? ' turn-controls__side--active' : ''}`}
+          className={`turn-controls__side turn-controls__side--skip${inPlay && bowlLength > 0 && leftPressed ? " turn-controls__side--active" : ""}`}
           type="button"
           onClick={onSkip}
           disabled={!inPlay || bowlLength === 0}
@@ -229,7 +229,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
           &harr;
         </div>
         <button
-          className={`turn-controls__side turn-controls__side--pass${inPlay && rightPressed ? ' turn-controls__side--active' : ''}`}
+          className={`turn-controls__side turn-controls__side--pass${inPlay && rightPressed ? " turn-controls__side--active" : ""}`}
           type="button"
           onClick={onWin}
           disabled={!inPlay}

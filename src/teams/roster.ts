@@ -1,4 +1,4 @@
-import type { Team } from '../types.ts'
+import type { Team } from "../types.ts"
 
 export const minPlayersPerTeam = 2 // need 1 player to prompt, at least 1 player to guess
 

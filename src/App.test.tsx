@@ -1,20 +1,19 @@
-// src/App.test.tsx
-import { StrictMode } from 'react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, fireEvent } from '@testing-library/react'
-import App from './App'
-import { copy } from './copy/en'
-import type { Team } from './types'
+import { StrictMode } from "react"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { screen, fireEvent } from "@testing-library/react"
+import App from "./App.tsx"
+import { copy } from "./copy/en.ts"
+import type { Team } from "./types.ts"
 import {
   SAVE_VERSION,
   saveGame,
   type SavedGame,
-} from './persistence/gameStorage'
-import { renderWithSound } from './test/renderWithSound'
+} from "./persistence/gameStorage.ts"
+import { renderWithSound } from "./test/renderWithSound.tsx"
 
-const STORAGE_KEY = 'salad-bowl:game'
-const teamA: Team = { id: 'team-a', name: 'Red Team', players: 2 }
-const teamB: Team = { id: 'team-b', name: 'Blue Team', players: 2 }
+const STORAGE_KEY = "salad-bowl:game"
+const teamA: Team = { id: "team-a", name: "Red Team", players: 2 }
+const teamB: Team = { id: "team-b", name: "Blue Team", players: 2 }
 
 // A valid mid-game save: round 1, team A has just played (turn advanced to
 // team B), team B's turn curtain is up. Used as the default resume fixture.
@@ -31,71 +30,71 @@ function buildSavedGame(overrides: Partial<SavedGame> = {}): SavedGame {
       generateAllWords: false,
       collectWordsFromPhones: false,
       useCustomRoomCode: false,
-      customRoomCode: '',
+      customRoomCode: "",
     },
     teams: [teamA, teamB],
     round: 1,
     turn: 1,
-    bowl: ['Banana'],
-    currentWord: 'Apple',
-    wonWords: { 'team-a': ['Apple'], onTurn: ['Apple'] },
+    bowl: ["Banana"],
+    currentWord: "Apple",
+    wonWords: { "team-a": ["Apple"], onTurn: ["Apple"] },
     scores: [
-      { id: 'team-a', name: 'Red Team', rounds: [1] },
-      { id: 'team-b', name: 'Blue Team', rounds: [0] },
+      { id: "team-a", name: "Red Team", rounds: [1] },
+      { id: "team-b", name: "Blue Team", rounds: [0] },
     ],
     turnEnded: true,
     roundJustEnded: false,
-    sourceWords: ['Apple', 'Banana', 'Cherry'],
+    sourceWords: ["Apple", "Banana", "Cherry"],
     ...overrides,
   }
 }
 
 function click(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }))
+  fireEvent.click(screen.getByRole("button", { name }))
 }
 
-describe('App save & resume', () => {
+describe("App save & resume", () => {
   beforeEach(() => {
     localStorage.clear()
     // Confirm dialogs are accepted by default; the "decline" test overrides.
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.spyOn(window, "confirm").mockReturnValue(true)
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('shows no Resume button when there is no save', () => {
+  it("shows no Resume button when there is no save", () => {
     renderWithSound(<App />)
 
-    expect(screen.queryByRole('button', { name: copy.start.resumeButton })).toBeNull()
-    expect(screen.getByRole('button', { name: copy.start.button })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: copy.start.newGameButton })).toBeNull()
+    expect(screen.queryByRole("button", { name: copy.start.resumeButton })).toBeNull()
+    expect(screen.getByRole("button", { name: copy.start.button })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.start.newGameButton })).toBeNull()
   })
 
-  it('offers Resume with a valid save, and resuming shows the right curtain for the right team', () => {
+  it("offers Resume with a valid save, and resuming shows the right curtain for the right team", () => {
     saveGame(buildSavedGame())
     renderWithSound(<App />)
 
-    expect(screen.getByRole('button', { name: copy.start.resumeButton })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
     // Play is relabelled so it can't be mistaken for resuming.
-    expect(screen.getByRole('button', { name: copy.start.newGameButton })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: copy.start.button })).toBeNull()
+    expect(screen.getByRole("button", { name: copy.start.newGameButton })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.start.button })).toBeNull()
     click(copy.start.resumeButton)
 
-    expect(screen.getByRole('heading', { name: copy.gameplay.turnCurtain.turnOverLabel })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: copy.gameplay.turnCurtain.turnOverLabel })).toBeInTheDocument()
     expect(screen.getByText(copy.gameplay.turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
   })
 
-  it('hides Resume and removes the entry for an invalid save', () => {
+  it("hides Resume and removes the entry for an invalid save", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 999, bogus: true }))
     renderWithSound(<App />)
 
-    expect(screen.queryByRole('button', { name: copy.start.resumeButton })).toBeNull()
+    expect(screen.queryByRole("button", { name: copy.start.resumeButton })).toBeNull()
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
-  it('keeps the save on quit, so Resume still works after a mid-game quit', () => {
+  it("keeps the save on quit, so Resume still works after a mid-game quit", () => {
     saveGame(buildSavedGame())
     renderWithSound(<App />)
 
@@ -103,31 +102,31 @@ describe('App save & resume', () => {
     click(copy.footer.quitLabel)
 
     // Quitting does not clear the save: Resume is back on the start screen.
-    expect(screen.getByRole('button', { name: copy.start.resumeButton })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
     click(copy.start.resumeButton)
 
     expect(screen.getByText(copy.gameplay.turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
   })
 
-  it('Play with a save, declining the confirm, stays on the start screen with the save intact', () => {
+  it("Play with a save, declining the confirm, stays on the start screen with the save intact", () => {
     saveGame(buildSavedGame())
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    vi.spyOn(window, "confirm").mockReturnValue(false)
     renderWithSound(<App />)
 
     click(copy.start.newGameButton)
 
-    expect(screen.getByRole('button', { name: copy.start.resumeButton })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: copy.start.newGameButton })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.start.newGameButton })).toBeInTheDocument()
     expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
   })
 
-  it('Play with a save, accepted, opens game setup and keeps the old save until the new game starts', () => {
+  it("Play with a save, accepted, opens game setup and keeps the old save until the new game starts", () => {
     saveGame(buildSavedGame())
     renderWithSound(<App />)
 
     click(copy.start.newGameButton)
 
-    expect(screen.getByRole('heading', { name: copy.gameSetup.title })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: copy.gameSetup.title })).toBeInTheDocument()
     expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
   })
 
@@ -136,7 +135,7 @@ describe('App save & resume', () => {
     renderWithSound(<App />)
 
     click(copy.start.newGameButton)
-    fireEvent.click(screen.getByRole('checkbox', { name: copy.gameSetup.generateAllWordsLabel }))
+    fireEvent.click(screen.getByRole("checkbox", { name: copy.gameSetup.generateAllWordsLabel }))
     click(copy.gameSetup.startButton)
 
     // Round 1's intro curtain is up: the fresh game has checkpointed over
@@ -147,7 +146,7 @@ describe('App save & resume', () => {
     expect(saved.currentWord).toBeNull()
   })
 
-  it('quitting during setup does not promise a resume, and an older save is still offered', () => {
+  it("quitting during setup does not promise a resume, and an older save is still offered", () => {
     saveGame(buildSavedGame())
     renderWithSound(<App />)
 
@@ -155,10 +154,10 @@ describe('App save & resume', () => {
     click(copy.footer.quitLabel)
 
     expect(window.confirm).toHaveBeenLastCalledWith(copy.footer.quitConfirmNoSave)
-    expect(screen.getByRole('button', { name: copy.start.resumeButton })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
   })
 
-  it('quitting during gameplay promises a resume', () => {
+  it("quitting during gameplay promises a resume", () => {
     saveGame(buildSavedGame())
     renderWithSound(<App />)
 
@@ -168,7 +167,7 @@ describe('App save & resume', () => {
     expect(window.confirm).toHaveBeenLastCalledWith(copy.footer.quitConfirm)
   })
 
-  it('a new game started after a resume begins fresh, not from the old snapshot', () => {
+  it("a new game started after a resume begins fresh, not from the old snapshot", () => {
     saveGame(buildSavedGame({ turn: 1, turnEnded: true }))
     renderWithSound(<App />)
 
@@ -181,7 +180,7 @@ describe('App save & resume', () => {
     click(copy.start.newGameButton)
 
     // Skip word entry by generating all words, then submit the setup form.
-    fireEvent.click(screen.getByRole('checkbox', { name: copy.gameSetup.generateAllWordsLabel }))
+    fireEvent.click(screen.getByRole("checkbox", { name: copy.gameSetup.generateAllWordsLabel }))
     click(copy.gameSetup.startButton)
 
     // The fresh game opens on round 1's intro naming team A — not team B's
@@ -192,13 +191,13 @@ describe('App save & resume', () => {
   })
 })
 
-describe('App rooms', () => {
+describe("App rooms", () => {
   const fetchMock = vi.fn()
 
   beforeEach(() => {
     localStorage.clear()
-    vi.stubEnv('VITE_API_URL', 'https://api.example')
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubEnv("VITE_API_URL", "https://api.example")
+    vi.stubGlobal("fetch", fetchMock)
   })
 
   afterEach(() => {
@@ -209,23 +208,23 @@ describe('App rooms', () => {
 
   // StrictMode runs effects twice in development. Creating the room in an
   // effect once made two rooms, so a custom code clashed with itself.
-  it('creates exactly one room with a custom code, even in StrictMode', async () => {
+  it("creates exactly one room with a custom code, even in StrictMode", async () => {
     fetchMock.mockImplementation((url: string) => Promise.resolve(
-      url.endsWith('/rooms')
-        ? new Response(JSON.stringify({ code: 'PARTY', hostToken: 'secret' }), { status: 201 })
-        : new Response(JSON.stringify({ error: 'room-not-found' }), { status: 404 }),
+      url.endsWith("/rooms")
+        ? new Response(JSON.stringify({ code: "PARTY", hostToken: "secret" }), { status: 201 })
+        : new Response(JSON.stringify({ error: "room-not-found" }), { status: 404 }),
     ))
     renderWithSound(<StrictMode><App /></StrictMode>)
     click(copy.start.button)
     fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
     fireEvent.click(screen.getByLabelText(copy.gameSetup.customRoomCode.label))
-    fireEvent.change(screen.getByLabelText(copy.gameSetup.customRoomCode.inputLabel), { target: { value: 'PARTY' } })
+    fireEvent.change(screen.getByLabelText(copy.gameSetup.customRoomCode.inputLabel), { target: { value: "PARTY" } })
     await screen.findByText(copy.gameSetup.customRoomCode.available)
 
     click(copy.gameSetup.startButton)
 
-    expect(await screen.findByText('PARTY')).toBeInTheDocument()
-    const creates = fetchMock.mock.calls.filter(([url]) => url === 'https://api.example/rooms')
+    expect(await screen.findByText("PARTY")).toBeInTheDocument()
+    const creates = fetchMock.mock.calls.filter(([url]) => url === "https://api.example/rooms")
     expect(creates).toHaveLength(1)
   })
 })

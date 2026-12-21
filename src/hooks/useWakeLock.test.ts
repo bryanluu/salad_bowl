@@ -1,7 +1,6 @@
-// src/hooks/useWakeLock.test.ts
-import { describe, it, expect, afterEach } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
-import { useWakeLock } from './useWakeLock'
+import { describe, it, expect, afterEach } from "vitest"
+import { renderHook, act } from "@testing-library/react"
+import { useWakeLock } from "./useWakeLock.ts"
 
 // Minimal stand-in for WakeLockSentinel: records explicit release() calls
 // (what the hook calls) and lets tests fire the 'release' event the way
@@ -11,7 +10,7 @@ class FakeSentinel {
   releaseListeners: Array<() => void> = []
 
   addEventListener(type: string, listener: () => void) {
-    if (type === 'release') this.releaseListeners.push(listener)
+    if (type === "release") this.releaseListeners.push(listener)
   }
 
   // The hook's explicit "we're done with the lock" call.
@@ -34,7 +33,7 @@ class FakeSentinel {
 function installWakeLock(request?: (type: string) => Promise<FakeSentinel>) {
   const requests: string[] = []
   const sentinels: FakeSentinel[] = []
-  Object.defineProperty(navigator, 'wakeLock', {
+  Object.defineProperty(navigator, "wakeLock", {
     value: {
       request(type: string) {
         requests.push(type)
@@ -61,23 +60,23 @@ async function renderActive(active: boolean): Promise<HookHandle> {
   return hook as HookHandle
 }
 
-describe('useWakeLock', () => {
+describe("useWakeLock", () => {
   afterEach(() => {
     // jsdom has no navigator.wakeLock by default; restore that.
     delete (navigator as unknown as { wakeLock?: unknown }).wakeLock
-    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true })
   })
 
-  it('requests a screen wake lock when active and the API is present', async () => {
+  it("requests a screen wake lock when active and the API is present", async () => {
     const { requests, sentinels } = installWakeLock()
 
     await renderActive(true)
 
-    expect(requests).toEqual(['screen'])
+    expect(requests).toEqual(["screen"])
     expect(sentinels[0].released).toBe(false)
   })
 
-  it('does not request when inactive', async () => {
+  it("does not request when inactive", async () => {
     const { requests } = installWakeLock()
 
     await renderActive(false)
@@ -85,12 +84,12 @@ describe('useWakeLock', () => {
     expect(requests).toEqual([])
   })
 
-  it('is a silent no-op where the API is missing', () => {
+  it("is a silent no-op where the API is missing", () => {
     // jsdom does not implement navigator.wakeLock — the default state here.
     expect(() => renderHook(() => useWakeLock(true))).not.toThrow()
   })
 
-  it('releases the lock when the hook unmounts', async () => {
+  it("releases the lock when the hook unmounts", async () => {
     const { sentinels } = installWakeLock()
 
     const hook = await renderActive(true)
@@ -101,7 +100,7 @@ describe('useWakeLock', () => {
     expect(sentinels[0].released).toBe(true)
   })
 
-  it('releases the lock when active flips from true to false', async () => {
+  it("releases the lock when active flips from true to false", async () => {
     const { sentinels } = installWakeLock()
 
     let rerender: ((props: { active: boolean }) => void) | undefined
@@ -117,7 +116,7 @@ describe('useWakeLock', () => {
     expect(sentinels[0].released).toBe(true)
   })
 
-  it('re-requests when the OS releases the lock while the page is visible', async () => {
+  it("re-requests when the OS releases the lock while the page is visible", async () => {
     const { requests, sentinels } = installWakeLock()
 
     await renderActive(true)
@@ -129,26 +128,26 @@ describe('useWakeLock', () => {
     expect(sentinels[1].released).toBe(false)
   })
 
-  it('re-requests when the page becomes visible, but not while hidden', async () => {
+  it("re-requests when the page becomes visible, but not while hidden", async () => {
     const { requests, sentinels } = installWakeLock()
 
     await renderActive(true)
 
     // Page backgrounds: the OS revokes the lock, and a visibilitychange
     // while hidden must not re-request.
-    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true })
     sentinels[0].osRelease()
-    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    act(() => { document.dispatchEvent(new Event("visibilitychange")) })
     expect(requests).toHaveLength(1)
 
     // Coming back to the foreground re-acquires.
-    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
-    await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true })
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")) })
     expect(requests).toHaveLength(2)
   })
 
-  it('does not throw when request() rejects (e.g. document not visible)', async () => {
-    installWakeLock(() => Promise.reject(new Error('SecurityError')))
+  it("does not throw when request() rejects (e.g. document not visible)", async () => {
+    installWakeLock(() => Promise.reject(new Error("SecurityError")))
 
     let threw: unknown
     await act(async () => {
@@ -162,7 +161,7 @@ describe('useWakeLock', () => {
     expect(threw).toBeUndefined()
   })
 
-  it('releases a sentinel whose request resolves after unmount', async () => {
+  it("releases a sentinel whose request resolves after unmount", async () => {
     let resolveRequest: (sentinel: FakeSentinel) => void = () => { }
     installWakeLock(() => new Promise<FakeSentinel>((resolve) => {
       resolveRequest = resolve

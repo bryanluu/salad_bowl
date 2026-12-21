@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
-import { checkRoomCode } from '../rooms/roomsApi'
+import { useEffect, useState } from "react"
+import { checkRoomCode } from "../rooms/roomsApi.ts"
 
-export type RoomCodeAvailability = 'idle' | 'checking' | 'available' | 'in-use' | 'unreachable'
+export type RoomCodeAvailability = "idle" | "checking" | "available" | "in-use" | "unreachable"
 
-type CheckedAvailability = 'available' | 'in-use' | 'unreachable'
+type CheckedAvailability = "available" | "in-use" | "unreachable"
 
 // Wait for a pause in typing before asking the server, so each keystroke
 // doesn't send a request.
@@ -15,8 +15,8 @@ async function askServer(code: string): Promise<CheckedAvailability> {
   try {
     return await checkRoomCode(code)
   } catch (error) {
-    console.warn('Could not check the room code:', error)
-    return 'unreachable'
+    console.warn("Could not check the room code:", error)
+    return "unreachable"
   }
 }
 
@@ -49,10 +49,10 @@ export function useRoomCodeAvailability(code: string, enabled: boolean) {
     return availability
   }
 
-  let availability: RoomCodeAvailability = 'idle'
+  let availability: RoomCodeAvailability = "idle"
   if (enabled) {
     // Until the answer for this exact code arrives, it's still being checked.
-    availability = result !== null && result.code === code ? result.availability : 'checking'
+    availability = result !== null && result.code === code ? result.availability : "checking"
   }
   return { availability, checkNow }
 }

@@ -1,7 +1,5 @@
-// src/colors/interpolateColor.test.ts
-
 import { describe, it, expect } from "vitest"
-import { interpolateColor, hexToColor, colorToRgbString, type Color } from "./interpolateColor"
+import { interpolateColor, hexToColor, colorToRgbString, type Color } from "./interpolateColor.ts"
 
 describe("interpolateColor", () => {
   const start: Color = { r: 250, g: 248, b: 243 } // --color-bg

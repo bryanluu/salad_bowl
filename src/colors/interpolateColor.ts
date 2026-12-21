@@ -1,4 +1,3 @@
-// src/colors/interpolateColor.ts
 export type Color = { r: number; g: number; b: number }
 
 function lerp(a: number, b: number, fraction: number): number {
@@ -26,7 +25,7 @@ export function colorToRgbString({ r, g, b }: Color): string {
 }
 
 export function hexToColor(hex: string): Color {
-  const clean = hex.trim().replace(/^#/, '')
+  const clean = hex.trim().replace(/^#/, "")
   return {
     r: parseInt(clean.slice(0, 2), 16),
     g: parseInt(clean.slice(2, 4), 16),

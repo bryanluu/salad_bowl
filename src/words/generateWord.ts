@@ -1,4 +1,4 @@
-import { faker } from '@faker-js/faker'
+import { faker } from "@faker-js/faker"
 
 // Define a type for the generatedWord object
 type GeneratedWordType = {
@@ -28,12 +28,12 @@ const pickRandomWord: GeneratedWordType = {
         return ""
     }
   },
-};
+}
 
 export function generateWord() {
   const kinds = Object.keys(pickRandomWord) as Array<keyof GeneratedWordType>
   const randomIndex = Math.floor(Math.random() * kinds.length)
   const kind = kinds[randomIndex]
   const generated = pickRandomWord[kind]()
-  return generated;
+  return generated
 }

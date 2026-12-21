@@ -1,10 +1,10 @@
-import { copy } from '../copy/en.ts'
-import { assetUrl } from '../assets.ts'
-import { useSoundEffects } from '../hooks/useSoundEffects'
+import { copy } from "../copy/en.ts"
+import { assetUrl } from "../assets.ts"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
 function Footer({ showLogo, onQuit }: { showLogo: boolean, onQuit: () => void }) {
   const { soundOn, setSoundOn } = useSoundEffects()
-  const currentYear = new Date().getFullYear();
+  const currentYear = new Date().getFullYear()
 
   return (
     <footer>
@@ -16,8 +16,8 @@ function Footer({ showLogo, onQuit }: { showLogo: boolean, onQuit: () => void })
             group doesn't read as sad at rest. */}
         {showLogo &&
           <span className="footer__logo" aria-hidden="true">
-            <img src={assetUrl('logo.svg')} alt="" className="logo logo--smile" />
-            <img src={assetUrl('logo-quit.svg')} alt="" className="logo logo--frown" />
+            <img src={assetUrl("logo.svg")} alt="" className="logo logo--smile" />
+            <img src={assetUrl("logo-quit.svg")} alt="" className="logo logo--frown" />
           </span>}
         {/* The sound preference is the one persisted setting (see
             useSoundEffects), so this link shows on every screen, start
@@ -39,7 +39,7 @@ function Footer({ showLogo, onQuit }: { showLogo: boolean, onQuit: () => void })
       </div>
       <span>© {currentYear} Bryan Luu</span>
     </footer>
-  );
+  )
 }
 
-export default Footer;
+export default Footer

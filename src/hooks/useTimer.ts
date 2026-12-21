@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from "react"
 
 export function useTimer(timeInSeconds: number, onExpiry: () => void = () => { }): {
   timeLeft: number,
@@ -16,7 +16,7 @@ export function useTimer(timeInSeconds: number, onExpiry: () => void = () => { }
   const onExpiryRef = useRef(onExpiry)
 
   // Keep the ref current without making the tick effect depend on onExpiry's identity
-  useEffect(() => {
+  useEffect(function keepExpiryHandlerCurrent() {
     onExpiryRef.current = onExpiry
   })
 
@@ -30,7 +30,7 @@ export function useTimer(timeInSeconds: number, onExpiry: () => void = () => { }
   // Local variable, not a functional setState updater: updaters must stay
   // pure (StrictMode double-invokes them), but this needs side effects
   // (clearInterval/onExpiry) on reaching zero.
-  useEffect(() => {
+  useEffect(function tickEverySecondWhileRunning() {
     if (timeInSeconds <= 0 || runId === 0) return
 
     let remaining = timeLeft

@@ -1,5 +1,4 @@
-// src/test/setup.ts
-import '@testing-library/jest-dom/vitest'
+import "@testing-library/jest-dom/vitest"
 
 // jsdom doesn't implement media playback: play() and pause() log "Not
 // implemented" to the console on every call (and play() returns undefined

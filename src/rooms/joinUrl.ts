@@ -3,6 +3,6 @@
 // the dev preview, and one from the live game opens the live game.
 export function joinUrl(roomCode: string, origin = window.location.origin): string {
   const url = new URL(import.meta.env.BASE_URL, origin)
-  url.searchParams.set('room', roomCode)
+  url.searchParams.set("room", roomCode)
   return url.toString()
 }

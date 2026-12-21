@@ -1,21 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
-import WordEntryScreen from './WordEntryScreen'
-import { LocalWordSource } from '../wordSources/LocalWordSource'
-import { copy } from '../copy/en'
-import type { GameConfig } from '../types'
-import type { RoomState } from '../hooks/useRoom'
-import { renderWithSound } from '../test/renderWithSound'
-import { joinUrl } from '../rooms/joinUrl'
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
+import WordEntryScreen from "./WordEntryScreen.tsx"
+import { LocalWordSource } from "../wordSources/LocalWordSource.ts"
+import { copy } from "../copy/en.ts"
+import type { GameConfig } from "../types.ts"
+import type { RoomState } from "../hooks/useRoom.ts"
+import { renderWithSound } from "../test/renderWithSound.tsx"
+import { joinUrl } from "../rooms/joinUrl.ts"
 
 const fetchMock = vi.fn()
-const readyRoom: RoomState = { status: 'ready', room: { code: 'ABCD', hostToken: 'secret' } }
+const readyRoom: RoomState = { status: "ready", room: { code: "ABCD", hostToken: "secret" } }
 
 const config: GameConfig = {
   totalPlayers: 4,
   teams: [
-    { id: 'team-1', name: 'Team 1', players: 2 },
-    { id: 'team-2', name: 'Team 2', players: 2 },
+    { id: "team-1", name: "Team 1", players: 2 },
+    { id: "team-2", name: "Team 2", players: 2 },
   ],
   timerSeconds: 60,
   wordsPerPlayer: 5,
@@ -24,13 +24,13 @@ const config: GameConfig = {
   generateAllWords: false,
   collectWordsFromPhones: true,
   useCustomRoomCode: false,
-  customRoomCode: '',
+  customRoomCode: "",
 }
 
 // A bowl with room for one prompt, already filled, so Done is enabled.
 function fullSource() {
   const source = new LocalWordSource(1)
-  source.addWord('Apple')
+  source.addWord("Apple")
   return source
 }
 
@@ -40,9 +40,9 @@ function renderScreen(room: RoomState, source = new LocalWordSource(20), onSubmi
 }
 
 beforeEach(() => {
-  vi.stubEnv('VITE_API_URL', 'https://api.example')
-  vi.stubGlobal('fetch', fetchMock)
-  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.stubEnv("VITE_API_URL", "https://api.example")
+  vi.stubGlobal("fetch", fetchMock)
+  vi.spyOn(console, "warn").mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -52,97 +52,97 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-describe('WordEntryScreen room', () => {
-  it('shows nothing about rooms without one', () => {
-    renderScreen({ status: 'off' })
+describe("WordEntryScreen room", () => {
+  it("shows nothing about rooms without one", () => {
+    renderScreen({ status: "off" })
 
     expect(screen.queryByText(copy.wordEntry.room.codeLabel)).not.toBeInTheDocument()
     expect(screen.queryByText(copy.wordEntry.room.creating)).not.toBeInTheDocument()
   })
 
-  it('says when the room is being set up', () => {
-    renderScreen({ status: 'creating' })
+  it("says when the room is being set up", () => {
+    renderScreen({ status: "creating" })
 
     expect(screen.getByText(copy.wordEntry.room.creating)).toBeInTheDocument()
   })
 
-  it('shows the room code and its QR code', () => {
+  it("shows the room code and its QR code", () => {
     renderScreen(readyRoom)
 
-    expect(screen.getByText('ABCD')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: copy.wordEntry.room.qrLabel('ABCD') })).toBeInTheDocument()
+    expect(screen.getByText("ABCD")).toBeInTheDocument()
+    expect(screen.getByRole("img", { name: copy.wordEntry.room.qrLabel("ABCD") })).toBeInTheDocument()
   })
 
-  it('shows the join link as text', () => {
+  it("shows the join link as text", () => {
     renderScreen(readyRoom)
 
     const link = screen.getByLabelText(copy.wordEntry.room.joinLinkLabel)
-    expect(link).toHaveValue(joinUrl('ABCD'))
-    expect(link).toHaveAttribute('readonly')
+    expect(link).toHaveValue(joinUrl("ABCD"))
+    expect(link).toHaveAttribute("readonly")
   })
 
-  it('copies the join link', async () => {
+  it("copies the join link", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
     renderScreen(readyRoom)
 
-    fireEvent.click(screen.getByRole('button', { name: copy.wordEntry.room.copyLinkLabel }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.room.copyLinkLabel }))
 
-    expect(writeText).toHaveBeenCalledWith(joinUrl('ABCD'))
-    expect(await screen.findByRole('button', { name: copy.wordEntry.room.copiedLabel })).toBeInTheDocument()
+    expect(writeText).toHaveBeenCalledWith(joinUrl("ABCD"))
+    expect(await screen.findByRole("button", { name: copy.wordEntry.room.copiedLabel })).toBeInTheDocument()
   })
 
-  it('selects the join link when copying is refused', async () => {
-    const writeText = vi.fn().mockRejectedValue(new Error('Not allowed'))
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+  it("selects the join link when copying is refused", async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error("Not allowed"))
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
     renderScreen(readyRoom)
     const link = screen.getByLabelText<HTMLInputElement>(copy.wordEntry.room.joinLinkLabel)
 
-    fireEvent.click(screen.getByRole('button', { name: copy.wordEntry.room.copyLinkLabel }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.room.copyLinkLabel }))
 
     await waitFor(() => expect(link.selectionEnd).toBe(link.value.length))
     expect(link.selectionStart).toBe(0)
-    expect(screen.getByRole('button', { name: copy.wordEntry.room.copyLinkLabel })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.wordEntry.room.copyLinkLabel })).toBeInTheDocument()
   })
 
-  it('lets the host add prompts when the server is unreachable', () => {
-    renderScreen({ status: 'failed', reason: 'unreachable' })
+  it("lets the host add prompts when the server is unreachable", () => {
+    renderScreen({ status: "failed", reason: "unreachable" })
 
     expect(screen.getByText(copy.wordEntry.room.failed)).toBeInTheDocument()
     expect(screen.getByPlaceholderText(copy.wordEntry.placeholder)).toBeEnabled()
   })
 
-  it('explains when the custom room code was taken', () => {
-    renderScreen({ status: 'failed', reason: 'code-in-use' })
+  it("explains when the custom room code was taken", () => {
+    renderScreen({ status: "failed", reason: "code-in-use" })
 
     expect(screen.getByText(copy.wordEntry.room.codeTaken)).toBeInTheDocument()
   })
 
-  it('closes the room and starts the game on Done', () => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ status: 'closed' })))
+  it("closes the room and starts the game on Done", () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ status: "closed" })))
     const onSubmitWords = renderScreen(readyRoom, fullSource())
 
-    fireEvent.click(screen.getByRole('button', { name: copy.wordEntry.doneButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.doneButton }))
 
     expect(onSubmitWords).toHaveBeenCalled()
     const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe('https://api.example/rooms/ABCD/close')
-    expect(init.headers).toEqual({ Authorization: 'Bearer secret' })
+    expect(url).toBe("https://api.example/rooms/ABCD/close")
+    expect(init.headers).toEqual({ Authorization: "Bearer secret" })
   })
 
-  it('starts the game even if closing the room fails', () => {
-    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+  it("starts the game even if closing the room fails", () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
     const onSubmitWords = renderScreen(readyRoom, fullSource())
 
-    fireEvent.click(screen.getByRole('button', { name: copy.wordEntry.doneButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.doneButton }))
 
     expect(onSubmitWords).toHaveBeenCalled()
   })
 
-  it('does not try to close a room that was never created', () => {
-    const onSubmitWords = renderScreen({ status: 'failed', reason: 'unreachable' }, fullSource())
+  it("does not try to close a room that was never created", () => {
+    const onSubmitWords = renderScreen({ status: "failed", reason: "unreachable" }, fullSource())
 
-    fireEvent.click(screen.getByRole('button', { name: copy.wordEntry.doneButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.doneButton }))
 
     expect(onSubmitWords).toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()

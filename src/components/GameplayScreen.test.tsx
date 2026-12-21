@@ -1,16 +1,15 @@
-// src/components/GameplayScreen.test.tsx
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, fireEvent, act } from '@testing-library/react'
-import GameplayScreen from './GameplayScreen'
-import { copy } from '../copy/en'
-import type { GameConfig, Round, Team, Word, WordSource } from '../types'
-import type { GameplaySnapshot } from '../persistence/gameStorage'
-import { loadGame } from '../persistence/gameStorage'
-import { renderWithSound } from '../test/renderWithSound'
-import { sounds } from '../sounds.ts'
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { screen, fireEvent, act } from "@testing-library/react"
+import GameplayScreen from "./GameplayScreen.tsx"
+import { copy } from "../copy/en.ts"
+import type { GameConfig, Round, Team, Word, WordSource } from "../types.ts"
+import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
+import { loadGame } from "../persistence/gameStorage.ts"
+import { renderWithSound } from "../test/renderWithSound.tsx"
+import { sounds } from "../sounds.ts"
 
-const teamA: Team = { id: 'team-a', name: 'Red Team', players: 2 }
-const teamB: Team = { id: 'team-b', name: 'Blue Team', players: 2 }
+const teamA: Team = { id: "team-a", name: "Red Team", players: 2 }
+const teamB: Team = { id: "team-b", name: "Blue Team", players: 2 }
 
 // Fixed word list, unaffected by GameplayScreen's own bowl bookkeeping —
 // mirrors LocalWordSource.getWords(), which always returns the same
@@ -36,7 +35,7 @@ function buildConfig(timerSeconds: number): GameConfig {
     generateAllWords: false,
     collectWordsFromPhones: false,
     useCustomRoomCode: false,
-    customRoomCode: '',
+    customRoomCode: "",
   }
 }
 
@@ -49,12 +48,12 @@ function buildSnapshot(overrides: Partial<GameplaySnapshot> = {}): GameplaySnaps
     teams: [teamA, teamB],
     round: 1,
     turn: 0,
-    bowl: ['Banana', 'Cherry'],
-    currentWord: 'Apple',
+    bowl: ["Banana", "Cherry"],
+    currentWord: "Apple",
     wonWords: {},
     scores: [
-      { id: 'team-a', name: 'Red Team', rounds: [] },
-      { id: 'team-b', name: 'Blue Team', rounds: [] },
+      { id: "team-a", name: "Red Team", rounds: [] },
+      { id: "team-b", name: "Blue Team", rounds: [] },
     ],
     turnEnded: false,
     roundJustEnded: false,
@@ -63,19 +62,19 @@ function buildSnapshot(overrides: Partial<GameplaySnapshot> = {}): GameplaySnaps
 }
 
 function beginRound() {
-  fireEvent.click(screen.getByRole('button', { name: roundCurtain.beginButton }))
+  fireEvent.click(screen.getByRole("button", { name: roundCurtain.beginButton }))
 }
 
 function winCurrentWord() {
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(gotItButton) }))
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(gotItButton) }))
 }
 
 function closeRoundEndCurtain() {
-  fireEvent.click(screen.getByRole('button', { name: turnCurtain.goButton(true) }))
+  fireEvent.click(screen.getByRole("button", { name: turnCurtain.goButton(true) }))
 }
 
 function continueScoreboard() {
-  fireEvent.click(screen.getByRole('button', { name: copy.gameplay.scoreboard.button.continue }))
+  fireEvent.click(screen.getByRole("button", { name: copy.gameplay.scoreboard.button.continue }))
 }
 
 // A stand-in for HTMLAudioElement that records plays per instance. The
@@ -122,13 +121,13 @@ async function unlockAudio() {
   MockAudio.instances.forEach((instance) => { instance.playCalls = 0 })
 }
 
-describe('GameplayScreen', () => {
+describe("GameplayScreen", () => {
   beforeEach(() => {
     vi.useFakeTimers()
     // pickWord/switchWord draw via Math.random — pinning it to 0 always
     // selects the first word in the bowl, making every draw deterministic.
-    vi.spyOn(Math, 'random').mockReturnValue(0)
-    vi.stubGlobal('Audio', MockAudio)
+    vi.spyOn(Math, "random").mockReturnValue(0)
+    vi.stubGlobal("Audio", MockAudio)
     MockAudio.instances = []
   })
 
@@ -138,8 +137,8 @@ describe('GameplayScreen', () => {
     vi.unstubAllGlobals()
   })
 
-  it('shows RoundIntroCurtain for round 1 while the bowl is full and untouched', () => {
-    const source = buildSource(['Apple', 'Banana'])
+  it("shows RoundIntroCurtain for round 1 while the bowl is full and untouched", () => {
+    const source = buildSource(["Apple", "Banana"])
     renderWithSound(<GameplayScreen
       config={buildConfig(30)}
       source={source}
@@ -147,12 +146,12 @@ describe('GameplayScreen', () => {
     />)
 
     expect(screen.getByText(roundCurtain.roundLabel(1))).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: copy.gameplay.round[1].label })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: copy.gameplay.round[1].label })).toBeInTheDocument()
     expect(screen.getByText(roundCurtain.readyPrompt(teamA.name))).toBeInTheDocument()
   })
 
-  it('starting the round via onBegin shows TurnScreen with a word in play', () => {
-    const source = buildSource(['Apple', 'Banana'])
+  it("starting the round via onBegin shows TurnScreen with a word in play", () => {
+    const source = buildSource(["Apple", "Banana"])
     renderWithSound(<GameplayScreen
       config={buildConfig(30)}
       source={source}
@@ -162,13 +161,13 @@ describe('GameplayScreen', () => {
     beginRound()
 
     expect(screen.getByText(copy.gameplay.turnIndicator(teamA.name))).toBeInTheDocument()
-    expect(screen.getByText('Apple')).toBeInTheDocument()
+    expect(screen.getByText("Apple")).toBeInTheDocument()
     // 'Banana' remains in the bowl, plus 'Apple' currently in play
     expect(screen.getByText(copy.gameplay.wordsLeft(2))).toBeInTheDocument()
   })
 
-  it('shows TurnCurtain naming the next team when the turn timer expires mid-round', () => {
-    const source = buildSource(['Apple', 'Banana'])
+  it("shows TurnCurtain naming the next team when the turn timer expires mid-round", () => {
+    const source = buildSource(["Apple", "Banana"])
     renderWithSound(<GameplayScreen
       config={buildConfig(3)}
       source={source}
@@ -178,14 +177,14 @@ describe('GameplayScreen', () => {
     beginRound()
     act(() => { vi.advanceTimersByTime(3000) })
 
-    expect(screen.getByRole('heading', { name: turnCurtain.turnOverLabel })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(turnCurtain.resultLabel(0))
+    expect(screen.getByRole("heading", { name: turnCurtain.turnOverLabel })).toBeInTheDocument()
+    expect(screen.getByRole("status")).toHaveTextContent(turnCurtain.resultLabel(0))
     expect(screen.getByText(turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: turnCurtain.goButton(false) })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: turnCurtain.goButton(false) })).toBeInTheDocument()
   })
 
-  it('winning the last word ends the round and shows the round-summary TurnCurtain', () => {
-    const source = buildSource(['Apple'])
+  it("winning the last word ends the round and shows the round-summary TurnCurtain", () => {
+    const source = buildSource(["Apple"])
     renderWithSound(<GameplayScreen
       config={buildConfig(30)}
       source={source}
@@ -195,13 +194,13 @@ describe('GameplayScreen', () => {
     beginRound()
     winCurrentWord()
 
-    expect(screen.getByRole('heading', { name: turnCurtain.roundOverLabel(1) })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(turnCurtain.resultLabel(1))
-    expect(screen.getByRole('button', { name: turnCurtain.goButton(true) })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: turnCurtain.roundOverLabel(1) })).toBeInTheDocument()
+    expect(screen.getByRole("status")).toHaveTextContent(turnCurtain.resultLabel(1))
+    expect(screen.getByRole("button", { name: turnCurtain.goButton(true) })).toBeInTheDocument()
   })
 
-  it('closing the round-summary curtain shows the scoreboard with mid-game content', () => {
-    const source = buildSource(['Apple'])
+  it("closing the round-summary curtain shows the scoreboard with mid-game content", () => {
+    const source = buildSource(["Apple"])
     renderWithSound(<GameplayScreen
       config={buildConfig(30)}
       source={source}
@@ -212,14 +211,14 @@ describe('GameplayScreen', () => {
     winCurrentWord()
     closeRoundEndCurtain()
 
-    expect(screen.getByRole('heading', { name: copy.gameplay.scoreboard.title(1) })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: copy.gameplay.scoreboard.button.continue })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: copy.gameplay.scoreboard.title(1) })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.gameplay.scoreboard.button.continue })).toBeInTheDocument()
     expect(screen.getByText(teamA.name)).toBeInTheDocument()
     expect(screen.getByText(teamB.name)).toBeInTheDocument()
   })
 
-  it('shows final scores and a replay button after round 3', () => {
-    const source = buildSource(['Apple'])
+  it("shows final scores and a replay button after round 3", () => {
+    const source = buildSource(["Apple"])
     renderWithSound(<GameplayScreen
       config={buildConfig(30)}
       source={source}
@@ -238,13 +237,13 @@ describe('GameplayScreen', () => {
       }
     }
 
-    expect(screen.getByRole('heading', { name: copy.gameplay.scoreboard.title(3) })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: copy.gameplay.scoreboard.button.newGame })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: copy.gameplay.scoreboard.title(3) })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.gameplay.scoreboard.button.newGame })).toBeInTheDocument()
 
   })
 
-  it('labels each round-ending TurnCurtain with the round that just finished', () => {
-    const source = buildSource(['Apple'])
+  it("labels each round-ending TurnCurtain with the round that just finished", () => {
+    const source = buildSource(["Apple"])
     renderWithSound(<GameplayScreen
       config={buildConfig(30)}
       source={source}
@@ -256,7 +255,7 @@ describe('GameplayScreen', () => {
       winCurrentWord()
 
       expect(
-        screen.getByRole('heading', { name: turnCurtain.roundOverLabel(round as Round) })
+        screen.getByRole("heading", { name: turnCurtain.roundOverLabel(round as Round) })
       ).toBeInTheDocument()
 
       closeRoundEndCurtain()
@@ -264,28 +263,28 @@ describe('GameplayScreen', () => {
     }
   })
 
-  describe('resume from a snapshot', () => {
-    it('shows the turn-recap curtain naming the next team, and Go starts that turn with the saved word', () => {
+  describe("resume from a snapshot", () => {
+    it("shows the turn-recap curtain naming the next team, and Go starts that turn with the saved word", () => {
       renderWithSound(<GameplayScreen
         config={buildConfig(30)}
-        source={buildSource(['Apple', 'Banana', 'Cherry'])}
+        source={buildSource(["Apple", "Banana", "Cherry"])}
         onNewGame={vi.fn()}
-        initialState={buildSnapshot({ turn: 1, turnEnded: true, currentWord: 'Apple' })}
+        initialState={buildSnapshot({ turn: 1, turnEnded: true, currentWord: "Apple" })}
       />)
 
-      expect(screen.getByRole('heading', { name: turnCurtain.turnOverLabel })).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: turnCurtain.turnOverLabel })).toBeInTheDocument()
       expect(screen.getByText(turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
 
-      fireEvent.click(screen.getByRole('button', { name: turnCurtain.goButton(false) }))
+      fireEvent.click(screen.getByRole("button", { name: turnCurtain.goButton(false) }))
 
       expect(screen.getByText(copy.gameplay.turnIndicator(teamB.name))).toBeInTheDocument()
-      expect(screen.getByText('Apple')).toBeInTheDocument()
+      expect(screen.getByText("Apple")).toBeInTheDocument()
     })
 
-    it('shows the round-end recap curtain for the round that just finished', () => {
+    it("shows the round-end recap curtain for the round that just finished", () => {
       renderWithSound(<GameplayScreen
         config={buildConfig(30)}
-        source={buildSource(['Apple', 'Banana', 'Cherry'])}
+        source={buildSource(["Apple", "Banana", "Cherry"])}
         onNewGame={vi.fn()}
         initialState={buildSnapshot({
           round: 2,
@@ -293,26 +292,26 @@ describe('GameplayScreen', () => {
           turnEnded: true,
           roundJustEnded: true,
           currentWord: null,
-          bowl: ['Banana', 'Cherry'],
+          bowl: ["Banana", "Cherry"],
         })}
       />)
 
       // roundJustEnded means round-1 just ended, so the curtain names round 1
       // (GameplayScreen renders round - 1 for a non-final round recap).
-      expect(screen.getByRole('heading', { name: turnCurtain.roundOverLabel(1) })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: turnCurtain.goButton(true) })).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: turnCurtain.roundOverLabel(1) })).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: turnCurtain.goButton(true) })).toBeInTheDocument()
     })
 
-    it('shows the round-intro curtain naming the team that goes first, and Begin deals a word', () => {
+    it("shows the round-intro curtain naming the team that goes first, and Begin deals a word", () => {
       renderWithSound(<GameplayScreen
         config={buildConfig(30)}
-        source={buildSource(['Apple', 'Banana', 'Cherry'])}
+        source={buildSource(["Apple", "Banana", "Cherry"])}
         onNewGame={vi.fn()}
         initialState={buildSnapshot({
           round: 1,
           turn: 0,
           currentWord: null,
-          bowl: ['Apple', 'Banana', 'Cherry'],
+          bowl: ["Apple", "Banana", "Cherry"],
         })}
       />)
 
@@ -324,18 +323,18 @@ describe('GameplayScreen', () => {
       expect(screen.getByText(copy.gameplay.turnIndicator(teamA.name))).toBeInTheDocument()
       // startRound draws from the source (not the snapshot bowl); with
       // Math.random pinned to 0 that's the source's first word.
-      expect(screen.getByText('Apple')).toBeInTheDocument()
+      expect(screen.getByText("Apple")).toBeInTheDocument()
     })
   })
 
-  it('keeps the turn timer stopped while a resumed curtain is up (no skipped player)', async () => {
+  it("keeps the turn timer stopped while a resumed curtain is up (no skipped player)", async () => {
     // The resume shape that used to start the countdown behind the curtain:
     // a word already in play *and* the curtain up.
     renderWithSound(<GameplayScreen
       config={buildConfig(3)} // timerSeconds = 3
-      source={buildSource(['Apple', 'Banana', 'Cherry'])}
+      source={buildSource(["Apple", "Banana", "Cherry"])}
       onNewGame={vi.fn()}
-      initialState={buildSnapshot({ turn: 1, turnEnded: true, currentWord: 'Apple' })}
+      initialState={buildSnapshot({ turn: 1, turnEnded: true, currentWord: "Apple" })}
     />)
 
     await unlockAudio()
@@ -345,13 +344,13 @@ describe('GameplayScreen', () => {
     act(() => { vi.advanceTimersByTime(3 * 1000 * 5) })
 
     // Still the same curtain, still naming team B, and nothing sounded.
-    expect(screen.getByRole('heading', { name: turnCurtain.turnOverLabel })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: turnCurtain.turnOverLabel })).toBeInTheDocument()
     expect(screen.getByText(turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
-    expect(bySound('buzzer')?.playCalls ?? 0).toBe(0)
-    expect(bySound('tick')?.playCalls ?? 0).toBe(0)
+    expect(bySound("buzzer")?.playCalls ?? 0).toBe(0)
+    expect(bySound("tick")?.playCalls ?? 0).toBe(0)
   })
 
-  describe('save checkpoints', () => {
+  describe("save checkpoints", () => {
     beforeEach(() => {
       localStorage.clear()
     })
@@ -359,24 +358,24 @@ describe('GameplayScreen', () => {
     function renderGame() {
       renderWithSound(<GameplayScreen
         config={buildConfig(3)}
-        source={buildSource(['Apple', 'Banana', 'Cherry'])}
+        source={buildSource(["Apple", "Banana", "Cherry"])}
         onNewGame={vi.fn()}
       />)
     }
 
-    it('writes a save once round 1’s intro curtain shows', () => {
+    it("writes a save once round 1’s intro curtain shows", () => {
       renderGame()
 
       const saved = loadGame()
       expect(saved).not.toBeNull()
       expect(saved?.turn).toBe(0)
       expect(saved?.currentWord).toBeNull()
-      expect(saved?.bowl).toEqual(['Apple', 'Banana', 'Cherry'])
-      expect(saved?.sourceWords).toEqual(['Apple', 'Banana', 'Cherry'])
+      expect(saved?.bowl).toEqual(["Apple", "Banana", "Cherry"])
+      expect(saved?.sourceWords).toEqual(["Apple", "Banana", "Cherry"])
       expect(saved?.turnEnded).toBe(false)
     })
 
-    it('after a turn expiry, the save reflects the next team and the words from before that turn', () => {
+    it("after a turn expiry, the save reflects the next team and the words from before that turn", () => {
       renderGame()
       beginRound()
       winCurrentWord() // team A wins Apple, then it's on Banana
@@ -385,38 +384,38 @@ describe('GameplayScreen', () => {
       const saved = loadGame()
       expect(saved?.turn).toBe(1) // team B is up next
       expect(saved?.turnEnded).toBe(true)
-      expect(saved?.wonWords['team-a']).toContain('Apple')
+      expect(saved?.wonWords["team-a"]).toContain("Apple")
       expect(saved?.currentWord).not.toBeNull()
     })
 
-    it('tapping Go does not change the save', () => {
+    it("tapping Go does not change the save", () => {
       renderGame()
       beginRound()
       act(() => { vi.advanceTimersByTime(3 * 1000) })
       const before = JSON.stringify(loadGame())
 
-      fireEvent.click(screen.getByRole('button', { name: turnCurtain.goButton(false) }))
+      fireEvent.click(screen.getByRole("button", { name: turnCurtain.goButton(false) }))
 
       expect(JSON.stringify(loadGame())).toBe(before)
     })
 
-    it('winning a word mid-turn does not change the save', () => {
+    it("winning a word mid-turn does not change the save", () => {
       renderGame()
       beginRound()
       act(() => { vi.advanceTimersByTime(3 * 1000) })
       const before = JSON.stringify(loadGame())
 
       // Dismiss the curtain, then win a word in the fresh turn.
-      fireEvent.click(screen.getByRole('button', { name: turnCurtain.goButton(false) }))
+      fireEvent.click(screen.getByRole("button", { name: turnCurtain.goButton(false) }))
       winCurrentWord()
 
       expect(JSON.stringify(loadGame())).toBe(before)
     })
 
-    it('clears the save after the final round', () => {
+    it("clears the save after the final round", () => {
       renderWithSound(<GameplayScreen
         config={buildConfig(30)}
-        source={buildSource(['Apple'])}
+        source={buildSource(["Apple"])}
         onNewGame={vi.fn()}
       />)
 
@@ -431,9 +430,9 @@ describe('GameplayScreen', () => {
     })
   })
 
-  describe('sound effects', () => {
-    it('ticks at the start of a turn (t=0), then once per second', async () => {
-      const source = buildSource(['Apple', 'Banana'])
+  describe("sound effects", () => {
+    it("ticks at the start of a turn (t=0), then once per second", async () => {
+      const source = buildSource(["Apple", "Banana"])
       renderWithSound(<GameplayScreen
         config={buildConfig(30)}
         source={source}
@@ -443,17 +442,17 @@ describe('GameplayScreen', () => {
       await unlockAudio()
 
       beginRound()
-      expect(bySound('tick')?.playCalls).toBe(1) // the t=0 start-of-turn beat
+      expect(bySound("tick")?.playCalls).toBe(1) // the t=0 start-of-turn beat
 
       act(() => { vi.advanceTimersByTime(1000) })
-      expect(bySound('tick')?.playCalls).toBe(2)
+      expect(bySound("tick")?.playCalls).toBe(2)
 
       act(() => { vi.advanceTimersByTime(1000) })
-      expect(bySound('tick')?.playCalls).toBe(3)
+      expect(bySound("tick")?.playCalls).toBe(3)
     })
 
-    it('plays the round sting as the last card is won, not when the scoreboard shows', async () => {
-      const source = buildSource(['Apple'])
+    it("plays the round sting as the last card is won, not when the scoreboard shows", async () => {
+      const source = buildSource(["Apple"])
       renderWithSound(<GameplayScreen
         config={buildConfig(30)}
         source={source}
@@ -464,15 +463,15 @@ describe('GameplayScreen', () => {
       beginRound()
       winCurrentWord() // the only word — the round ends on this win
 
-      expect(bySound('win')?.playCalls).toBe(1)
-      expect(bySound('round')?.playCalls).toBe(1) // the moment of the win
+      expect(bySound("win")?.playCalls).toBe(1)
+      expect(bySound("round")?.playCalls).toBe(1) // the moment of the win
 
       closeRoundEndCurtain() // scoreboard appears
-      expect(bySound('round')?.playCalls).toBe(1) // ...and not repeated there
+      expect(bySound("round")?.playCalls).toBe(1) // ...and not repeated there
     })
 
-    it('stings every round on its last card (the final one too), with the verdict only once the final scoreboard appears', async () => {
-      const source = buildSource(['Apple'])
+    it("stings every round on its last card (the final one too), with the verdict only once the final scoreboard appears", async () => {
+      const source = buildSource(["Apple"])
       renderWithSound(<GameplayScreen
         config={buildConfig(30)}
         source={source}
@@ -487,11 +486,11 @@ describe('GameplayScreen', () => {
         // Every round ends with the sting the moment its last card is won —
         // round 3 included, so the player hears the same cue they've been
         // taught to expect at the end of a round.
-        expect(bySound('round')?.playCalls).toBe(round)
+        expect(bySound("round")?.playCalls).toBe(round)
         // ...but the game's verdict waits for the scoreboard, even after
         // the very last card.
-        expect(bySound('celebration')?.playCalls).toBe(0)
-        expect(bySound('tie')?.playCalls).toBe(0)
+        expect(bySound("celebration")?.playCalls).toBe(0)
+        expect(bySound("tie")?.playCalls).toBe(0)
 
         closeRoundEndCurtain()
         if (round < 3) continueScoreboard()
@@ -500,9 +499,9 @@ describe('GameplayScreen', () => {
       // Team A plays first in rounds 1 and 3, so it takes the game — the
       // final scoreboard, the moment it appears, gets the celebration,
       // not a tie. The sting was not repeated there.
-      expect(bySound('celebration')?.playCalls).toBe(1)
-      expect(bySound('tie')?.playCalls).toBe(0)
-      expect(bySound('round')?.playCalls).toBe(3)
+      expect(bySound("celebration")?.playCalls).toBe(1)
+      expect(bySound("tie")?.playCalls).toBe(0)
+      expect(bySound("round")?.playCalls).toBe(3)
     })
   })
 })

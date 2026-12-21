@@ -1,5 +1,4 @@
-// src/sounds.ts
-import { assetUrl } from './assets.ts'
+import { assetUrl } from "./assets.ts"
 
 // Swap any file in public/sounds/ for a different sound — the names here
 // are the contract, nothing else needs to change. A play() that fails
@@ -25,15 +24,15 @@ import { assetUrl } from './assets.ts'
 //               GameplayScreen.endRound, the moment the last card of the
 //               round is won
 export const sounds = {
-  tap: assetUrl('sounds/tap.mp3'),
-  quit: assetUrl('sounds/quit.mp3'),
-  win: assetUrl('sounds/win.mp3'),
-  skip: assetUrl('sounds/skip.mp3'),
-  tick: assetUrl('sounds/tick.mp3'),
-  buzzer: assetUrl('sounds/buzzer.mp3'),
-  celebration: assetUrl('sounds/celebration.mp3'),
-  tie: assetUrl('sounds/tie.mp3'),
-  round: assetUrl('sounds/round.mp3'),
+  tap: assetUrl("sounds/tap.mp3"),
+  quit: assetUrl("sounds/quit.mp3"),
+  win: assetUrl("sounds/win.mp3"),
+  skip: assetUrl("sounds/skip.mp3"),
+  tick: assetUrl("sounds/tick.mp3"),
+  buzzer: assetUrl("sounds/buzzer.mp3"),
+  celebration: assetUrl("sounds/celebration.mp3"),
+  tie: assetUrl("sounds/tie.mp3"),
+  round: assetUrl("sounds/round.mp3"),
 } as const
 
 export type SoundName = keyof typeof sounds

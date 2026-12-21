@@ -1,16 +1,16 @@
 import { useState, useEffect, useRef } from "react"
-import { useTimer } from "../hooks/useTimer"
-import { useWakeLock } from "../hooks/useWakeLock"
-import type { GameConfig, Word, WordSource, Team, Round, Scores } from "../types"
-import { pickWord, switchWord } from "../words/pickWord"
-import { shuffle } from "../teams/shuffle"
-import RoundIntroCurtain from "./RoundIntroCurtain"
-import TurnScreen from "./TurnScreen"
-import TurnCurtain from "./TurnCurtain"
-import ScoreboardScreen from "./ScoreboardScreen"
-import { useSoundEffects } from "../hooks/useSoundEffects"
-import { SAVE_VERSION, saveGame, clearGame } from "../persistence/gameStorage"
-import type { GameplaySnapshot } from "../persistence/gameStorage"
+import { useTimer } from "../hooks/useTimer.ts"
+import { useWakeLock } from "../hooks/useWakeLock.ts"
+import type { GameConfig, Word, WordSource, Team, Round, Scores } from "../types.ts"
+import { pickWord, switchWord } from "../words/pickWord.ts"
+import { shuffle } from "../teams/shuffle.ts"
+import RoundIntroCurtain from "./RoundIntroCurtain.tsx"
+import TurnScreen from "./TurnScreen.tsx"
+import TurnCurtain from "./TurnCurtain.tsx"
+import ScoreboardScreen from "./ScoreboardScreen.tsx"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
+import { SAVE_VERSION, saveGame, clearGame } from "../persistence/gameStorage.ts"
+import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
 
 type Bowl = Word[]
 type Turn = number
@@ -123,7 +123,7 @@ function GameplayScreen({
       timeLeft > 0 &&
       timeLeft <= TICK_LAST_N_SECONDS
     ) {
-      play('tick')
+      play("tick")
     }
     prevTimeLeftRef.current = timeLeft
   }, [timeLeft, inPlay, play])
@@ -177,7 +177,7 @@ function GameplayScreen({
     // Signals the turn beginning, immediately — otherwise the countdown's
     // own tick effect (which only fires on a *decrease*) would leave a
     // silent ~1s gap before the player hears anything.
-    play('tick')
+    play("tick")
   }
 
   function startRound() {
@@ -193,7 +193,7 @@ function GameplayScreen({
     startTimer()
     // See startTurn — same "signal t=0" reasoning applies to a round's
     // first turn too.
-    play('tick')
+    play("tick")
   }
 
   // Called by useTimer when the turn clock hits zero. Advances to the next
@@ -206,7 +206,7 @@ function GameplayScreen({
       // (e.g. a word won on this exact second) — sounds are independent,
       // not priority-ranked, so this and a `win` sting really can overlap.
       // Acceptable per the ticket's design notes: expected to be rare.
-      play('buzzer')
+      play("buzzer")
       advanceTurn()
       setTurnEnded(true)
       setRoundJustEnded(false)
@@ -251,7 +251,7 @@ function GameplayScreen({
     if (!word) return
 
     setBowlState({ bowl: remaining, currentWord: word })
-    play('skip')
+    play("skip")
   }
 
   // Turns wonWordsToTally into this round's per-team counts and hands them
@@ -290,7 +290,7 @@ function GameplayScreen({
     // (players expect the cue), and the game's verdict (celebration/tie)
     // follows later, when the final scoreboard appears (see
     // ScoreboardScreen).
-    play('round')
+    play("round")
 
     if (round === 3) return
 
@@ -308,7 +308,7 @@ function GameplayScreen({
     // Plays even on the round-ending word — the round sting (endRound)
     // layers on top of this one; the game's verdict (celebration/tie) is a
     // later moment, the final scoreboard.
-    play('win')
+    play("win")
 
     // tracks teamTotal this round
     const teamWords = wonWords[team.id] ?? []
