@@ -156,12 +156,33 @@ as it is now.
 
 ### Database migrations
 
-`server/src/db.ts` keeps a list of SQL migrations and records how many have
-run in SQLite's [`user_version`](https://www.sqlite.org/pragma.html#pragma_user_version).
-On startup the server runs the ones a database file hasn't had yet, each in a
-transaction, so restarting it upgrades an existing `salad-bowl.db` in place.
-To change the schema, add a migration to the end of the list; never edit one
-that has shipped.
+`server/src/db.ts` keeps a list of migrations, each with an `up` that changes
+the schema and a `down` that undoes it. SQLite's
+[`user_version`](https://www.sqlite.org/pragma.html#pragma_user_version)
+records how many have run. On startup the server runs any missing `up`s, each
+in a transaction, so restarting it upgrades an existing `salad-bowl.db` in
+place.
+
+To change the schema, add a migration with both halves to the end of the list;
+never edit one that has shipped. Each has a dated name, like
+`2026-12-21 prompts and phone limits (SB-46)`, but the order in the list is
+what counts.
+
+To roll back, stop the server and run:
+
+```sh
+cd server
+npm run migrate -- 1    # go back to version 1
+npm run migrate         # bring it up to date again
+```
+
+A `down` can't bring back the data it drops, so going down first copies the
+file to `salad-bowl.db.backup-<time>`. To undo a rollback, stop the server and
+copy the backup over `salad-bowl.db`.
+
+The server refuses to start on a database at a version its code doesn't know,
+which happens after switching from a branch with newer migrations to an older
+one. Roll back on the newer branch first, before switching.
 
 ### Developing with the server
 
