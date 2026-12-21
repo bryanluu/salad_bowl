@@ -65,16 +65,18 @@ salad_bowl/
 │   ├── colors/           # Color interpolation helpers (+ tests)
 │   ├── copy/en.ts        # All UI strings in one place
 │   ├── hooks/            # useTimer, useWakeLock, useKeyPress, useWordSource,
-│   │                     #   useSoundEffects (SoundProvider + hook)
+│   │                     #   useSoundEffects (SoundProvider + hook), useRoom,
+│   │                     #   useRoomCodeAvailability
+│   ├── rooms/            # Server calls for rooms + the join link (+ tests)
 │   ├── persistence/      # Single-slot localStorage game save/load + validation
 │   │                     #   (+ tests)
 │   ├── styles/           # reset.css, variables.css, global.css
 │   ├── teams/            # Roster math + team-order shuffling (+ tests)
-│   ├── validation/       # Roster, bowl, and word validators (+ tests)
+│   ├── validation/       # Roster, bowl, word and room code validators (+ tests)
 │   ├── words/            # Word normalization + bowl pick/switch (+ tests)
 │   ├── wordSources/      # WordSource implementations (LocalWordSource)
 │   └── test/             # Vitest setup (jest-dom), renderWithSound helper
-├── server/               # Word-submission server (Hono), its own npm package
+├── server/               # Rooms server (Hono + SQLite), its own npm package
 ├── .github/workflows/    # test.yml (CI), build_and_deploy.yml (GitHub Pages)
 ├── eslint.config.js      # ESLint flat config
 ├── tsconfig.json         # Project references → tsconfig.app.json / tsconfig.node.json
@@ -84,10 +86,15 @@ salad_bowl/
 
 ## Server
 
-`server/` is a small [Hono](https://hono.dev) app that will let guests submit
-words from their own phones. So far it only has a health check, and the game
-doesn't use it yet. It is a separate npm package with its own dependencies and
-tests. Node runs the TypeScript directly, so there is no build step.
+`server/` is a small [Hono](https://hono.dev) app that stores **rooms** in
+SQLite, using Node's built-in [`node:sqlite`](https://nodejs.org/api/sqlite.html).
+When the host ticks **Collect prompts from phones?** in game setup, tapping
+**Start game** creates a room, and word entry shows its code, a QR code and a
+copyable join link. Tapping **Done** closes the room. Players can't add prompts
+from their phones yet; that comes in a later ticket.
+
+It is a separate npm package with its own dependencies and tests. Node runs
+the TypeScript directly, so there is no build step.
 
 ```sh
 cd server
@@ -98,13 +105,40 @@ npm run typecheck                       # Node doesn't check types itself
 npx vitest run
 ```
 
-| Variable          | Default                                       | Description                                             |
-| ----------------- | --------------------------------------------- | ------------------------------------------------------- |
-| `PORT`            | `3000`                                        | Port to listen on, on `127.0.0.1` only                  |
+| Variable          | Default                                       | Description                                              |
+| ----------------- | --------------------------------------------- | -------------------------------------------------------- |
+| `PORT`            | `3000`                                        | Port to listen on, on `127.0.0.1` only                   |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated origins allowed to read responses (CORS) |
+| `DATABASE_PATH`   | `salad-bowl.db`                               | SQLite file, relative to where the server runs           |
 
-To let the live game reach it, allow the GitHub Pages origin and expose the
-port over HTTPS with [Tailscale Funnel](https://tailscale.com/kb/1223/tailscale-funnel):
+### Endpoints
+
+| Endpoint                    | Description                                                                  |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `GET /health`               | `{ "status": "ok" }`                                                         |
+| `POST /rooms`               | Body `{ wordLimit, code? }`. `201` with `{ code, hostToken }`; `400` if invalid; `409` if the code is in use |
+| `GET /rooms/:code`          | `{ code, wordLimit, status }` (no host token), or `404`                      |
+| `POST /rooms/:code/close`   | Needs `Authorization: Bearer <hostToken>`. `403` for a wrong token, `404` for an unknown room |
+
+- **Codes:** random codes are 4 letters without I or O. A custom code is 4–8
+  capital letters (lowercase is converted).
+- **Expiry:** a room counts as open only until it's closed or 24 hours old.
+  After that it reports `closed`, and its code can be used again.
+- **Host token:** only the device that created a room gets its token, so only
+  it can close the room.
+
+### Developing with the server
+
+`npm run dev` sends the app's `/api/...` requests through a Vite
+[proxy](https://vite.dev/config/server-options#server-proxy) to the server
+on port 3000 (`.env.development` sets `VITE_API_URL=/api`). The browser only
+talks to Vite, so there's no CORS to set up, and the dev server works the same
+when opened from another device, for example through Tailscale. Run
+`npm start` in `server/` alongside `npm run dev`.
+
+The live build calls the server directly, at the `VITE_API_URL` set in
+`build_and_deploy.yml`. To let it in, allow the GitHub Pages origin and expose
+the port over HTTPS with [Tailscale Funnel](https://tailscale.com/kb/1223/tailscale-funnel):
 
 ```sh
 ALLOWED_ORIGINS=https://bryanluu.github.io npm start
