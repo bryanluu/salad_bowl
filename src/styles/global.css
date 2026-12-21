@@ -830,11 +830,10 @@ footer .logo {
   text-align: center;
 }
 
-/* A room players can join: tinted so it stands out on the screen. */
+/* A room players can join: shaded so it stands out on the screen. */
 .room-panel--ready {
   padding: var(--space-5);
-  border-color: var(--color-accent-soft);
-  background: var(--color-accent-soft);
+  background: var(--color-bg);
 }
 
 .room-panel__label {
@@ -842,10 +841,6 @@ footer .logo {
   color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
-}
-
-.room-panel--ready .room-panel__label {
-  color: var(--color-accent-strong);
 }
 
 .room-panel__code {
