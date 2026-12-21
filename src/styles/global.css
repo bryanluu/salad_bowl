@@ -805,3 +805,34 @@ footer .logo {
 .score-table tr.is-tied td {
   color: var(--color-warning-strong);
 }
+
+/* -------------------------------------------------------------------------
+   Word entry: room code
+   ------------------------------------------------------------------------- */
+
+.room-panel {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.room-panel__label {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.room-panel__code {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.room-panel__message {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}

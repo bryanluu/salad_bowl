@@ -15,7 +15,7 @@ import type { GameConfig, Round, Scores, Team, Word } from '../types'
 // Bump whenever GameplaySnapshot, GameConfig, or the types they use change
 // shape or meaning: an old save is rejected (not migrated), so a bump costs
 // players one in-progress game, while a missed bump can crash on Resume.
-export const SAVE_VERSION = 1
+export const SAVE_VERSION = 2
 const STORAGE_KEY = 'salad-bowl:game'
 
 // The point in a game we can safely resume from — captured at a curtain,
@@ -88,6 +88,7 @@ function isConfig(value: unknown): value is GameConfig {
     && typeof config.shuffleTeamOrder === 'boolean'
     && typeof config.hideWordsDuringEntry === 'boolean'
     && typeof config.generateAllWords === 'boolean'
+    && typeof config.collectWordsFromPhones === 'boolean'
 }
 
 // Cross-field checks the per-field guards can't see. Cheap on purpose: just

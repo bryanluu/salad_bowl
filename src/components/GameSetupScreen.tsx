@@ -171,6 +171,19 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
         </div>
 
         <div className="field-row">
+          <label className="field-row__label" htmlFor="collect-words-from-phones">
+            {copy.gameSetup.collectWordsFromPhonesLabel}
+          </label>
+          <input
+            id="collect-words-from-phones"
+            className="checkbox"
+            type="checkbox"
+            checked={newConfig.collectWordsFromPhones}
+            onChange={(e) => editConfig('collectWordsFromPhones', e.target.checked)}
+          />
+        </div>
+
+        <div className="field-row">
           <label className="field-row__label" htmlFor="hide-words-during-entry">
             {copy.gameSetup.hideWordsDuringEntryLabel}
           </label>

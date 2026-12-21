@@ -52,6 +52,7 @@ export const copy = {
     wordsLeft: (count: number) => `${count} prompts left`,
   },
   gameSetup: {
+    collectWordsFromPhonesLabel: 'Collect prompts from phones?',
     errors: {
       'duplicate-team-name': 'Team names must be unique.',
       'insufficient-players-per-team': 'Each team needs at least 2 players.',
@@ -94,6 +95,12 @@ export const copy = {
     hiddenWords: 'Prompts are hidden until gameplay 🙈',
     placeholder: 'Enter something for your team to guess',
     removeLabel: 'Remove prompt',
+    room: {
+      codeLabel: 'Room code',
+      creating: 'Setting up a room…',
+      failed: "Couldn't set up a room, so add prompts on this phone.",
+      help: 'Guests use this code to add prompts from their phones.',
+    },
     title: 'Toss in your prompts!',
   },
 } as const

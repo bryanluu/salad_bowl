@@ -6,6 +6,8 @@ import { validateBowl } from "../validation/validateBowl.ts"
 import { copy } from "../copy/en.ts"
 import { generateWord } from "../words/generateWord.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects"
+import { useRoom, type RoomState } from "../hooks/useRoom.ts"
+import { closeRoom } from "../rooms/roomsApi.ts"
 
 function WordEntry({ word, onClick }: { word: Word, onClick: () => void }) {
   return (
@@ -18,6 +20,21 @@ function WordEntry({ word, onClick }: { word: Word, onClick: () => void }) {
   )
 }
 
+function RoomPanel({ state }: { state: RoomState }) {
+  if (state.status === 'off') return null
+  return (
+    <div className="room-panel" role="status">
+      {state.status === 'creating' && <p className="room-panel__message">{copy.wordEntry.room.creating}</p>}
+      {state.status === 'failed' && <p className="room-panel__message">{copy.wordEntry.room.failed}</p>}
+      {state.status === 'ready' && <>
+        <p className="room-panel__label">{copy.wordEntry.room.codeLabel}</p>
+        <p className="room-panel__code">{state.room.code}</p>
+        <p className="room-panel__message">{copy.wordEntry.room.help}</p>
+      </>}
+    </div>
+  )
+}
+
 function WordEntryScreen({ config, source, onSubmitWords }:
   { config: GameConfig, source: WordSource, onSubmitWords: () => void }) {
   const { play } = useSoundEffects()
@@ -26,6 +43,8 @@ function WordEntryScreen({ config, source, onSubmitWords }:
   const doneButtonRef = useRef<HTMLButtonElement>(null)
   const wordInputRef = useRef<HTMLInputElement>(null)
   const [bowlFilledOnceAlready, setBowlFilledOnceAlready] = useState(false)
+  // With every prompt generated, there's nothing left for guests to add.
+  const room = useRoom(config.collectWordsFromPhones && !config.generateAllWords, source.maxWords)
 
   const wordValidation = validateWord(candidateWord, words)
   const bowlValidation = validateBowl(words, source.maxWords)
@@ -64,6 +83,16 @@ function WordEntryScreen({ config, source, onSubmitWords }:
     }
   }
 
+  function handleDone() {
+    play('tap')
+    // Starting the game closes the room to new prompts. The game starts
+    // without waiting for the server: if closing fails, the host can still play.
+    if (room.status === 'ready') {
+      closeRoom(room.room).catch((error: unknown) => console.warn('Could not close the room:', error))
+    }
+    onSubmitWords()
+  }
+
   function handleRemoveWord(word: Word) {
     return () => removeWord(word)
   }
@@ -75,6 +104,8 @@ function WordEntryScreen({ config, source, onSubmitWords }:
           {copy.wordEntry.title}
         </h1>
       </header>
+
+      <RoomPanel state={room} />
 
       {(count < source.maxWords) && <form className="input-add" onSubmit={(event) => event.preventDefault()}>
         <label className="sr-only" htmlFor="word-input">
@@ -145,7 +176,7 @@ function WordEntryScreen({ config, source, onSubmitWords }:
         ref={doneButtonRef}
         disabled={!bowlValidation.ok}
         aria-describedby={!wordValidation.ok ? 'done-error' : undefined}
-        onClick={() => { play('tap'); onSubmitWords() }}
+        onClick={handleDone}
       >
         {copy.wordEntry.doneButton}
       </button>
