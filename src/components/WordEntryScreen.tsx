@@ -122,7 +122,8 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
   const [turnWords, setTurnWords] = useState<Word[]>([])
   // This player added their share: they can still fix it, then pass.
   // A player's share is prompts per player, or less when the bowl has fewer
-  // spots left: if someone added fewer, an extra player fills the rest.
+  // spots left: if someone tapped Done early, whoever fills the spots left
+  // sees just those.
   const share = Math.min(config.wordsPerPlayer, turnWords.length + (source.maxWords - count))
   const turnFull = hiding && turnWords.length >= share
   const [bowlFilledOnceAlready, setBowlFilledOnceAlready] = useState(false)

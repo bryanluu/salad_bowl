@@ -280,9 +280,9 @@ describe("WordEntryScreen with prompts hidden", () => {
     expect(screen.queryByRole("button", { name: copy.wordEntry.startButton })).not.toBeInTheDocument()
   })
 
-  it("shrinks the share to what's left when an earlier player added fewer", () => {
+  it("shrinks the share to the spots left when someone added fewer", () => {
     // 2 per player in a bowl of 4. The first player adds 1 and passes, so
-    // after the second player a third gets the 1 spot left.
+    // whoever takes the phone after the second player has 1 spot left.
     renderHidden()
     addPrompt("Cats")
     fireEvent.click(passButton())
