@@ -90,9 +90,15 @@ salad_bowl/
 SQLite, using Node's built-in [`node:sqlite`](https://nodejs.org/api/sqlite.html).
 When the host ticks **Collect prompts from phones?** in game setup, tapping
 **Start game** creates a room, and word entry shows its code, a QR code and a
-copyable join link. Tapping **Done** closes the room. The server can already
-store prompts sent from phones, but the page players open to send them comes
-in a later ticket.
+copyable join link. Tapping **Done** closes the room.
+
+The join link opens the app at `?room=CODE`, which shows the **join page**
+instead of the start screen. A guest adds prompts there and taps **Send
+prompts**; sending again replaces their list until the host starts the game.
+By default each phone can send the prompts per player; unticking **Limit each
+phone to N prompts?** in setup lets people share a phone, up to the space left
+in the bowl. Bringing the phones' prompts into the host's game comes in a
+later ticket.
 
 It is a separate npm package with its own dependencies and tests. Node runs
 the TypeScript directly, so there is no build step.
@@ -210,7 +216,11 @@ must be enforced by the server.
 
 - **Screens, not routes.** `src/App.tsx` drives a small state machine over
   `ScreenId` (`start` → `game-setup` → `word-entry` → `gameplay`) and holds
-  the shared `GameConfig`. There is no router — the app is a single page.
+  the shared `GameConfig`. There is no router — the app is a single page. The
+  one exception is a join link: `?room=CODE` shows `JoinScreen` instead, and
+  that phone never runs a game. It keeps one random id per room in
+  `localStorage` under `salad-bowl:phones`, so a reload brings back what it
+  sent.
 - **`WordSource` is the seam.** The game only talks to the `WordSource`
   interface in `src/types.ts` (`addWord`, `removeWord`, `getWords`, `count`).
   The current implementation, `LocalWordSource` in `src/wordSources/`, is an
