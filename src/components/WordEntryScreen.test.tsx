@@ -277,6 +277,8 @@ describe("WordEntryScreen with prompts hidden", () => {
     renderHidden()
     addPrompt("Cats")
     expect(passButton()).toBeDisabled()
+    // A screen reader hears why: the player's count.
+    expect(passButton()).toHaveAccessibleDescription(copy.wordEntry.turnCounter(1, 2, 1, 4))
 
     addPrompt("Dogs")
     expect(passButton()).toBeEnabled()

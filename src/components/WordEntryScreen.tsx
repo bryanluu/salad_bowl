@@ -231,7 +231,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         :
         <WordList words={words} onEdit={handleEditWord} onRemove={handleRemoveWord} />}
 
-      <p className="counter">
+      <p className="counter" id="word-entry-counter">
         {hiding
           ? copy.wordEntry.turnCounter(turnWords.length, share, count, source.maxWords)
           : copy.wordEntry.counter(count, source.maxWords)}
@@ -263,6 +263,8 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
           type="button"
           ref={passButtonRef}
           disabled={!turnFull}
+          // Says why Done is off: "2 of your 5 · …"
+          aria-describedby="word-entry-counter"
           onClick={handlePass}
         >
           {copy.wordEntry.passButton}
