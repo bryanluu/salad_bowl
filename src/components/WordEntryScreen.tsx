@@ -120,11 +120,9 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
   // prompts the current player added, the only ones they see.
   const hiding = config.hideWordsDuringEntry
   const [turnWords, setTurnWords] = useState<Word[]>([])
-  // This player added their share: they can still fix it, then pass.
-  // A player's share is prompts per player, or less when the bowl has fewer
-  // spots left: if someone tapped Done early, whoever fills the spots left
-  // sees just those.
-  const share = Math.min(config.wordsPerPlayer, turnWords.length + (source.maxWords - count))
+  // This player added their share: they can still fix it, then pass. Done
+  // waits for the full share, so the bowl fills on the last player's turn.
+  const share = config.wordsPerPlayer
   const turnFull = hiding && turnWords.length >= share
   const [bowlFilledOnceAlready, setBowlFilledOnceAlready] = useState(false)
 
@@ -264,7 +262,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
           className="btn btn--outline"
           type="button"
           ref={passButtonRef}
-          disabled={turnWords.length === 0}
+          disabled={!turnFull}
           onClick={handlePass}
         >
           {copy.wordEntry.passButton}

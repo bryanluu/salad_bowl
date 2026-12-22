@@ -238,13 +238,14 @@ describe("WordEntryScreen with prompts hidden", () => {
   it("hides them when the phone is passed, and keeps them in the bowl", () => {
     const source = renderHidden()
     addPrompt("Cats")
+    addPrompt("Dogs")
 
     fireEvent.click(passButton())
 
     expect(shownPrompts()).toEqual([])
     expect(input()).toHaveFocus()
-    expect(source.getWords()).toEqual(["Cats"])
-    expect(screen.getByText(copy.wordEntry.turnCounter(0, 2, 1, 4))).toBeInTheDocument()
+    expect(source.getWords()).toEqual(["Cats", "Dogs"])
+    expect(screen.getByText(copy.wordEntry.turnCounter(0, 2, 2, 4))).toBeInTheDocument()
     // Nothing to pass yet for the next player.
     expect(passButton()).toBeDisabled()
   })
@@ -272,27 +273,18 @@ describe("WordEntryScreen with prompts hidden", () => {
     expect(source.getWords()).toEqual(["Cats", "Dogs"])
   })
 
-  it("passes the phone with Done until the bowl is full", () => {
+  it("waits for a player's full share before Done passes the phone", () => {
     renderHidden()
     addPrompt("Cats")
+    expect(passButton()).toBeDisabled()
 
+    addPrompt("Dogs")
     expect(passButton()).toBeEnabled()
     expect(screen.queryByRole("button", { name: copy.wordEntry.startButton })).not.toBeInTheDocument()
-  })
 
-  it("shrinks the share to the spots left when someone added fewer", () => {
-    // 2 per player in a bowl of 4. The first player adds 1 and passes, so
-    // whoever takes the phone after the second player has 1 spot left.
-    renderHidden()
-    addPrompt("Cats")
-    fireEvent.click(passButton())
-    addPrompt("Dogs")
-    addPrompt("Mice")
-    fireEvent.click(passButton())
-
-    expect(screen.getByText(copy.wordEntry.turnCounter(0, 1, 3, 4))).toBeInTheDocument()
-    addPrompt("Owls")
-    expect(screen.getByText(copy.wordEntry.turnCounter(1, 1, 4, 4))).toBeInTheDocument()
+    // Removing one takes Done away again.
+    fireEvent.click(screen.getAllByRole("button", { name: copy.wordEntry.removeLabel })[1])
+    expect(passButton()).toBeDisabled()
   })
 
   it("moves to Start game for the last player, once the bowl is full", () => {
