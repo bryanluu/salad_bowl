@@ -140,7 +140,7 @@ export const copy = {
     },
     errors: {
       "duplicate-words": (words: readonly string[]) =>
-        `Someone already used ${listWords(words)}. Swap ${words.length === 1 ? "it" : "them"} for something else.`,
+        `Someone already tossed in ${listWords(words)}. Swap ${words.length === 1 ? "it" : "them"} for something else.`,
       "invalid-words": (words: readonly string[]) =>
         `${listWords(words)} can't be used. Check the length and try again.`,
       "room-full": (spaceLeft: number) => spaceLeft === 0
