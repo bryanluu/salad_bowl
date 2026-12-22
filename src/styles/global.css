@@ -85,13 +85,13 @@ footer {
 }
 
 footer .logo {
-  max-width: 50px;
+  max-width: 3.125rem;
 }
 
 .footer__logo {
   position: relative;
   display: block;
-  width: 50px;
+  width: 3.125rem;
   aspect-ratio: 4000 / 4130.4268;
   /* matches logo.svg's viewBox */
 }
@@ -351,14 +351,23 @@ footer .logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  position: relative;
+  width: var(--control-size);
+  height: var(--control-size);
   font-size: var(--fs-lg);
   line-height: 1;
   color: var(--color-text);
   background: var(--color-bg);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
+}
+
+.stepper__btn::before {
+  /* A larger, invisible tap area around the smaller button. The extra 1px
+     is the button's border, since inset is measured from inside it. */
+  content: '';
+  position: absolute;
+  inset: calc((var(--control-size) - var(--tap-target)) / 2 - 1px);
 }
 
 .stepper__btn:hover {
@@ -430,13 +439,11 @@ footer .logo {
    Checkbox
    ------------------------------------------------------------------------- */
 
-/* TODO: fix layout so there are no hardcoded widths/heights, and things are more responsive */
-
 .checkbox {
   appearance: none;
   -webkit-appearance: none;
-  width: 22px;
-  height: 22px;
+  width: var(--control-size-sm);
+  height: var(--control-size-sm);
   flex-shrink: 0;
   position: relative;
   background: var(--color-bg);
@@ -459,10 +466,12 @@ footer .logo {
 .checkbox:checked::after {
   content: '';
   position: absolute;
-  left: 7px;
-  top: 3px;
-  width: 5px;
-  height: 10px;
+  /* In percent of the box, so the check grows with it: 7px, 3px, 5px and
+     10px of the box's 20px inside the border at the default text size. */
+  left: 35%;
+  top: 15%;
+  width: 25%;
+  height: 50%;
   border: solid #fff;
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
@@ -533,7 +542,7 @@ footer .logo {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  min-height: 40px;
+  min-height: 2.5rem;
 }
 
 .word-list__item {
@@ -645,7 +654,7 @@ footer .logo {
   align-items: center;
   justify-content: center;
   flex: 1;
-  min-height: 160px;
+  min-height: 10rem;
   padding: var(--space-6);
   background: var(--color-bg);
   border: 1px solid var(--color-border);
@@ -706,8 +715,10 @@ footer .logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  /* Grows with the text, but stops at 44px: any bigger and it covers the
+     Skip and Got it! labels beside it. */
+  width: min(var(--control-size-lg), 44px);
+  height: min(var(--control-size-lg), 44px);
   flex-shrink: 0;
   color: var(--color-text-muted);
   background: var(--color-surface);
