@@ -255,8 +255,8 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
           {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
         </button>}
 
-      {/* With hiding on, Done passes the phone until the bowl is full;
-          then the last player gets Start game. */}
+      {/* With hiding on, Done passes the phone until the bowl is full.
+          Start game shows once it's full, or all along with hiding off. */}
       {hiding && count < source.maxWords ?
         <button
           className="btn btn--primary"
@@ -276,7 +276,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
           aria-describedby={showBowlError ? "done-error" : undefined}
           onClick={handleDone}
         >
-          {hiding ? copy.wordEntry.startButton : copy.wordEntry.doneButton}
+          {copy.wordEntry.startButton}
         </button>}
     </section>
   )

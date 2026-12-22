@@ -123,7 +123,7 @@ describe("WordEntryScreen room", () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ status: "closed" })))
     const onSubmitWords = renderScreen(readyRoom, fullSource())
 
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.doneButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.startButton }))
 
     expect(onSubmitWords).toHaveBeenCalled()
     const [url, init] = fetchMock.mock.calls[0]
@@ -135,7 +135,7 @@ describe("WordEntryScreen room", () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
     const onSubmitWords = renderScreen(readyRoom, fullSource())
 
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.doneButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.startButton }))
 
     expect(onSubmitWords).toHaveBeenCalled()
   })
@@ -143,7 +143,7 @@ describe("WordEntryScreen room", () => {
   it("does not try to close a room that was never created", () => {
     const onSubmitWords = renderScreen({ status: "failed", reason: "unreachable" }, fullSource())
 
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.doneButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.startButton }))
 
     expect(onSubmitWords).toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
@@ -203,7 +203,7 @@ describe("WordEntryScreen focus", () => {
     fireEvent.click(generateButton())
     fireEvent.click(addButton())
 
-    expect(screen.getByRole("button", { name: copy.wordEntry.doneButton })).toHaveFocus()
+    expect(screen.getByRole("button", { name: copy.wordEntry.startButton })).toHaveFocus()
   })
 })
 
@@ -300,12 +300,12 @@ describe("WordEntryScreen with prompts hidden", () => {
     expect(screen.queryByRole("button", { name: copy.wordEntry.passButton })).not.toBeInTheDocument()
   })
 
-  it("isn't offered with hiding off: Done waits for a full bowl", () => {
+  it("isn't offered with hiding off: Start game waits for a full bowl", () => {
     renderScreen({ status: "off" })
     fireEvent.change(screen.getByLabelText(copy.wordEntry.inputLabel), { target: { value: "Cats" } })
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
 
-    expect(screen.getByRole("button", { name: copy.wordEntry.doneButton })).toBeDisabled()
+    expect(screen.getByRole("button", { name: copy.wordEntry.startButton })).toBeDisabled()
     expect(screen.getByText("Cats")).toBeInTheDocument()
   })
 })

@@ -173,7 +173,6 @@ export const copy = {
   wordEntry: {
     addButton: "Add prompt",
     counter: (count: number, total: number) => `${count} of ${total} in the bowl`,
-    doneButton: "Done",
     errors: {
       duplicate: "Already in the bowl.",
       empty: "Type something first — even a quip counts.",
