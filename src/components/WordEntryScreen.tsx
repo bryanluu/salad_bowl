@@ -198,7 +198,9 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         />}
 
       {config.hideWordsDuringEntry ?
-        // TODO: add more complex behaviour once rooms are implemented
+        // SB-47's lobby replaces this screen when collecting from phones; there,
+        // hiding applies only to the host's own prompts. Guests' phones always
+        // show just their own prompts, whatever this setting says.
         <p>{copy.wordEntry.hiddenWords}</p>
         :
         <WordList words={words} onEdit={handleEditWord} onRemove={handleRemoveWord} />}
