@@ -1,4 +1,6 @@
 import { faker } from "@faker-js/faker"
+import type { Word } from "../types.ts"
+import { validateWord } from "../validation/validateWord.ts"
 
 // Define a type for the generatedWord object
 type GeneratedWordType = {
@@ -35,5 +37,14 @@ export function generateWord() {
   const randomIndex = Math.floor(Math.random() * kinds.length)
   const kind = kinds[randomIndex]
   const generated = pickRandomWord[kind]()
+  return generated
+}
+
+// A generated prompt that isn't already in the list.
+export function generateNewWord(existing: readonly Word[]): Word {
+  let generated
+  do {
+    generated = generateWord()
+  } while (!validateWord(generated, existing).ok)
   return generated
 }

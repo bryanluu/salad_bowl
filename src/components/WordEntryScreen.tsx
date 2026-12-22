@@ -1,28 +1,18 @@
 import { useEffect, useRef, useState } from "react"
 import { useWordSource } from "../hooks/useWordSource.ts"
-import { maxWordLength, type Word, minWordLength, type GameConfig, type WordSource } from "../types.ts"
-import { validateWord } from "../validation/validateWord.ts"
+import type { GameConfig, WordSource } from "../types.ts"
 import { validateBowl } from "../validation/validateBowl.ts"
 import { copy } from "../copy/en.ts"
-import { generateWord } from "../words/generateWord.ts"
+import { generateNewWord } from "../words/generateWord.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import type { RoomState } from "../hooks/useRoom.ts"
 import { closeRoom } from "../rooms/roomsApi.ts"
 import { joinUrl } from "../rooms/joinUrl.ts"
 import { QRCodeSVG } from "qrcode.react"
-import { Check, Copy, Dice5, Plus, X } from "lucide-react"
+import { Check, Copy, Dice5 } from "lucide-react"
 import { iconSize } from "./iconSize.ts"
-
-function WordEntry({ word, onClick }: { word: Word, onClick: () => void }) {
-  return (
-    <li className="word-list__item">
-      <span>{word}</span>
-      <button className="word-list__remove" type="button" aria-label={copy.wordEntry.removeLabel} onClick={onClick}>
-        <X size={iconSize} aria-hidden="true" />
-      </button>
-    </li>
-  )
-}
+import WordInput from "./WordInput.tsx"
+import WordList from "./WordList.tsx"
 
 // How long the button shows "Copied!" before going back to the copy icon.
 const copiedDisplayMs = 2000
@@ -121,8 +111,8 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
   const wordInputRef = useRef<HTMLInputElement>(null)
   const [bowlFilledOnceAlready, setBowlFilledOnceAlready] = useState(false)
 
-  const wordValidation = validateWord(candidateWord, words)
   const bowlValidation = validateBowl(words, source.maxWords)
+  const showBowlError = !bowlValidation.ok && bowlFilledOnceAlready
 
   useEffect(function focusDoneButtonWhenBowlReady() {
     if (count >= source.maxWords) {
@@ -132,17 +122,8 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
     }
   }, [count, source])
 
-  function handleWordEdit(event: React.ChangeEvent<HTMLInputElement>) {
-    const candidate: Word = event.currentTarget.value
-    setCandidateWord(candidate)
-  }
-
   function handleGenerateWord() {
-    let generated
-    do {
-      generated = generateWord()
-    } while (!validateWord(generated, words).ok)
-    setCandidateWord(generated)
+    setCandidateWord(generateNewWord(words))
   }
 
   function handleAddWord() {
@@ -168,10 +149,6 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
     onSubmitWords()
   }
 
-  function handleRemoveWord(word: Word) {
-    return () => removeWord(word)
-  }
-
   return (
     <section className="screen" aria-labelledby="word-entry-title">
       {/* The room comes first: players need the code before anyone types. */}
@@ -183,53 +160,24 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         </h1>
       </header>
 
-      {(count < source.maxWords) && <form className="input-add" onSubmit={(event) => event.preventDefault()}>
-        <label className="sr-only" htmlFor="word-input">
-          {copy.wordEntry.inputLabel}
-        </label>
-        <input
-          className="input"
-          id="word-input"
-          type="text"
-          placeholder={copy.wordEntry.placeholder}
-          onChange={handleWordEdit}
-          aria-describedby={!wordValidation.ok ? "word-input-error" : undefined}
-          aria-invalid={!wordValidation.ok}
+      {count < source.maxWords &&
+        <WordInput
           value={candidateWord}
-          minLength={minWordLength}
-          maxLength={maxWordLength}
-          disabled={(count >= source.maxWords)}
-          ref={wordInputRef}
-          required
-        />
-        <button
-          className="btn btn--secondary btn--icon"
-          type="submit"
-          aria-label={copy.wordEntry.addButton}
-          onClick={handleAddWord}
-          disabled={!wordValidation.ok || (count >= source.maxWords)}
-        >
-          <Plus size={iconSize} aria-hidden="true" />
-        </button>
-      </form>}
-
-      {!wordValidation.ok && wordValidation.reason !== "empty" && (
-        <p className="input-add__error" id="word-input-error" role="status">
-          {copy.wordEntry.errors[wordValidation.reason]}
-        </p>
-      )}
+          onChange={setCandidateWord}
+          onAdd={handleAddWord}
+          words={words}
+          inputRef={wordInputRef}
+        />}
 
       {config.hideWordsDuringEntry ?
         // TODO: add more complex behaviour once rooms are implemented
         <p>{copy.wordEntry.hiddenWords}</p>
         :
-        <ul className="word-list">
-          {words.map((word) => <WordEntry key={word} word={word} onClick={handleRemoveWord(word)} />)}
-        </ul>}
+        <WordList words={words} onRemove={removeWord} />}
 
       <p className="counter">{copy.wordEntry.counter(count, source.maxWords)}</p>
 
-      {!bowlValidation.ok && bowlFilledOnceAlready && (
+      {showBowlError && (
         <p className="done__error" id="done-error" role="status">
           {copy.wordEntry.errors[bowlValidation.reason]}
         </p>
@@ -251,7 +199,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         type="button"
         ref={doneButtonRef}
         disabled={!bowlValidation.ok}
-        aria-describedby={!wordValidation.ok ? "done-error" : undefined}
+        aria-describedby={showBowlError ? "done-error" : undefined}
         onClick={handleDone}
       >
         {copy.wordEntry.doneButton}
