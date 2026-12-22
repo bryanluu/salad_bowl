@@ -280,7 +280,7 @@ describe("WordEntryScreen with prompts hidden", () => {
     expect(screen.queryByRole("button", { name: copy.wordEntry.startButton })).not.toBeInTheDocument()
   })
 
-  it("moves to Start game for the last player, once the bowl is full", () => {
+  it("moves to Start for the last player, once the bowl is full", () => {
     renderHidden()
     addPrompt("Cats")
     addPrompt("Dogs")

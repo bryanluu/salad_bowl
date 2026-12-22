@@ -252,7 +252,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         </button>}
 
       {/* With hiding on, Done passes the phone until the bowl is full;
-          then the last player gets Start game. */}
+          then the last player gets Start. */}
       {hiding && count < source.maxWords ?
         <button
           className="btn btn--primary"

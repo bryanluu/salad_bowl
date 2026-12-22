@@ -186,7 +186,7 @@ export const copy = {
     // The player is done: their prompts hide, and the phone goes to the next.
     passButton: "Done",
     // The bowl is full: the last player starts the game.
-    startButton: "Start game",
+    startButton: "Start",
     turnCounter: (count: number, share: number, bowlCount: number, bowlSize: number) =>
       `${count} of your ${share} · ${bowlCount} of ${bowlSize} in the bowl`,
     inputLabel: "Prompt",
