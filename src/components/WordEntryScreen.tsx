@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { useWordSource } from "../hooks/useWordSource.ts"
-import type { GameConfig, WordSource } from "../types.ts"
+import type { GameConfig, Word, WordSource } from "../types.ts"
 import { validateBowl } from "../validation/validateBowl.ts"
 import { copy } from "../copy/en.ts"
 import { generateNewWord } from "../words/generateWord.ts"
@@ -115,6 +115,15 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
   // True while the prompt in the field came from Generate, so after adding
   // it, focus goes back to Generate for the next one.
   const addingGenerated = useRef(false)
+  const passButtonRef = useRef<HTMLButtonElement>(null)
+  // With hiding on, the phone goes from player to player: these are the
+  // prompts the current player added, the only ones they see.
+  const hiding = config.hideWordsDuringEntry
+  const [turnWords, setTurnWords] = useState<Word[]>([])
+  // This player added their share: they can still fix it, then pass. Done
+  // waits for the full share, so the bowl fills on the last player's turn.
+  const share = config.wordsPerPlayer
+  const turnFull = hiding && turnWords.length >= share
   const [bowlFilledOnceAlready, setBowlFilledOnceAlready] = useState(false)
 
   const bowlValidation = validateBowl(words, source.maxWords)
@@ -123,12 +132,14 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
   useEffect(function focusNextControlAfterCountChanges() {
     if (count >= source.maxWords) {
       doneButtonRef.current?.focus()
+    } else if (turnFull) {
+      passButtonRef.current?.focus()
     } else if (addingGenerated.current) {
       generateButtonRef.current?.focus()
     } else {
       wordInputRef.current?.focus()
     }
-  }, [count, source])
+  }, [count, source, turnFull])
 
   function handleTyping(value: string) {
     addingGenerated.current = false
@@ -145,6 +156,15 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
   function handleRemoveWord(word: string) {
     addingGenerated.current = false
     removeWord(word)
+    setTurnWords(turnWords.filter((w) => w !== word))
+  }
+
+  function handlePass() {
+    play("tap")
+    addingGenerated.current = false
+    // Render the empty list and the input first, then focus it.
+    flushSync(() => setTurnWords([]))
+    wordInputRef.current?.focus()
   }
 
   // Back into the field to change. Whatever was typed there is replaced.
@@ -160,6 +180,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
     // noisy fast rather than useful. `tap` is reserved for the Done button.
     const success = addWord(candidateWord)
     if (success) {
+      if (hiding) setTurnWords([...turnWords, candidateWord])
       setCandidateWord("")
       if (!bowlFilledOnceAlready && count + 1 === source.maxWords)
         setBowlFilledOnceAlready(true)
@@ -187,7 +208,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         </h1>
       </header>
 
-      {count < source.maxWords &&
+      {count < source.maxWords && !turnFull &&
         <WordInput
           value={candidateWord}
           onChange={handleTyping}
@@ -197,15 +218,24 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
           addButtonRef={addButtonRef}
         />}
 
-      {config.hideWordsDuringEntry ?
-        // SB-47's lobby replaces this screen when collecting from phones; there,
-        // hiding applies only to the host's own prompts. Guests' phones always
-        // show just their own prompts, whatever this setting says.
-        <p>{copy.wordEntry.hiddenWords}</p>
+      {/* Guests' phones always show just their own prompts, whatever this
+          setting says. SB-47's lobby replaces this screen when collecting
+          from phones. */}
+      {hiding ?
+        <>
+          <p className="screen__hint">
+            {count < source.maxWords ? copy.wordEntry.hiddenWords : copy.wordEntry.hiddenWordsLast}
+          </p>
+          <WordList words={turnWords} onEdit={handleEditWord} onRemove={handleRemoveWord} />
+        </>
         :
         <WordList words={words} onEdit={handleEditWord} onRemove={handleRemoveWord} />}
 
-      <p className="counter">{copy.wordEntry.counter(count, source.maxWords)}</p>
+      <p className="counter" id="word-entry-counter">
+        {hiding
+          ? copy.wordEntry.turnCounter(turnWords.length, share, count, source.maxWords)
+          : copy.wordEntry.counter(count, source.maxWords)}
+      </p>
 
       {showBowlError && (
         <p className="done__error" id="done-error" role="status">
@@ -213,7 +243,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         </p>
       )}
 
-      {count < source.maxWords &&
+      {count < source.maxWords && !turnFull &&
         <button
           className="btn btn--secondary"
           type="button"
@@ -225,16 +255,31 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
           {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
         </button>}
 
-      <button
-        className="btn btn--primary"
-        type="button"
-        ref={doneButtonRef}
-        disabled={!bowlValidation.ok}
-        aria-describedby={showBowlError ? "done-error" : undefined}
-        onClick={handleDone}
-      >
-        {copy.wordEntry.doneButton}
-      </button>
+      {/* With hiding on, Done passes the phone until the bowl is full.
+          Start game shows once it's full, or all along with hiding off. */}
+      {hiding && count < source.maxWords ?
+        <button
+          className="btn btn--primary"
+          type="button"
+          ref={passButtonRef}
+          disabled={!turnFull}
+          // Says why Done is off: "2 of your 5 · …"
+          aria-describedby="word-entry-counter"
+          onClick={handlePass}
+        >
+          {copy.wordEntry.passButton}
+        </button>
+        :
+        <button
+          className="btn btn--primary"
+          type="button"
+          ref={doneButtonRef}
+          disabled={!bowlValidation.ok}
+          aria-describedby={showBowlError ? "done-error" : undefined}
+          onClick={handleDone}
+        >
+          {copy.wordEntry.startButton}
+        </button>}
     </section>
   )
 }

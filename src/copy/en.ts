@@ -173,7 +173,6 @@ export const copy = {
   wordEntry: {
     addButton: "Add prompt",
     counter: (count: number, total: number) => `${count} of ${total} in the bowl`,
-    doneButton: "Done",
     errors: {
       duplicate: "Already in the bowl.",
       empty: "Type something first — even a quip counts.",
@@ -181,7 +180,16 @@ export const copy = {
       "too-many-words": "Too many prompts, please remove some.",
     },
     generateButton: "Generate prompt",
-    hiddenWords: "Prompts are hidden until gameplay 🙈",
+    // Hiding is on, and the phone goes from player to player.
+    hiddenWords: "Earlier prompts are hidden 🙈 Yours show here until you tap Done.",
+    // The bowl is full, so this player is the last.
+    hiddenWordsLast: "Earlier prompts are hidden 🙈 Yours show here until you start the game.",
+    // The player is done: their prompts hide, and the phone goes to the next.
+    passButton: "Done",
+    // The bowl is full: the last player starts the game.
+    startButton: "Start game",
+    turnCounter: (count: number, share: number, bowlCount: number, bowlSize: number) =>
+      `${count} of your ${share} · ${bowlCount} of ${bowlSize} in the bowl`,
     inputLabel: "Prompt",
     placeholder: "Enter something for your team to guess",
     editLabel: (word: string) => `Edit ${word}`,

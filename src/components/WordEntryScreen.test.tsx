@@ -123,7 +123,7 @@ describe("WordEntryScreen room", () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ status: "closed" })))
     const onSubmitWords = renderScreen(readyRoom, fullSource())
 
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.doneButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.startButton }))
 
     expect(onSubmitWords).toHaveBeenCalled()
     const [url, init] = fetchMock.mock.calls[0]
@@ -135,7 +135,7 @@ describe("WordEntryScreen room", () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
     const onSubmitWords = renderScreen(readyRoom, fullSource())
 
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.doneButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.startButton }))
 
     expect(onSubmitWords).toHaveBeenCalled()
   })
@@ -143,7 +143,7 @@ describe("WordEntryScreen room", () => {
   it("does not try to close a room that was never created", () => {
     const onSubmitWords = renderScreen({ status: "failed", reason: "unreachable" }, fullSource())
 
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.doneButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.startButton }))
 
     expect(onSubmitWords).toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
@@ -203,6 +203,111 @@ describe("WordEntryScreen focus", () => {
     fireEvent.click(generateButton())
     fireEvent.click(addButton())
 
-    expect(screen.getByRole("button", { name: copy.wordEntry.doneButton })).toHaveFocus()
+    expect(screen.getByRole("button", { name: copy.wordEntry.startButton })).toHaveFocus()
+  })
+})
+
+describe("WordEntryScreen with prompts hidden", () => {
+  // 2 prompts per player, in a bowl of 4.
+  const hidingConfig: GameConfig = { ...config, hideWordsDuringEntry: true, wordsPerPlayer: 2 }
+  const input = () => screen.getByLabelText(copy.wordEntry.inputLabel)
+  const passButton = () => screen.getByRole("button", { name: copy.wordEntry.passButton })
+
+  function renderHidden(source = new LocalWordSource(4)) {
+    renderWithSound(<WordEntryScreen config={hidingConfig} source={source} room={{ status: "off" }} onSubmitWords={vi.fn()} />)
+    return source
+  }
+
+  function addPrompt(word: string) {
+    fireEvent.change(input(), { target: { value: word } })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
+  }
+
+  function shownPrompts() {
+    return screen.queryAllByRole("listitem").map((item) => item.textContent)
+  }
+
+  it("shows the current player only their own prompts", () => {
+    renderHidden()
+    addPrompt("Cats")
+
+    expect(shownPrompts()).toEqual(["Cats"])
+    expect(screen.getByText(copy.wordEntry.turnCounter(1, 2, 1, 4))).toBeInTheDocument()
+  })
+
+  it("hides them when the phone is passed, and keeps them in the bowl", () => {
+    const source = renderHidden()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+
+    fireEvent.click(passButton())
+
+    expect(shownPrompts()).toEqual([])
+    expect(input()).toHaveFocus()
+    expect(source.getWords()).toEqual(["Cats", "Dogs"])
+    expect(screen.getByText(copy.wordEntry.turnCounter(0, 2, 2, 4))).toBeInTheDocument()
+    // Nothing to pass yet for the next player.
+    expect(passButton()).toBeDisabled()
+  })
+
+  it("moves to Pass the phone once a player has added their share", () => {
+    renderHidden()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+
+    expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.generateButton })).not.toBeInTheDocument()
+    expect(passButton()).toHaveFocus()
+  })
+
+  it("lets a player fix their own prompts before passing", () => {
+    const source = renderHidden()
+    addPrompt("Cats")
+    addPrompt("Dgos")
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Dgos") }))
+    expect(input()).toHaveValue("Dgos")
+    addPrompt("Dogs")
+
+    expect(shownPrompts()).toEqual(["Cats", "Dogs"])
+    expect(source.getWords()).toEqual(["Cats", "Dogs"])
+  })
+
+  it("waits for a player's full share before Done passes the phone", () => {
+    renderHidden()
+    addPrompt("Cats")
+    expect(passButton()).toBeDisabled()
+    // A screen reader hears why: the player's count.
+    expect(passButton()).toHaveAccessibleDescription(copy.wordEntry.turnCounter(1, 2, 1, 4))
+
+    addPrompt("Dogs")
+    expect(passButton()).toBeEnabled()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.startButton })).not.toBeInTheDocument()
+
+    // Removing one takes Done away again.
+    fireEvent.click(screen.getAllByRole("button", { name: copy.wordEntry.removeLabel })[1])
+    expect(passButton()).toBeDisabled()
+  })
+
+  it("moves to Start game for the last player, once the bowl is full", () => {
+    renderHidden()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+    fireEvent.click(passButton())
+    addPrompt("Mice")
+    addPrompt("Owls")
+
+    expect(screen.getByRole("button", { name: copy.wordEntry.startButton })).toHaveFocus()
+    expect(screen.getByText(copy.wordEntry.hiddenWordsLast)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.passButton })).not.toBeInTheDocument()
+  })
+
+  it("isn't offered with hiding off: Start game waits for a full bowl", () => {
+    renderScreen({ status: "off" })
+    fireEvent.change(screen.getByLabelText(copy.wordEntry.inputLabel), { target: { value: "Cats" } })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
+
+    expect(screen.getByRole("button", { name: copy.wordEntry.startButton })).toBeDisabled()
+    expect(screen.getByText("Cats")).toBeInTheDocument()
   })
 })

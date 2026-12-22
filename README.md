@@ -23,6 +23,15 @@ Your sound effects on/off preference is a separate setting, also kept in
 `localStorage`. Full installable/offline PWA support
 (manifest and service worker) is still to come.
 
+On a single phone, players type their prompts in turn. With **Hide prompts
+during entry?** ticked in setup (the default), each player sees only the
+prompts they've added, so they can fix a typo without seeing anyone else's.
+**Done** hides them and passes the phone, once they've added their share
+(prompts per player); when the bowl is full, the last player gets **Start
+game**. Unticked, everyone shares one visible list, and **Start game** waits
+for a full bowl. Either way, the first round's curtain waits for **Begin**, so
+nothing starts by accident.
+
 **Play the live game:** <https://bryanluu.github.io/salad_bowl/>
 
 ## Getting started
@@ -90,7 +99,7 @@ salad_bowl/
 SQLite, using Node's built-in [`node:sqlite`](https://nodejs.org/api/sqlite.html).
 When the host ticks **Collect prompts from phones?** in game setup, tapping
 **Start game** creates a room, and word entry shows its code, a QR code and a
-copyable join link. Tapping **Done** closes the room.
+copyable join link. Tapping **Start game** on word entry closes the room.
 
 The join link opens the app at `?room=CODE`, which shows the **join page**
 instead of the start screen. A guest adds prompts there, and the list saves

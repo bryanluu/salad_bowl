@@ -7,9 +7,9 @@ import { assetUrl } from "./assets.ts"
 // src/hooks/useSoundEffects.tsx). Where each sound is called:
 //
 //   tap         generic action buttons — Start "Play", Setup "Start game",
-//               WordEntry "Done", RoundIntroCurtain "Begin", TurnCurtain
-//               "Go", scoreboard "Continue" / "New game" — and the mute
-//               toggle's "on" confirmation blip
+//               WordEntry "Done" / "Start game", RoundIntroCurtain
+//               "Begin", TurnCurtain "Go", scoreboard "Continue" /
+//               "New game" — and the mute toggle's "on" confirmation blip
 //   quit        the footer quit button, after the confirm dialog is
 //               accepted (deliberately distinct, lower-key)
 //   win         a word is won               — GameplayScreen.winWord
