@@ -121,7 +121,7 @@ export const copy = {
   },
   join: {
     counter: {
-      // Each phone can send up to `limit`.
+      // Each phone can add up to `limit`.
       limited: (count: number, limit: number) => {
         if (count === 0) return `Up to ${plural(limit, "prompt", "prompts")}`
         if (count >= limit) return `${count} added · max reached`
@@ -140,13 +140,13 @@ export const copy = {
     },
     errors: {
       "duplicate-words": (words: readonly string[]) =>
-        `Someone already sent ${listWords(words)}. Swap ${words.length === 1 ? "it" : "them"} for something else.`,
+        `Someone already used ${listWords(words)}. Swap ${words.length === 1 ? "it" : "them"} for something else.`,
       "invalid-words": (words: readonly string[]) =>
         `${listWords(words)} can't be used. Check the length and try again.`,
       "room-full": (spaceLeft: number) => spaceLeft === 0
         ? "The bowl is already full, so the host has all the prompts they need."
         : `The bowl only has room for ${spaceLeft} from this phone. Remove some to save your list.`,
-      "too-many-words": (limit: number) => `Each phone can send up to ${limit}. Remove some to save your list.`,
+      "too-many-words": (limit: number) => `Each phone can add up to ${limit}. Remove some to save your list.`,
     },
     hint: "Prompts lock when the host starts the game.",
     loading: "Finding the game…",

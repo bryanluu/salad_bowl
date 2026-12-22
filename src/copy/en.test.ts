@@ -28,7 +28,7 @@ describe("word counters", () => {
 describe("duplicate message", () => {
   it("lists the prompts", () => {
     const message = copy.join.errors["duplicate-words"]
-    expect(message(["Cats"])).toBe('Someone already sent "Cats". Swap it for something else.')
-    expect(message(["Cats", "Dogs", "Mice"])).toBe('Someone already sent "Cats", "Dogs" and "Mice". Swap them for something else.')
+    expect(message(["Cats"])).toBe('Someone already used "Cats". Swap it for something else.')
+    expect(message(["Cats", "Dogs", "Mice"])).toBe('Someone already used "Cats", "Dogs" and "Mice". Swap them for something else.')
   })
 })
