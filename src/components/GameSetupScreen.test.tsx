@@ -136,7 +136,7 @@ describe("GameSetupScreen custom room code", () => {
   })
 
   it("blocks starting once the check after typing finds the code in use", async () => {
-    respondWith(200, { code: "PARTY", wordLimit: 20, status: "open" })
+    respondWith(200, { code: "PARTY", status: "open", wordLimit: 20, phoneWordLimit: 5, wordCount: 0 })
     renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
@@ -163,7 +163,7 @@ describe("GameSetupScreen custom room code", () => {
   })
 
   it("does not start when the check on Start game finds the code in use", async () => {
-    respondWith(200, { code: "PARTY", wordLimit: 20, status: "open" })
+    respondWith(200, { code: "PARTY", status: "open", wordLimit: 20, phoneWordLimit: 5, wordCount: 0 })
     const onSubmit = renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
