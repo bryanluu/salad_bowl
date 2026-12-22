@@ -255,11 +255,11 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
           {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
         </button>}
 
-      {/* With hiding on, an outlined Done passes the phone until the bowl is
-          full; then the last player gets the solid Start game. */}
+      {/* With hiding on, Done passes the phone until the bowl is full;
+          then the last player gets Start game. */}
       {hiding && count < source.maxWords ?
         <button
-          className="btn btn--outline"
+          className="btn btn--primary"
           type="button"
           ref={passButtonRef}
           disabled={!turnFull}
