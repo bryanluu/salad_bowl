@@ -280,6 +280,21 @@ describe("WordEntryScreen with prompts hidden", () => {
     expect(screen.queryByRole("button", { name: copy.wordEntry.startButton })).not.toBeInTheDocument()
   })
 
+  it("shrinks the share to what's left when an earlier player added fewer", () => {
+    // 2 per player in a bowl of 4. The first player adds 1 and passes, so
+    // after the second player a third gets the 1 spot left.
+    renderHidden()
+    addPrompt("Cats")
+    fireEvent.click(passButton())
+    addPrompt("Dogs")
+    addPrompt("Mice")
+    fireEvent.click(passButton())
+
+    expect(screen.getByText(copy.wordEntry.turnCounter(0, 1, 3, 4))).toBeInTheDocument()
+    addPrompt("Owls")
+    expect(screen.getByText(copy.wordEntry.turnCounter(1, 1, 4, 4))).toBeInTheDocument()
+  })
+
   it("moves to Start game for the last player, once the bowl is full", () => {
     renderHidden()
     addPrompt("Cats")

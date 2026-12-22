@@ -121,7 +121,10 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
   const hiding = config.hideWordsDuringEntry
   const [turnWords, setTurnWords] = useState<Word[]>([])
   // This player added their share: they can still fix it, then pass.
-  const turnFull = hiding && turnWords.length >= config.wordsPerPlayer
+  // A player's share is prompts per player, or less when the bowl has fewer
+  // spots left: if someone added fewer, an extra player fills the rest.
+  const share = Math.min(config.wordsPerPlayer, turnWords.length + (source.maxWords - count))
+  const turnFull = hiding && turnWords.length >= share
   const [bowlFilledOnceAlready, setBowlFilledOnceAlready] = useState(false)
 
   const bowlValidation = validateBowl(words, source.maxWords)
@@ -231,7 +234,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
 
       <p className="counter">
         {hiding
-          ? copy.wordEntry.turnCounter(turnWords.length, config.wordsPerPlayer, count, source.maxWords)
+          ? copy.wordEntry.turnCounter(turnWords.length, share, count, source.maxWords)
           : copy.wordEntry.counter(count, source.maxWords)}
       </p>
 
