@@ -84,7 +84,7 @@ export const copy = {
       "too-many-players": "You have more players on teams than in total.",
       "unassigned-players": "Put every player on a team to start.",
     },
-    generateAllWordsLabel: "Randomly generate all words?",
+    generateAllWordsLabel: "Randomly generate all prompts?",
     hideWordsDuringEntryLabel: "Hide prompts during entry?",
     numberOfTeamsLabel: "Number of teams",
     setupStatus: (assigned: number, total: number) => `${assigned} out of ${total} players assigned`,
