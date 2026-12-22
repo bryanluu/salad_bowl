@@ -221,7 +221,9 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
           from phones. */}
       {hiding ?
         <>
-          <p className="screen__hint">{copy.wordEntry.hiddenWords}</p>
+          <p className="screen__hint">
+            {count < source.maxWords ? copy.wordEntry.hiddenWords : copy.wordEntry.hiddenWordsLast}
+          </p>
           <WordList words={turnWords} onEdit={handleEditWord} onRemove={handleRemoveWord} />
         </>
         :
@@ -252,7 +254,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         </button>}
 
       {/* With hiding on, Done passes the phone until the bowl is full;
-          then the last player gets Start. */}
+          then the last player gets Start game. */}
       {hiding && count < source.maxWords ?
         <button
           className="btn btn--primary"
