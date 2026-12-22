@@ -13,6 +13,9 @@ type FlagsScreenProps = {
 function FlagsScreen({ onChange = () => window.location.reload(), storage = window.localStorage }: FlagsScreenProps) {
   const [overrides, setOverrides] = useState(() => readOverrides(storage))
   const [saveFailed, setSaveFailed] = useState(false)
+  // Saved, and the reload has started: lock the switches, so a slow reload
+  // can't be mistaken for a change that didn't take.
+  const [reloading, setReloading] = useState(false)
 
   function change(name: FlagName, on: boolean | null) {
     if (!saveOverride(name, on, storage)) {
@@ -20,6 +23,7 @@ function FlagsScreen({ onChange = () => window.location.reload(), storage = wind
       return
     }
     setOverrides(readOverrides(storage))
+    setReloading(true)
     onChange()
   }
 
@@ -47,6 +51,7 @@ function FlagsScreen({ onChange = () => window.location.reload(), storage = wind
                 type="checkbox"
                 checked={on}
                 aria-describedby={`${descriptionId} ${sourceId}`}
+                disabled={reloading}
                 onChange={(e) => change(name, e.target.checked)}
               />
             </div>
@@ -61,6 +66,7 @@ function FlagsScreen({ onChange = () => window.location.reload(), storage = wind
                 className="btn btn--secondary"
                 type="button"
                 aria-label={copy.flags.resetLabel(name)}
+                disabled={reloading}
                 onClick={() => change(name, null)}
               >
                 {copy.flags.resetButton}
@@ -70,6 +76,7 @@ function FlagsScreen({ onChange = () => window.location.reload(), storage = wind
       })}
 
       {saveFailed && <p className="flags__error" role="alert">{copy.flags.saveFailed}</p>}
+      <p className="flags__source" role="status">{reloading ? copy.flags.reloading : ""}</p>
 
       <a className="flags__back" href={import.meta.env.BASE_URL}>{copy.flags.backLink}</a>
     </section>

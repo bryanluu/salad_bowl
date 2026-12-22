@@ -137,6 +137,7 @@ export const copy = {
     resetButton: "Reset to default",
     resetLabel: (name: string) => `Reset ${name} to default`,
     saveFailed: "Couldn't save: this browser's storage is off.",
+    reloading: "Saved. Reloading…",
     backLink: "Back to the game",
   },
   join: {

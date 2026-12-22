@@ -27,6 +27,10 @@ describe("FlagsScreen", () => {
 
     expect(readOverrides(storage)).toEqual({ phones: false })
     expect(onChange).toHaveBeenCalledOnce()
+    // Locked while the page reloads, so a slow reload can't take a second change.
+    expect(phonesSwitch()).toBeDisabled()
+    expect(resetButton()).toBeDisabled()
+    expect(screen.getByRole("status")).toHaveTextContent(copy.flags.reloading)
     expect(phonesSwitch()).not.toBeChecked()
     expect(phonesSwitch()).toHaveAccessibleDescription(`${copy.flags.descriptions.phones} ${copy.flags.source.override(false, true)}`)
   })
@@ -52,5 +56,6 @@ describe("FlagsScreen", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent(copy.flags.saveFailed)
     expect(onChange).not.toHaveBeenCalled()
+    expect(phonesSwitch()).toBeEnabled()
   })
 })
