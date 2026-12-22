@@ -10,6 +10,7 @@ import {
   type SavedGame,
 } from "./persistence/gameStorage.ts"
 import { renderWithSound } from "./test/renderWithSound.tsx"
+import { setFlag } from "./test/flags.ts"
 
 const STORAGE_KEY = "salad-bowl:game"
 const teamA: Team = { id: "team-a", name: "Red Team", players: 2 }
@@ -242,6 +243,20 @@ describe("App rooms", () => {
       expect(await screen.findByText(copy.join.roomLabel("PARTY"))).toBeInTheDocument()
       expect(screen.queryByRole("button", { name: copy.start.button })).not.toBeInTheDocument()
       expect(screen.queryByRole("button", { name: copy.footer.quitLabel })).not.toBeInTheDocument()
+    } finally {
+      window.history.replaceState(null, "", "/")
+    }
+  })
+
+  it("opens the start screen from a join link while the phones flag is off", () => {
+    setFlag("phones", false)
+    window.history.replaceState(null, "", "?room=party")
+    try {
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("button", { name: copy.start.button })).toBeInTheDocument()
+      expect(screen.queryByText(copy.join.roomLabel("PARTY"))).not.toBeInTheDocument()
+      expect(fetchMock).not.toHaveBeenCalled()
     } finally {
       window.history.replaceState(null, "", "/")
     }

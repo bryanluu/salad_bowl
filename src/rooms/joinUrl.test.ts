@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest"
 import { joinUrl, roomCodeFromUrl } from "./joinUrl.ts"
+import { setFlag } from "../test/flags.ts"
 
 describe("joinUrl", () => {
   it("points at the app, with the room code", () => {
     expect(joinUrl("ABCD", "https://example.com")).toBe(
       `https://example.com${import.meta.env.BASE_URL}?room=ABCD`,
     )
+  })
+
+  it("carries the phones flag when it's on here only by an override", () => {
+    expect(joinUrl("ABCD", "https://example.com", true)).toBe(
+      `https://example.com${import.meta.env.BASE_URL}?room=ABCD&flags=phones`,
+    )
+  })
+
+  it("carries it by default exactly when the flag came from an override", () => {
+    expect(joinUrl("ABCD", "https://example.com")).not.toContain("flags=")
+    setFlag("phones", true, { byOverride: true })
+    expect(joinUrl("ABCD", "https://example.com")).toContain("flags=phones")
   })
 })
 

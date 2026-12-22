@@ -4,6 +4,7 @@ import GameSetupScreen from "./GameSetupScreen.tsx"
 import { copy } from "../copy/en.ts"
 import type { GameConfig } from "../types.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
+import { setFlag } from "../test/flags.ts"
 
 const text = copy.gameSetup.customRoomCode
 const errors = copy.gameSetup.errors
@@ -58,6 +59,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   fetchMock.mockReset()
+})
+
+describe("GameSetupScreen with the phones flag off", () => {
+  it("hides every phone option", () => {
+    setFlag("phones", false)
+    renderWithSound(<GameSetupScreen config={config} onSubmit={vi.fn()} />)
+
+    expect(screen.queryByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(text.label)).not.toBeInTheDocument()
+  })
 })
 
 describe("GameSetupScreen per-phone limit", () => {

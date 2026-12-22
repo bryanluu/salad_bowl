@@ -1,9 +1,20 @@
+import { onlyByOverride } from "../flags.ts"
+
 // The address a player's phone opens to add prompts to a room. It's built
 // from wherever this app is running, so a QR code from the dev preview opens
 // the dev preview, and one from the live game opens the live game.
-export function joinUrl(roomCode: string, origin = window.location.origin): string {
+//
+// When the phones flag is on in this browser only by an override, the link
+// carries it (`&flags=phones`): the guest's phone has the build's default,
+// and the link is the only way to tell it.
+export function joinUrl(
+  roomCode: string,
+  origin = window.location.origin,
+  carryPhonesFlag = onlyByOverride("phones"),
+): string {
   const url = new URL(import.meta.env.BASE_URL, origin)
   url.searchParams.set("room", roomCode)
+  if (carryPhonesFlag) url.searchParams.set("flags", "phones")
   return url.toString()
 }
 
