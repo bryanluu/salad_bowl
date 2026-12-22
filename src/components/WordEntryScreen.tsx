@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { useWordSource } from "../hooks/useWordSource.ts"
 import type { GameConfig, WordSource } from "../types.ts"
 import { validateBowl } from "../validation/validateBowl.ts"
@@ -109,21 +110,41 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
   const [candidateWord, setCandidateWord] = useState("")
   const doneButtonRef = useRef<HTMLButtonElement>(null)
   const wordInputRef = useRef<HTMLInputElement>(null)
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const generateButtonRef = useRef<HTMLButtonElement>(null)
+  // True while the prompt in the field came from Generate, so after adding
+  // it, focus goes back to Generate for the next one.
+  const addingGenerated = useRef(false)
   const [bowlFilledOnceAlready, setBowlFilledOnceAlready] = useState(false)
 
   const bowlValidation = validateBowl(words, source.maxWords)
   const showBowlError = !bowlValidation.ok && bowlFilledOnceAlready
 
-  useEffect(function focusDoneButtonWhenBowlReady() {
+  useEffect(function focusNextControlAfterCountChanges() {
     if (count >= source.maxWords) {
       doneButtonRef.current?.focus()
+    } else if (addingGenerated.current) {
+      generateButtonRef.current?.focus()
     } else {
       wordInputRef.current?.focus()
     }
   }, [count, source])
 
+  function handleTyping(value: string) {
+    addingGenerated.current = false
+    setCandidateWord(value)
+  }
+
   function handleGenerateWord() {
-    setCandidateWord(generateNewWord(words))
+    // + is disabled until the field has a prompt: render it first, then focus it.
+    flushSync(() => setCandidateWord(generateNewWord(words)))
+    addButtonRef.current?.focus()
+    addingGenerated.current = true
+  }
+
+  function handleRemoveWord(word: string) {
+    addingGenerated.current = false
+    removeWord(word)
   }
 
   function handleAddWord() {
@@ -163,17 +184,18 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
       {count < source.maxWords &&
         <WordInput
           value={candidateWord}
-          onChange={setCandidateWord}
+          onChange={handleTyping}
           onAdd={handleAddWord}
           words={words}
           inputRef={wordInputRef}
+          addButtonRef={addButtonRef}
         />}
 
       {config.hideWordsDuringEntry ?
         // TODO: add more complex behaviour once rooms are implemented
         <p>{copy.wordEntry.hiddenWords}</p>
         :
-        <WordList words={words} onRemove={removeWord} />}
+        <WordList words={words} onRemove={handleRemoveWord} />}
 
       <p className="counter">{copy.wordEntry.counter(count, source.maxWords)}</p>
 
@@ -187,6 +209,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         <button
           className="btn btn--secondary"
           type="button"
+          ref={generateButtonRef}
           aria-label={copy.wordEntry.generateButton}
           onClick={handleGenerateWord}
           disabled={count >= source.maxWords}

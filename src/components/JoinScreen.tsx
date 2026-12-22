@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { Dice5 } from "lucide-react"
 import type { Word } from "../types.ts"
 import { copy } from "../copy/en.ts"
@@ -153,9 +154,26 @@ function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProp
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<SendProblem | null>(null)
   const wordInputRef = useRef<HTMLInputElement>(null)
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const generateButtonRef = useRef<HTMLButtonElement>(null)
+  const sendButtonRef = useRef<HTMLButtonElement>(null)
+  // True while the prompt in the field came from Generate, so after adding
+  // it, focus goes back to Generate for the next one.
+  const addingGenerated = useRef(false)
 
   const full = words.length >= phoneWordLimit
   const unsent = !sameWords(words, sentWords)
+  const count = words.length
+
+  useEffect(function focusNextControlAfterCountChanges() {
+    if (count >= phoneWordLimit) {
+      sendButtonRef.current?.focus()
+    } else if (addingGenerated.current) {
+      generateButtonRef.current?.focus()
+    } else {
+      wordInputRef.current?.focus()
+    }
+  }, [count, phoneWordLimit])
 
   function changeWords(newWords: Word[]) {
     setWords(newWords)
@@ -163,10 +181,26 @@ function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProp
     setProblem(null)
   }
 
+  function handleTyping(value: string) {
+    addingGenerated.current = false
+    setCandidateWord(value)
+  }
+
+  function handleGenerateWord() {
+    // + is disabled until the field has a prompt: render it first, then focus it.
+    flushSync(() => setCandidateWord(generateNewWord(words)))
+    addButtonRef.current?.focus()
+    addingGenerated.current = true
+  }
+
   function handleAddWord() {
     changeWords([...words, candidateWord.trim()])
     setCandidateWord("")
-    wordInputRef.current?.focus()
+  }
+
+  function handleRemoveWord(word: Word) {
+    addingGenerated.current = false
+    changeWords(words.filter((w) => w !== word))
   }
 
   async function handleSend() {
@@ -208,15 +242,16 @@ function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProp
       {!full &&
         <WordInput
           value={candidateWord}
-          onChange={setCandidateWord}
+          onChange={handleTyping}
           onAdd={handleAddWord}
           words={words}
           inputRef={wordInputRef}
+          addButtonRef={addButtonRef}
         />}
 
       <WordList
         words={words}
-        onRemove={(word) => changeWords(words.filter((w) => w !== word))}
+        onRemove={handleRemoveWord}
         flagged={problem?.reason === "duplicate-words" ? problem.words : []}
       />
 
@@ -226,7 +261,8 @@ function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProp
         <button
           className="btn btn--secondary"
           type="button"
-          onClick={() => setCandidateWord(generateNewWord(words))}
+          ref={generateButtonRef}
+          onClick={handleGenerateWord}
         >
           {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
         </button>}
@@ -238,6 +274,7 @@ function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProp
         <button
           className="btn btn--primary"
           type="button"
+          ref={sendButtonRef}
           disabled={sending || !unsent}
           onClick={handleSend}
         >

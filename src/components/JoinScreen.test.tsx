@@ -103,6 +103,27 @@ describe("JoinScreen", () => {
     expect(screen.getByText(copy.join.status.sent)).toBeInTheDocument()
   })
 
+  it("moves to + after generating, then back to Generate after adding", async () => {
+    await renderOpenRoom()
+    const generateButton = screen.getByRole("button", { name: copy.wordEntry.generateButton })
+    const addButton = screen.getByRole("button", { name: copy.wordEntry.addButton })
+
+    fireEvent.click(generateButton)
+    expect(addButton).toHaveFocus()
+
+    fireEvent.click(addButton)
+    expect(generateButton).toHaveFocus()
+  })
+
+  it("moves to Send once the phone's limit is reached", async () => {
+    await renderOpenRoom()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+    addPrompt("Mice")
+
+    expect(sendButton()).toHaveFocus()
+  })
+
   it("hides the input once the phone's limit is reached", async () => {
     await renderOpenRoom()
     addPrompt("Cats")

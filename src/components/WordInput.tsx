@@ -15,10 +15,12 @@ type WordInputProps = {
   // The prompts already added, to catch duplicates.
   words: readonly Word[]
   inputRef?: Ref<HTMLInputElement>
+  // Lets the parent move focus to +, e.g. after generating a prompt.
+  addButtonRef?: Ref<HTMLButtonElement>
 }
 
 // The prompt field, its + button and the reason a prompt can't be added.
-function WordInput({ value, onChange, onAdd, words, inputRef }: WordInputProps) {
+function WordInput({ value, onChange, onAdd, words, inputRef, addButtonRef }: WordInputProps) {
   const validation = validateWord(value, words)
   const showError = !validation.ok && validation.reason !== "empty"
 
@@ -45,6 +47,7 @@ function WordInput({ value, onChange, onAdd, words, inputRef }: WordInputProps) 
         <button
           className="btn btn--secondary btn--icon"
           type="submit"
+          ref={addButtonRef}
           aria-label={copy.wordEntry.addButton}
           onClick={() => validation.ok && onAdd()}
           disabled={!validation.ok}
