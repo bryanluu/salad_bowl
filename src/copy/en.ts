@@ -135,7 +135,9 @@ export const copy = {
       },
     },
     closed: {
-      message: "The host already started the game, so the bowl is closed. Have fun!",
+      // Also shown once the game is over, or the room expired: a phone
+      // can't tell these apart.
+      message: "This bowl is closed: the game has started or already ended. For a new game, scan the host's new QR code.",
       title: "Prompts are locked",
     },
     errors: {
