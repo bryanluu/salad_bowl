@@ -272,15 +272,15 @@ describe("WordEntryScreen with prompts hidden", () => {
     expect(source.getWords()).toEqual(["Cats", "Dogs"])
   })
 
-  it("shows Pass the phone instead of Done until the bowl is full", () => {
+  it("passes the phone with Done until the bowl is full", () => {
     renderHidden()
     addPrompt("Cats")
 
     expect(passButton()).toBeEnabled()
-    expect(screen.queryByRole("button", { name: copy.wordEntry.doneButton })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.startButton })).not.toBeInTheDocument()
   })
 
-  it("moves to Done for the last player, once the bowl is full", () => {
+  it("moves to Start game for the last player, once the bowl is full", () => {
     renderHidden()
     addPrompt("Cats")
     addPrompt("Dogs")
@@ -288,15 +288,16 @@ describe("WordEntryScreen with prompts hidden", () => {
     addPrompt("Mice")
     addPrompt("Owls")
 
-    expect(screen.getByRole("button", { name: copy.wordEntry.doneButton })).toHaveFocus()
+    expect(screen.getByRole("button", { name: copy.wordEntry.startButton })).toHaveFocus()
     expect(screen.queryByRole("button", { name: copy.wordEntry.passButton })).not.toBeInTheDocument()
   })
 
-  it("isn't offered with hiding off", () => {
+  it("isn't offered with hiding off: Done waits for a full bowl", () => {
     renderScreen({ status: "off" })
     fireEvent.change(screen.getByLabelText(copy.wordEntry.inputLabel), { target: { value: "Cats" } })
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
 
-    expect(screen.queryByRole("button", { name: copy.wordEntry.passButton })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.wordEntry.doneButton })).toBeDisabled()
+    expect(screen.getByText("Cats")).toBeInTheDocument()
   })
 })

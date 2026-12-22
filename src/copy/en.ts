@@ -182,8 +182,11 @@ export const copy = {
     },
     generateButton: "Generate prompt",
     // Hiding is on, and the phone goes from player to player.
-    hiddenWords: "Earlier prompts are hidden 🙈 Yours show here until you pass the phone.",
-    passButton: "Pass the phone",
+    hiddenWords: "Earlier prompts are hidden 🙈 Yours show here until you tap Done.",
+    // The player is done: their prompts hide, and the phone goes to the next.
+    passButton: "Done",
+    // The bowl is full: the last player starts the game.
+    startButton: "Start game",
     turnCounter: (count: number, share: number, bowlCount: number, bowlSize: number) =>
       `${count} of your ${share} · ${bowlCount} of ${bowlSize} in the bowl`,
     inputLabel: "Prompt",
