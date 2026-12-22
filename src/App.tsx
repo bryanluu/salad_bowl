@@ -144,8 +144,12 @@ function App() {
     })
     // With every prompt generated, there's nothing left for phones to add.
     if (newConfig.collectWordsFromPhones && !newConfig.generateAllWords) {
-      const wordLimit = newConfig.totalPlayers * newConfig.wordsPerPlayer
-      openRoom(wordLimit, newConfig.useCustomRoomCode ? newConfig.customRoomCode : undefined)
+      openRoom({
+        wordLimit: newConfig.totalPlayers * newConfig.wordsPerPlayer,
+        // Each phone sends one player's share of the bowl.
+        phoneWordLimit: newConfig.wordsPerPlayer,
+        code: newConfig.useCustomRoomCode ? newConfig.customRoomCode : undefined,
+      })
     } else {
       clearRoom()
     }

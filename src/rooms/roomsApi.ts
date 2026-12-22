@@ -19,12 +19,21 @@ function apiUrl(path: string): string {
   return base.replace(/\/$/, "") + path
 }
 
-// Without a code, the server picks a random one.
-export async function createRoom(wordLimit: number, code?: string): Promise<RoomCredentials> {
+export type NewRoom = {
+  // How many prompts the whole bowl holds.
+  wordLimit: number
+  // How many prompts one phone can send.
+  phoneWordLimit: number
+  // Without a code, the server picks a random one.
+  code?: string
+}
+
+export async function createRoom(newRoom: NewRoom): Promise<RoomCredentials> {
+  const { code } = newRoom
   const response = await fetch(apiUrl("/rooms"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(code === undefined ? { wordLimit } : { wordLimit, code }),
+    body: JSON.stringify(newRoom),
     signal: AbortSignal.timeout(requestTimeoutMs),
   })
   if (response.status === 409) {

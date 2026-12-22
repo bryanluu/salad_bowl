@@ -227,4 +227,18 @@ describe("App rooms", () => {
     const creates = fetchMock.mock.calls.filter(([url]) => url === "https://api.example/rooms")
     expect(creates).toHaveLength(1)
   })
+
+  it("limits each phone to the prompts per player", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 }))
+    renderWithSound(<App />)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+
+    click(copy.gameSetup.startButton)
+
+    expect(await screen.findByText("ABCD")).toBeInTheDocument()
+    const [, init] = fetchMock.mock.calls[0]
+    // The default game: 4 players with 5 prompts each.
+    expect(JSON.parse(init.body)).toEqual({ wordLimit: 20, phoneWordLimit: 5 })
+  })
 })

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { createRoom, RoomCodeInUseError, type RoomCredentials } from "../rooms/roomsApi.ts"
+import { createRoom, RoomCodeInUseError, type NewRoom, type RoomCredentials } from "../rooms/roomsApi.ts"
 
 export type RoomState =
   | { status: "off" }
@@ -15,11 +15,10 @@ export function useRoom() {
   // after clearRoom, belongs to a game the host has left, and is ignored.
   const latestRequest = useRef(0)
 
-  // Without a `code`, the server picks a random one.
-  function openRoom(wordLimit: number, code?: string) {
+  function openRoom(newRoom: NewRoom) {
     const request = ++latestRequest.current
     setRoom({ status: "creating" })
-    createRoom(wordLimit, code).then(
+    createRoom(newRoom).then(
       (credentials) => {
         if (request === latestRequest.current) setRoom({ status: "ready", room: credentials })
       },

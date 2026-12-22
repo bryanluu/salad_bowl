@@ -32,30 +32,30 @@ describe("useRoom", () => {
     fetchMock.mockResolvedValue(roomResponse("ABCD"))
     const { result } = renderHook(() => useRoom())
 
-    act(() => result.current.openRoom(20))
+    act(() => result.current.openRoom({ wordLimit: 20, phoneWordLimit: 5 }))
 
     expect(result.current.room).toEqual({ status: "creating" })
     await waitFor(() => expect(result.current.room.status).toBe("ready"))
     expect(result.current.room).toEqual({ status: "ready", room: { code: "ABCD", hostToken: "token-ABCD" } })
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ wordLimit: 20 })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ wordLimit: 20, phoneWordLimit: 5 })
   })
 
   it("asks for a chosen code", async () => {
     fetchMock.mockResolvedValue(roomResponse("PARTY"))
     const { result } = renderHook(() => useRoom())
 
-    act(() => result.current.openRoom(20, "PARTY"))
+    act(() => result.current.openRoom({ wordLimit: 20, phoneWordLimit: 5, code: "PARTY" }))
 
     await waitFor(() => expect(result.current.room.status).toBe("ready"))
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ wordLimit: 20, code: "PARTY" })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ wordLimit: 20, phoneWordLimit: 5, code: "PARTY" })
   })
 
   it("reports a chosen code that was taken", async () => {
     fetchMock.mockResolvedValue(new Response('{"error":"room-code-in-use"}', { status: 409 }))
     const { result } = renderHook(() => useRoom())
 
-    act(() => result.current.openRoom(20, "PARTY"))
+    act(() => result.current.openRoom({ wordLimit: 20, phoneWordLimit: 5, code: "PARTY" }))
 
     await waitFor(() => expect(result.current.room).toEqual({ status: "failed", reason: "code-in-use" }))
   })
@@ -64,7 +64,7 @@ describe("useRoom", () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
     const { result } = renderHook(() => useRoom())
 
-    act(() => result.current.openRoom(20))
+    act(() => result.current.openRoom({ wordLimit: 20, phoneWordLimit: 5 }))
 
     await waitFor(() => expect(result.current.room).toEqual({ status: "failed", reason: "unreachable" }))
   })
@@ -74,7 +74,7 @@ describe("useRoom", () => {
     fetchMock.mockReturnValue(new Promise<Response>((resolve) => { respond = resolve }))
     const { result } = renderHook(() => useRoom())
 
-    act(() => result.current.openRoom(20))
+    act(() => result.current.openRoom({ wordLimit: 20, phoneWordLimit: 5 }))
     act(() => result.current.clearRoom())
     await act(async () => respond(roomResponse("ABCD")))
 
@@ -88,8 +88,8 @@ describe("useRoom", () => {
       .mockResolvedValueOnce(roomResponse("WXYZ"))
     const { result } = renderHook(() => useRoom())
 
-    act(() => result.current.openRoom(20))
-    act(() => result.current.openRoom(20))
+    act(() => result.current.openRoom({ wordLimit: 20, phoneWordLimit: 5 }))
+    act(() => result.current.openRoom({ wordLimit: 20, phoneWordLimit: 5 }))
     await waitFor(() => expect(result.current.room.status).toBe("ready"))
     await act(async () => respondFirst(roomResponse("ABCD")))
 
