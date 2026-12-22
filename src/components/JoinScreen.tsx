@@ -25,7 +25,7 @@ const saveDelayMs = 1000
 
 // How often a refused list is tried again, when another phone could clear
 // the refusal: by removing the duplicate, or freeing up space in the bowl.
-const recheckDelayMs = 10_000
+const recheckDelayMs = 3000
 
 function sameWords(a: readonly Word[], b: readonly Word[]): boolean {
   return a.length === b.length && a.every((word, i) => word === b[i])
