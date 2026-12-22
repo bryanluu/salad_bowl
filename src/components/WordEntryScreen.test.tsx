@@ -185,6 +185,18 @@ describe("WordEntryScreen focus", () => {
     expect(input()).toHaveFocus()
   })
 
+  it("puts a tapped prompt back in the field to change", () => {
+    renderScreen({ status: "off" })
+    fireEvent.change(input(), { target: { value: "Cats" } })
+    fireEvent.click(addButton())
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+
+    expect(input()).toHaveValue("Cats")
+    expect(input()).toHaveFocus()
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0)
+  })
+
   it("moves to Done once the bowl is full", () => {
     renderScreen({ status: "off" }, new LocalWordSource(1))
 

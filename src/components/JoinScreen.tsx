@@ -203,6 +203,12 @@ function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProp
     changeWords(words.filter((w) => w !== word))
   }
 
+  // Back into the field to change. Whatever was typed there is replaced.
+  function handleEditWord(word: Word) {
+    handleRemoveWord(word)
+    setCandidateWord(word)
+  }
+
   async function handleSend() {
     play("tap")
     setSending(true)
@@ -251,6 +257,7 @@ function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProp
 
       <WordList
         words={words}
+        onEdit={handleEditWord}
         onRemove={handleRemoveWord}
         flagged={problem?.reason === "duplicate-words" ? problem.words : []}
       />

@@ -556,9 +556,22 @@ footer .logo {
   border-radius: var(--radius-sm);
 }
 
-.word-list__item span {
+/* The prompt's text: tapping it puts it back in the field to change. */
+.word-list__edit {
+  flex: 1;
   min-width: 0;
   overflow-wrap: break-word;
+  text-align: left;
+}
+
+.word-list__edit:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--color-text-faint);
+}
+
+.word-list__edit:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .word-list__remove {

@@ -164,6 +164,7 @@ export const copy = {
     hiddenWords: "Prompts are hidden until gameplay 🙈",
     inputLabel: "Prompt",
     placeholder: "Enter something for your team to guess",
+    editLabel: (word: string) => `Edit ${word}`,
     removeLabel: "Remove prompt",
     room: {
       codeLabel: "Room code",

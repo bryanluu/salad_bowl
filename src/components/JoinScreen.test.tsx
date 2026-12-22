@@ -154,6 +154,20 @@ describe("JoinScreen", () => {
     expect(screen.getByText(copy.join.status.unsent)).toBeInTheDocument()
   })
 
+  it("lets a highlighted prompt be changed by tapping it", async () => {
+    await renderOpenRoom()
+    addPrompt("Cats")
+    nextSendAnswer = { status: 409, body: { error: "duplicate-words", words: ["Cats"] } }
+    fireEvent.click(sendButton())
+    await screen.findByText(copy.join.errors["duplicate-words"](["Cats"]))
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+
+    expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toHaveValue("Cats")
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0)
+    expect(screen.queryByText(copy.join.errors["duplicate-words"](["Cats"]))).not.toBeInTheDocument()
+  })
+
   it("explains a full bowl", async () => {
     await renderOpenRoom()
     addPrompt("Cats")

@@ -147,6 +147,12 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
     removeWord(word)
   }
 
+  // Back into the field to change. Whatever was typed there is replaced.
+  function handleEditWord(word: string) {
+    handleRemoveWord(word)
+    setCandidateWord(word)
+  }
+
   function handleAddWord() {
     // Deliberately no `tap` here or in handleGenerateWord: these are rapid
     // config micro-interactions while a player is still drafting their
@@ -195,7 +201,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         // TODO: add more complex behaviour once rooms are implemented
         <p>{copy.wordEntry.hiddenWords}</p>
         :
-        <WordList words={words} onRemove={handleRemoveWord} />}
+        <WordList words={words} onEdit={handleEditWord} onRemove={handleRemoveWord} />}
 
       <p className="counter">{copy.wordEntry.counter(count, source.maxWords)}</p>
 
