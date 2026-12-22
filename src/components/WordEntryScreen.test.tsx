@@ -206,3 +206,88 @@ describe("WordEntryScreen focus", () => {
     expect(screen.getByRole("button", { name: copy.wordEntry.doneButton })).toHaveFocus()
   })
 })
+
+describe("WordEntryScreen with prompts hidden", () => {
+  // 2 prompts per player, in a bowl of 4.
+  const hidingConfig: GameConfig = { ...config, hideWordsDuringEntry: true, wordsPerPlayer: 2 }
+  const input = () => screen.getByLabelText(copy.wordEntry.inputLabel)
+  const passButton = () => screen.getByRole("button", { name: copy.wordEntry.passButton })
+
+  function renderHidden(source = new LocalWordSource(4)) {
+    renderWithSound(<WordEntryScreen config={hidingConfig} source={source} room={{ status: "off" }} onSubmitWords={vi.fn()} />)
+    return source
+  }
+
+  function addPrompt(word: string) {
+    fireEvent.change(input(), { target: { value: word } })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
+  }
+
+  function shownPrompts() {
+    return screen.queryAllByRole("listitem").map((item) => item.textContent)
+  }
+
+  it("shows the current player only their own prompts", () => {
+    renderHidden()
+    addPrompt("Cats")
+
+    expect(shownPrompts()).toEqual(["Cats"])
+    expect(screen.getByText(copy.wordEntry.turnCounter(1, 2, 1, 4))).toBeInTheDocument()
+  })
+
+  it("hides them when the phone is passed, and keeps them in the bowl", () => {
+    const source = renderHidden()
+    addPrompt("Cats")
+
+    fireEvent.click(passButton())
+
+    expect(shownPrompts()).toEqual([])
+    expect(input()).toHaveFocus()
+    expect(source.getWords()).toEqual(["Cats"])
+    expect(screen.getByText(copy.wordEntry.turnCounter(0, 2, 1, 4))).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.passButton })).not.toBeInTheDocument()
+  })
+
+  it("moves to Pass the phone once a player has added their share", () => {
+    renderHidden()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+
+    expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.generateButton })).not.toBeInTheDocument()
+    expect(passButton()).toHaveFocus()
+  })
+
+  it("lets a player fix their own prompts before passing", () => {
+    const source = renderHidden()
+    addPrompt("Cats")
+    addPrompt("Dgos")
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Dgos") }))
+    expect(input()).toHaveValue("Dgos")
+    addPrompt("Dogs")
+
+    expect(shownPrompts()).toEqual(["Cats", "Dogs"])
+    expect(source.getWords()).toEqual(["Cats", "Dogs"])
+  })
+
+  it("moves to Done for the last player, once the bowl is full", () => {
+    renderHidden()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+    fireEvent.click(passButton())
+    addPrompt("Mice")
+    addPrompt("Owls")
+
+    expect(screen.getByRole("button", { name: copy.wordEntry.doneButton })).toHaveFocus()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.passButton })).not.toBeInTheDocument()
+  })
+
+  it("isn't offered with hiding off", () => {
+    renderScreen({ status: "off" })
+    fireEvent.change(screen.getByLabelText(copy.wordEntry.inputLabel), { target: { value: "Cats" } })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
+
+    expect(screen.queryByRole("button", { name: copy.wordEntry.passButton })).not.toBeInTheDocument()
+  })
+})

@@ -181,7 +181,11 @@ export const copy = {
       "too-many-words": "Too many prompts, please remove some.",
     },
     generateButton: "Generate prompt",
-    hiddenWords: "Prompts are hidden until gameplay 🙈",
+    // Hiding is on, and the phone goes from player to player.
+    hiddenWords: "Earlier prompts are hidden 🙈 Yours show here until you pass the phone.",
+    passButton: "Pass the phone",
+    turnCounter: (count: number, share: number, bowlCount: number, bowlSize: number) =>
+      `${count} of your ${share} · ${bowlCount} of ${bowlSize} in the bowl`,
     inputLabel: "Prompt",
     placeholder: "Enter something for your team to guess",
     editLabel: (word: string) => `Edit ${word}`,
