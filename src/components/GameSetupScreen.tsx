@@ -39,7 +39,7 @@ function TeamRow({ team, index, totalPlayers, assignedPlayers, onEditTeam, onSup
         required
       />
       <Stepper
-        label={`team ${index + 1} players`}
+        label={copy.gameSetup.stepperNames.teamPlayers(index + 1)}
         value={team.players}
         min={minPlayersPerTeam}
         max={maxPlayersForTeam(totalPlayers, assignedPlayers, team.players)}
@@ -153,7 +153,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
           <div className="field-row">
             <span className="field-row__label">{copy.gameSetup.totalPlayersLabel}</span>
             <Stepper
-              label="total players"
+              label={copy.gameSetup.stepperNames.totalPlayers}
               value={newConfig.totalPlayers}
               min={minPlayers}
               max={maxPlayers}
@@ -167,9 +167,9 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
         </div>
 
         <div className="field-row">
-          <span className="field-row__label">Number of teams</span>
+          <span className="field-row__label">{copy.gameSetup.numberOfTeamsLabel}</span>
           <Stepper
-            label="number of teams"
+            label={copy.gameSetup.stepperNames.numberOfTeams}
             value={newConfig.teams.length}
             min={minTeams}
             max={maxTeams}
@@ -294,7 +294,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
         <div className="field-row">
           <span className="field-row__label">{copy.gameSetup.timerLabel}</span>
           <Stepper
-            label="timer"
+            label={copy.gameSetup.stepperNames.timer}
             value={newConfig.timerSeconds}
             min={minTimerSeconds}
             max={maxTimerSeconds}
@@ -307,7 +307,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
         <div className="field-row">
           <span className="field-row__label">{copy.gameSetup.wordsPerPlayerLabel}</span>
           <Stepper
-            label="words per player"
+            label={copy.gameSetup.stepperNames.wordsPerPlayer}
             value={newConfig.wordsPerPlayer}
             min={minWordsPerPlayer}
             max={maxWordsPerPlayer}

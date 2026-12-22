@@ -1,3 +1,5 @@
+import { copy } from "../copy/en.ts"
+
 interface StepperProps {
   /** Human-readable name of what this stepper controls, e.g. "total players".
    *  Used to build the decrement/increment aria-labels. */
@@ -34,7 +36,7 @@ function Stepper({
         className="stepper__btn"
         type="button"
         onClick={decrement}
-        aria-label={`Decrease ${label}`}
+        aria-label={copy.stepper.decreaseLabel(label)}
         disabled={value <= min}
       >
         &minus;
@@ -44,7 +46,7 @@ function Stepper({
         className="stepper__btn"
         type="button"
         onClick={increment}
-        aria-label={`Increase ${label}`}
+        aria-label={copy.stepper.increaseLabel(label)}
         disabled={value >= max}
       >
         +

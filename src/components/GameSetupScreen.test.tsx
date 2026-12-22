@@ -220,3 +220,29 @@ describe("GameSetupScreen custom room code", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("https://api.example/rooms/PARTY")
   })
 })
+
+describe("GameSetupScreen steppers", () => {
+  const names = copy.gameSetup.stepperNames
+
+  it("names each stepper button after what it changes", () => {
+    renderSetup()
+
+    for (const name of [names.totalPlayers, names.numberOfTeams, names.timer, names.wordsPerPlayer, names.teamPlayers(1)]) {
+      expect(screen.getByRole("button", { name: copy.stepper.increaseLabel(name) })).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: copy.stepper.decreaseLabel(name) })).toBeInTheDocument()
+    }
+  })
+
+  it("adds a team with the number of teams stepper", () => {
+    renderSetup()
+
+    expect(screen.getByText(copy.gameSetup.numberOfTeamsLabel)).toBeInTheDocument()
+    // A third team needs at least 6 players.
+    const morePlayers = screen.getByRole("button", { name: copy.stepper.increaseLabel(names.totalPlayers) })
+    fireEvent.click(morePlayers)
+    fireEvent.click(morePlayers)
+    fireEvent.click(screen.getByRole("button", { name: copy.stepper.increaseLabel(names.numberOfTeams) }))
+
+    expect(screen.getByPlaceholderText(copy.gameSetup.teamNamePlaceholder(3))).toBeInTheDocument()
+  })
+})

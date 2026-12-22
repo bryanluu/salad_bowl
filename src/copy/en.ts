@@ -73,9 +73,19 @@ export const copy = {
     },
     generateAllWordsLabel: "Randomly generate all words?",
     hideWordsDuringEntryLabel: "Hide words during entry?",
+    numberOfTeamsLabel: "Number of teams",
     setupStatus: (assigned: number, total: number) => `${assigned} out of ${total} players assigned`,
     shuffleTeamOrderLabel: "Random order?",
     startButton: "Start game",
+    // What each stepper changes, read out by screen readers in its buttons'
+    // names, like "Increase total players".
+    stepperNames: {
+      numberOfTeams: "number of teams",
+      teamPlayers: (teamNumber: number) => `team ${teamNumber} players`,
+      timer: "timer",
+      totalPlayers: "total players",
+      wordsPerPlayer: "prompts per player",
+    },
     teamNamePlaceholder: (teamNumber: number) => `Team ${teamNumber}'s name`,
     timerLabel: "Timer",
     title: "Game setup",
@@ -85,11 +95,16 @@ export const copy = {
   },
   start: {
     button: "Play",
+    logoAlt: "Cartoon of a smiling salad bowl",
     // Replaces Play when a save exists, so it can't be mistaken for resuming.
     newGameButton: "New game",
     resumeButton: "Resume game",
     replaceSaveConfirm: "Start a new game? This will replace your saved game.",
     title: "Salad Bowl"
+  },
+  stepper: {
+    decreaseLabel: (name: string) => `Decrease ${name}`,
+    increaseLabel: (name: string) => `Increase ${name}`,
   },
   wordEntry: {
     addButton: "Add prompt",
@@ -103,6 +118,7 @@ export const copy = {
     },
     generateButton: "Generate prompt",
     hiddenWords: "Prompts are hidden until gameplay 🙈",
+    inputLabel: "Prompt",
     placeholder: "Enter something for your team to guess",
     removeLabel: "Remove prompt",
     room: {
