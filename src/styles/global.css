@@ -613,7 +613,7 @@ footer .logo {
   white-space: nowrap;
 }
 
-.join__send {
+.join__save {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

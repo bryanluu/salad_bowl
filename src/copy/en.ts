@@ -126,9 +126,8 @@ export const copy = {
         `${listWords(words)} can't be used. Check the length and try again.`,
       "room-full": (spaceLeft: number) => spaceLeft === 0
         ? "The bowl is already full, so the host has all the prompts they need."
-        : `The bowl only has room for ${spaceLeft} from this phone. Remove some and send again.`,
-      "too-many-words": (limit: number) => `Each phone can send up to ${limit}. Remove some and send again.`,
-      unreachable: "Couldn't send your prompts. Check your connection and try again.",
+        : `The bowl only has room for ${spaceLeft} from this phone. Remove some to save your list.`,
+      "too-many-words": (limit: number) => `Each phone can send up to ${limit}. Remove some to save your list.`,
     },
     hint: "Prompts lock when the host starts the game.",
     loading: "Finding the game…",
@@ -136,12 +135,12 @@ export const copy = {
       message: "Check the room code with the host, or scan the QR code again.",
       title: "Game not found",
     },
+    retryButton: "Retry",
     roomLabel: (code: string) => `Room ${code}`,
-    sendButton: "Send prompts",
-    sending: "Sending…",
     status: {
-      sent: "Sent! You can still change them until the game starts.",
-      unsent: "Not sent yet.",
+      failed: "Not saved. Check your connection and retry.",
+      saved: "Saved! You can still change them until the game starts.",
+      saving: "Saving…",
     },
     title: "Toss in your prompts!",
     unreachable: {

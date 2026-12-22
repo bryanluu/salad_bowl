@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, screen, within } from "@testing-library/react"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
 import JoinScreen from "./JoinScreen.tsx"
 import { copy } from "../copy/en.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
@@ -45,8 +45,9 @@ afterEach(() => {
   fetchMock.mockClear()
 })
 
+// Saves go out as soon as the list changes, instead of after a pause.
 async function renderOpenRoom() {
-  renderWithSound(<JoinScreen code="PARTY" />)
+  renderWithSound(<JoinScreen code="PARTY" saveDelay={0} />)
   await screen.findByRole("heading", { name: copy.join.title })
 }
 
@@ -55,8 +56,8 @@ function addPrompt(word: string) {
   fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
 }
 
-function sendButton() {
-  return screen.getByRole("button", { name: copy.join.sendButton })
+function savesSoFar() {
+  return fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT").length
 }
 
 describe("JoinScreen", () => {
@@ -65,7 +66,7 @@ describe("JoinScreen", () => {
 
     expect(screen.getByText(copy.join.roomLabel("PARTY"))).toBeInTheDocument()
     expect(screen.getByText(copy.wordEntry.counter(0, 3))).toBeInTheDocument()
-    expect(sendButton()).toBeDisabled()
+    expect(screen.queryByRole("button", { name: /send/i })).not.toBeInTheDocument()
   })
 
   it("counts against the space left in the bowl when phones have no limit", async () => {
@@ -76,31 +77,83 @@ describe("JoinScreen", () => {
     expect(screen.getByText(copy.wordEntry.counter(0, 17))).toBeInTheDocument()
   })
 
-  it("sends the list and says so", async () => {
+  it("saves the list by itself after each change", async () => {
     await renderOpenRoom()
+
     addPrompt("Cats")
+    expect(screen.getByText(copy.join.status.saving)).toBeInTheDocument()
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect([...phoneWords.values()]).toEqual([["Cats"]])
+
     addPrompt("Dogs")
-    expect(screen.getByText(copy.join.status.unsent)).toBeInTheDocument()
-
-    fireEvent.click(sendButton())
-
-    expect(await screen.findByText(copy.join.status.sent)).toBeInTheDocument()
-    expect([...phoneWords.values()]).toEqual([["Cats", "Dogs"]])
-    expect(sendButton()).toBeDisabled()
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([["Cats", "Dogs"]]))
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
   })
 
-  it("brings back what this phone sent before", async () => {
+  it("saves a removal too", async () => {
     await renderOpenRoom()
     addPrompt("Cats")
-    fireEvent.click(sendButton())
-    await screen.findByText(copy.join.status.sent)
+    await screen.findByText(copy.join.status.saved)
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.removeLabel }))
+
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([[]]))
+  })
+
+  it("saves once for prompts added quickly", async () => {
+    renderWithSound(<JoinScreen code="PARTY" saveDelay={50} />)
+    await screen.findByRole("heading", { name: copy.join.title })
+
+    addPrompt("Cats")
+    addPrompt("Dogs")
+    addPrompt("Mice")
+
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(savesSoFar()).toBe(1)
+    expect([...phoneWords.values()]).toEqual([["Cats", "Dogs", "Mice"]])
+  })
+
+  it("saves right away when the phone is put away", async () => {
+    renderWithSound(<JoinScreen code="PARTY" saveDelay={60_000} />)
+    await screen.findByRole("heading", { name: copy.join.title })
+    addPrompt("Cats")
+
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
+    fireEvent(document, new Event("visibilitychange"))
+    visibility.mockRestore()
+
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([["Cats"]]))
+  })
+
+  it("doesn't save what's already saved", async () => {
+    await renderOpenRoom()
+
+    expect(savesSoFar()).toBe(0)
+    expect(screen.queryByText(copy.join.status.saving)).not.toBeInTheDocument()
+  })
+
+  it("brings back what this phone saved before", async () => {
+    await renderOpenRoom()
+    addPrompt("Cats")
+    await screen.findByText(copy.join.status.saved)
 
     // A reload: a new page, with the same localStorage.
     document.body.innerHTML = ""
     await renderOpenRoom()
 
     expect(await screen.findByText("Cats")).toBeInTheDocument()
-    expect(screen.getByText(copy.join.status.sent)).toBeInTheDocument()
+    expect(screen.getByText(copy.join.status.saved)).toBeInTheDocument()
+  })
+
+  it("hides the input once the phone's limit is reached", async () => {
+    await renderOpenRoom()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+    addPrompt("Mice")
+
+    expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.generateButton })).not.toBeInTheDocument()
+    expect(screen.getByText(copy.wordEntry.counter(3, 3))).toBeInTheDocument()
   })
 
   it("moves to + after generating, then back to Generate after adding", async () => {
@@ -115,86 +168,77 @@ describe("JoinScreen", () => {
     expect(generateButton).toHaveFocus()
   })
 
-  it("moves to Send once the phone's limit is reached", async () => {
+  it("highlights prompts another phone already sent, and stops saving", async () => {
     await renderOpenRoom()
-    addPrompt("Cats")
-    addPrompt("Dogs")
-    addPrompt("Mice")
-
-    expect(sendButton()).toHaveFocus()
-  })
-
-  it("hides the input once the phone's limit is reached", async () => {
-    await renderOpenRoom()
-    addPrompt("Cats")
-    addPrompt("Dogs")
-    addPrompt("Mice")
-
-    expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: copy.wordEntry.generateButton })).not.toBeInTheDocument()
-    expect(screen.getByText(copy.wordEntry.counter(3, 3))).toBeInTheDocument()
-  })
-
-  it("highlights prompts another phone already sent", async () => {
-    await renderOpenRoom()
-    addPrompt("Cats")
-    addPrompt("Dogs")
     nextSendAnswer = { status: 409, body: { error: "duplicate-words", words: ["Cats"] } }
-
-    fireEvent.click(sendButton())
+    addPrompt("Cats")
 
     expect(await screen.findByText(copy.join.errors["duplicate-words"](["Cats"]))).toBeInTheDocument()
-    const [cats, dogs] = screen.getAllByRole("listitem")
-    expect(cats).toHaveClass("word-list__item--flagged")
-    expect(dogs).not.toHaveClass("word-list__item--flagged")
-
-    // Removing it clears the message and the highlight.
-    fireEvent.click(within(cats).getByRole("button", { name: copy.wordEntry.removeLabel }))
-    expect(screen.queryByText(copy.join.errors["duplicate-words"](["Cats"]))).not.toBeInTheDocument()
-    expect(screen.getByText(copy.join.status.unsent)).toBeInTheDocument()
+    expect(screen.getByRole("listitem")).toHaveClass("word-list__item--flagged")
+    expect(savesSoFar()).toBe(1)
   })
 
-  it("lets a highlighted prompt be changed by tapping it", async () => {
+  it("saves again once a highlighted prompt is changed", async () => {
     await renderOpenRoom()
-    addPrompt("Cats")
     nextSendAnswer = { status: 409, body: { error: "duplicate-words", words: ["Cats"] } }
-    fireEvent.click(sendButton())
+    addPrompt("Cats")
     await screen.findByText(copy.join.errors["duplicate-words"](["Cats"]))
+    nextSendAnswer = null
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
-
     expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toHaveValue("Cats")
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0)
     expect(screen.queryByText(copy.join.errors["duplicate-words"](["Cats"]))).not.toBeInTheDocument()
+    addPrompt("Kittens")
+
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([["Kittens"]]))
   })
 
   it("explains a full bowl", async () => {
     await renderOpenRoom()
-    addPrompt("Cats")
     nextSendAnswer = { status: 409, body: { error: "room-full", spaceLeft: 0 } }
-
-    fireEvent.click(sendButton())
+    addPrompt("Cats")
 
     expect(await screen.findByText(copy.join.errors["room-full"](0))).toBeInTheDocument()
   })
 
-  it("asks to try again when sending fails", async () => {
+  it("offers Retry when saving fails, and keeps the list", async () => {
     await renderOpenRoom()
-    addPrompt("Cats")
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    addPrompt("Cats")
 
-    fireEvent.click(sendButton())
+    expect(await screen.findByText(copy.join.status.failed)).toBeInTheDocument()
+    expect(screen.getByText("Cats")).toBeInTheDocument()
 
-    expect(await screen.findByText(copy.join.errors.unreachable)).toBeInTheDocument()
-    expect(sendButton()).toBeEnabled()
+    fireEvent.click(screen.getByRole("button", { name: copy.join.retryButton }))
+
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect([...phoneWords.values()]).toEqual([["Cats"]])
+  })
+
+  it("ignores an older save that answers late", async () => {
+    await renderOpenRoom()
+    // The first save hangs until released; the second answers at once.
+    let releaseFirst: () => void = () => {}
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => {
+      releaseFirst = () => resolve(new Response(JSON.stringify({ error: "room-full", spaceLeft: 0 }), { status: 409 }))
+    }))
+    addPrompt("Cats")
+    await waitFor(() => expect(savesSoFar()).toBe(1))
+    addPrompt("Dogs")
+    await screen.findByText(copy.join.status.saved)
+
+    releaseFirst()
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(screen.getByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(screen.queryByText(copy.join.errors["room-full"](0))).not.toBeInTheDocument()
   })
 
   it("locks once the host starts the game", async () => {
     await renderOpenRoom()
-    addPrompt("Cats")
     room = { status: "closed", wordLimit: 20, phoneWordLimit: 3 }
 
-    fireEvent.click(sendButton())
+    addPrompt("Cats")
 
     expect(await screen.findByRole("heading", { name: copy.join.closed.title })).toBeInTheDocument()
   })

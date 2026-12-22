@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { Dice5 } from "lucide-react"
 import type { Word } from "../types.ts"
@@ -7,7 +7,6 @@ import { validateRoomCode } from "../validation/validateRoomCode.ts"
 import { getPhoneWords, getRoom, sendPhoneWords, type SendRefusal } from "../rooms/roomsApi.ts"
 import { phoneIdFor } from "../persistence/phoneIds.ts"
 import { generateNewWord } from "../words/generateWord.ts"
-import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { iconSize } from "./iconSize.ts"
 import WordInput from "./WordInput.tsx"
 import WordList from "./WordList.tsx"
@@ -20,14 +19,15 @@ type JoinState =
   | { status: "unreachable" }
   | { status: "open"; phoneWordLimit: number; savedWords: Word[] }
 
-// Why the last send didn't go through: the server refused, or couldn't be reached.
-type SendProblem = SendRefusal | { reason: "unreachable" }
+// How long the list must stay unchanged before it's saved, so adding a few
+// prompts quickly sends one request, not one per prompt.
+const saveDelayMs = 1000
 
 function sameWords(a: readonly Word[], b: readonly Word[]): boolean {
   return a.length === b.length && a.every((word, i) => word === b[i])
 }
 
-function problemMessage(problem: SendProblem): string {
+function problemMessage(problem: SendRefusal): string {
   const { errors } = copy.join
   switch (problem.reason) {
     case "duplicate-words":
@@ -38,8 +38,6 @@ function problemMessage(problem: SendProblem): string {
       return errors["room-full"](problem.spaceLeft)
     case "too-many-words":
       return errors["too-many-words"](problem.phoneWordLimit)
-    case "unreachable":
-      return errors.unreachable
     // The page switches to its closed or not-found state for these.
     case "room-closed":
     case "room-not-found":
@@ -62,7 +60,7 @@ function JoinMessage({ title, message, children }:
 }
 
 // The page a guest's phone opens from the host's QR code or join link.
-function JoinScreen({ code }: { code: string }) {
+function JoinScreen({ code, saveDelay = saveDelayMs }: { code: string, saveDelay?: number }) {
   // A code that can't exist needs no request.
   const validCode = validateRoomCode(code).ok
   const [state, setState] = useState<JoinState>(validCode ? { status: "loading" } : { status: "not-found" })
@@ -130,6 +128,7 @@ function JoinScreen({ code }: { code: string }) {
           code={code}
           phoneWordLimit={state.phoneWordLimit}
           savedWords={state.savedWords}
+          saveDelay={saveDelay}
           onRoomGone={(status) => setState({ status })}
         />
       )
@@ -141,34 +140,84 @@ type JoinFormProps = {
   phoneWordLimit: number
   // What the server already has from this phone.
   savedWords: Word[]
+  saveDelay: number
   // The room closed or disappeared while the guest was typing.
   onRoomGone: (status: "closed" | "not-found") => void
 }
 
-function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProps) {
-  const { play } = useSoundEffects()
+// The list saves itself: there's no Send button for a guest to forget.
+function JoinForm({ code, phoneWordLimit, savedWords, saveDelay, onRoomGone }: JoinFormProps) {
   const [words, setWords] = useState<Word[]>(savedWords)
-  // What the server has now, to tell whether there are changes to send.
-  const [sentWords, setSentWords] = useState<Word[]>(savedWords)
+  // What the server has now. When it differs from `words`, a save is due.
+  const [savedList, setSavedList] = useState<Word[]>(savedWords)
   const [candidateWord, setCandidateWord] = useState("")
-  const [sending, setSending] = useState(false)
-  const [problem, setProblem] = useState<SendProblem | null>(null)
+  const [saving, setSaving] = useState(false)
+  // The server refused the list: nothing more is saved until it changes.
+  const [problem, setProblem] = useState<SendRefusal | null>(null)
+  // The server couldn't be reached: nothing more is saved until Retry or a change.
+  const [failed, setFailed] = useState(false)
+  // Numbers each save, so an answer that arrives after a newer save started
+  // is ignored instead of overwriting what the newer one says.
+  const latestSave = useRef(0)
   const wordInputRef = useRef<HTMLInputElement>(null)
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const generateButtonRef = useRef<HTMLButtonElement>(null)
-  const sendButtonRef = useRef<HTMLButtonElement>(null)
   // True while the prompt in the field came from Generate, so after adding
   // it, focus goes back to Generate for the next one.
   const addingGenerated = useRef(false)
 
-  const full = words.length >= phoneWordLimit
-  const unsent = !sameWords(words, sentWords)
   const count = words.length
+  const full = count >= phoneWordLimit
+  const unsaved = !sameWords(words, savedList)
+  // A save is waiting for the guest to pause, or is on its way.
+  const saveDue = unsaved && !problem && !failed
+
+  async function save(list: Word[]) {
+    const request = ++latestSave.current
+    setSaving(true)
+    try {
+      const result = await sendPhoneWords(code, phoneIdFor(code), list)
+      if (request !== latestSave.current) return
+      if (result.ok) {
+        setSavedList(result.words)
+      } else if (result.reason === "room-closed") {
+        onRoomGone("closed")
+      } else if (result.reason === "room-not-found") {
+        onRoomGone("not-found")
+      } else {
+        setProblem(result)
+      }
+    } catch (error) {
+      console.warn("Could not save prompts:", error)
+      if (request === latestSave.current) setFailed(true)
+    } finally {
+      if (request === latestSave.current) setSaving(false)
+    }
+  }
+
+  // Reads the latest list and state without making the effects below re-run.
+  const saveIfDue = useEffectEvent(() => {
+    if (saveDue) save(words)
+  })
+
+  useEffect(function saveOnceEditsPause() {
+    if (!saveDue) return
+    const timer = setTimeout(saveIfDue, saveDelay)
+    return () => clearTimeout(timer)
+  }, [words, saveDue, saveDelay])
+
+  useEffect(function saveBeforeThePhoneSleeps() {
+    // A guest may lock the phone right after adding a prompt.
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden") saveIfDue()
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange)
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange)
+  }, [])
 
   useEffect(function focusNextControlAfterCountChanges() {
-    if (count >= phoneWordLimit) {
-      sendButtonRef.current?.focus()
-    } else if (addingGenerated.current) {
+    if (count >= phoneWordLimit) return
+    if (addingGenerated.current) {
       generateButtonRef.current?.focus()
     } else {
       wordInputRef.current?.focus()
@@ -177,8 +226,9 @@ function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProp
 
   function changeWords(newWords: Word[]) {
     setWords(newWords)
-    // The last problem was about the old list.
+    // The last problem was about the old list; the new one gets a fresh try.
     setProblem(null)
+    setFailed(false)
   }
 
   function handleTyping(value: string) {
@@ -209,34 +259,11 @@ function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProp
     setCandidateWord(word)
   }
 
-  async function handleSend() {
-    play("tap")
-    setSending(true)
-    setProblem(null)
-    try {
-      const result = await sendPhoneWords(code, phoneIdFor(code), words)
-      if (result.ok) {
-        setWords(result.words)
-        setSentWords(result.words)
-      } else if (result.reason === "room-closed") {
-        onRoomGone("closed")
-      } else if (result.reason === "room-not-found") {
-        onRoomGone("not-found")
-      } else {
-        setProblem(result)
-      }
-    } catch (error) {
-      console.warn("Could not send prompts:", error)
-      setProblem({ reason: "unreachable" })
-    } finally {
-      setSending(false)
-    }
-  }
-
   let status: string | null = null
   if (problem) status = problemMessage(problem)
-  else if (unsent) status = copy.join.status.unsent
-  else if (sentWords.length > 0) status = copy.join.status.sent
+  else if (failed) status = copy.join.status.failed
+  else if (saveDue || saving) status = copy.join.status.saving
+  else if (savedList.length > 0) status = copy.join.status.saved
 
   return (
     <section className="screen" aria-labelledby="join-title">
@@ -262,7 +289,7 @@ function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProp
         flagged={problem?.reason === "duplicate-words" ? problem.words : []}
       />
 
-      <p className="counter">{copy.wordEntry.counter(words.length, phoneWordLimit)}</p>
+      <p className="counter">{copy.wordEntry.counter(count, phoneWordLimit)}</p>
 
       {!full &&
         <button
@@ -274,19 +301,14 @@ function JoinForm({ code, phoneWordLimit, savedWords, onRoomGone }: JoinFormProp
           {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
         </button>}
 
-      <div className="join__send">
-        <p className={problem ? "join__status join__status--problem" : "join__status"} role="status">
+      <div className="join__save">
+        <p className={problem || failed ? "join__status join__status--problem" : "join__status"} role="status">
           {status}
         </p>
-        <button
-          className="btn btn--primary"
-          type="button"
-          ref={sendButtonRef}
-          disabled={sending || !unsent}
-          onClick={handleSend}
-        >
-          {sending ? copy.join.sending : copy.join.sendButton}
-        </button>
+        {failed &&
+          <button className="btn btn--primary" type="button" onClick={() => setFailed(false)}>
+            {copy.join.retryButton}
+          </button>}
         <p className="screen__hint">{copy.join.hint}</p>
       </div>
     </section>

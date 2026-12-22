@@ -93,8 +93,10 @@ When the host ticks **Collect prompts from phones?** in game setup, tapping
 copyable join link. Tapping **Done** closes the room.
 
 The join link opens the app at `?room=CODE`, which shows the **join page**
-instead of the start screen. A guest adds prompts there and taps **Send
-prompts**; sending again replaces their list until the host starts the game.
+instead of the start screen. A guest adds prompts there, and the list saves
+itself a second after each change (or right away when the phone is put
+away), replacing what that phone saved before, until the host starts the
+game.
 By default each phone can send the prompts per player; unticking **Limit each
 phone to N prompts?** in setup lets people share a phone, up to the space left
 in the bowl. Bringing the phones' prompts into the host's game comes in a
