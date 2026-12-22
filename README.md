@@ -245,8 +245,9 @@ must be enforced by the server.
   state.** `SoundProvider` (`src/hooks/useSoundEffects.tsx`) wraps the app and
   exposes `useSoundEffects()` → `{ soundOn, setSoundOn, play, stop }`; which
   file plays for which cue is mapped in `src/sounds.ts`, with the files in
-  `public/sounds/`. Nothing plays until the first tap or keypress, which also
-  primes every sound so iOS will allow later ones (like the timer buzzer). The
+  `public/sounds/` (sources and license in `public/sounds/CREDITS.md`).
+  Nothing plays until the first tap or keypress, which also primes every
+  sound so iOS will allow later ones (like the timer buzzer). The
   on/off preference lives in `localStorage` under its own key, independent of
   the single-slot game save (saved at turn boundaries so a game can be
   resumed) — the two are separate things: one is a setting, one is a game. A
