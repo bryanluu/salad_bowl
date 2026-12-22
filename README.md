@@ -69,6 +69,7 @@ salad_bowl/
 │   ├── types.ts          # Shared types: GameConfig, Team, WordSource, Scores
 │   ├── assets.ts         # base-path-aware URL helper for public/ assets
 │   ├── sounds.ts         # Sound-effect map: cue name → file in public/sounds/
+│   ├── flags.ts          # Feature flags (see Feature flags below)
 │   ├── components/       # Screens & UI: Start, GameSetup, WordEntry, Gameplay,
 │   │                     #   round/turn curtains, scoreboard
 │   ├── colors/           # Color interpolation helpers (+ tests)
@@ -84,7 +85,7 @@ salad_bowl/
 │   ├── validation/       # Roster, bowl, word and room code validators (+ tests)
 │   ├── words/            # Word normalization + bowl pick/switch (+ tests)
 │   ├── wordSources/      # WordSource implementations (LocalWordSource)
-│   └── test/             # Vitest setup (jest-dom), renderWithSound helper
+│   └── test/             # Vitest setup (jest-dom, flags on), renderWithSound, setFlag
 ├── server/               # Rooms server (Hono + SQLite), its own npm package
 ├── .github/workflows/    # test.yml (CI), build_and_deploy.yml (GitHub Pages)
 ├── eslint.config.js      # ESLint flat config
@@ -92,6 +93,35 @@ salad_bowl/
 ├── vite.config.ts        # Vite + Vitest config; base path /salad_bowl/
 └── .nvmrc                # Pins the Node version
 ```
+
+## Feature flags
+
+A flag hides a feature that's merged but not ready for everyone. Flags live
+in `src/flags.ts`; today there's one, `phones`, which hides the whole phones
+suite: setup's phone options, rooms and the join page.
+
+- **Default:** each flag comes from a build env var, like `VITE_FLAG_PHONES=on`.
+  `.env.development` turns it on, so `npm run dev` and the Tailscale preview
+  show the feature; the GitHub Pages build leaves it unset, so the published
+  game hides it.
+- **Try it on the live game:** open the hidden flags page,
+  <https://bryanluu.github.io/salad_bowl/?flags>, and switch a flag on or off
+  for that browser; **Reset to default** goes back to the build's value. The
+  choice is kept in `localStorage`. A link can do the same: `?flags=phones`
+  turns it on, `?flags=-phones` off. While a flag is on only that way, join
+  links and QR codes carry `&flags=phones`, so guests' phones see the join
+  page too.
+- **Ship it:** set `VITE_FLAG_PHONES: "on"` in the Pages build
+  (`.github/workflows/build_and_deploy.yml`). Once it's been out for a while,
+  delete the flag and every check that reads it.
+- **Add one:** add it to `FlagName` and `buildDefaults` in `src/flags.ts`, with
+  a comment on what it hides and its ticket, to `.env.development`, and its
+  label and description to `copy.flags` in `src/copy/en.ts` for the flags page.
+  Tests run with every flag on, like development; turn one off in a test with
+  `setFlag` from `src/test/flags.ts`.
+
+Flags only hide the app's screens. The server is public and keeps its own
+checks.
 
 ## Server
 

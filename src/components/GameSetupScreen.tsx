@@ -7,6 +7,7 @@ import { validateRoster, type Rejection as RosterRejection } from "../validation
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { useRoomCodeAvailability } from "../hooks/useRoomCodeAvailability.ts"
 import { maxRoomCodeLength, validateRoomCode, type Rejection as RoomCodeRejection } from "../validation/validateRoomCode.ts"
+import { flags } from "../flags.ts"
 
 const minTeams = 2
 const minPlayers = 4
@@ -64,8 +65,9 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
   const assignedPlayers = newConfig.teams.reduce((sum, t) => sum + t.players, 0)
   const validation = validateRoster(newConfig.teams, newConfig.totalPlayers)
 
-  // Phones have nothing to add when every prompt is generated.
-  const showPhoneOptions = !newConfig.generateAllWords
+  // Phones have nothing to add when every prompt is generated, and the
+  // phones flag hides them while the feature isn't released.
+  const showPhoneOptions = flags.phones && !newConfig.generateAllWords
   const collectsFromPhones = showPhoneOptions && newConfig.collectWordsFromPhones
   // A custom code only matters when a room will be created for it.
   const wantsCustomRoomCode = collectsFromPhones && newConfig.useCustomRoomCode

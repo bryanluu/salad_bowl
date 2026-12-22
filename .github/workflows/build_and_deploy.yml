@@ -37,6 +37,9 @@ jobs:
         env:
           # The word-submission server (server/), exposed with Tailscale Funnel
           VITE_API_URL: https://main-framework.shire-tegu.ts.net
+          # Feature flags (src/flags.ts) are off unless set to "on" here, so
+          # the published game hides unreleased features. To ship one, add
+          # it here, e.g. VITE_FLAG_PHONES: "on"
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

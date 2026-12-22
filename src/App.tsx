@@ -22,6 +22,8 @@ import { generateWord } from "./words/generateWord.ts"
 import { useSoundEffects } from "./hooks/useSoundEffects.tsx"
 import { useRoom, type RoomState } from "./hooks/useRoom.ts"
 import { roomCodeFromUrl } from "./rooms/joinUrl.ts"
+import { flags, isFlagsPage } from "./flags.ts"
+import FlagsScreen from "./components/FlagsScreen.tsx"
 
 type ScreenProps = {
   source: WordSource
@@ -104,7 +106,8 @@ function App() {
   const started = (activeScreen !== "start")
   // Set when a guest opened the host's join link: this phone adds prompts
   // to that room instead of running a game.
-  const [joinCode] = useState(() => roomCodeFromUrl())
+  // With the phones flag off, a join link opens the start screen.
+  const [joinCode] = useState(() => flags.phones ? roomCodeFromUrl() : null)
 
   function resetSource() {
     setSource(() => new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
@@ -149,7 +152,8 @@ function App() {
       return source
     })
     // With every prompt generated, there's nothing left for phones to add.
-    if (newConfig.collectWordsFromPhones && !newConfig.generateAllWords) {
+    // A saved config may ask for phones while the flag hides them.
+    if (flags.phones && newConfig.collectWordsFromPhones && !newConfig.generateAllWords) {
       openRoom({
         wordLimit: newConfig.totalPlayers * newConfig.wordsPerPlayer,
         // Each phone sends one player's share of the bowl, unless people share phones.
@@ -227,6 +231,17 @@ function App() {
       setSavedGame(loadGame())
       switchScreen("start")
     }
+  }
+
+  if (isFlagsPage()) {
+    return (
+      <main className="app">
+        <div className="app__inner">
+          <FlagsScreen />
+        </div>
+        <Footer showLogo={true} />
+      </main>
+    )
   }
 
   if (joinCode !== null) {

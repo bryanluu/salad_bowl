@@ -1,4 +1,6 @@
 import "@testing-library/jest-dom/vitest"
+import { beforeEach } from "vitest"
+import { setAllFlags } from "./flags.ts"
 
 // jsdom doesn't implement media playback: play() and pause() log "Not
 // implemented" to the console on every call (and play() returns undefined
@@ -12,3 +14,10 @@ import "@testing-library/jest-dom/vitest"
 // this — they replace `Audio` wholesale with vi.stubGlobal.
 window.HTMLMediaElement.prototype.play = () => Promise.resolve()
 window.HTMLMediaElement.prototype.pause = () => { }
+
+// Tests see every feature flag on, like `npm run dev`. A test that checks a
+// hidden feature turns its flag off with setFlag (src/test/flags.ts).
+
+beforeEach(() => {
+  setAllFlags(true)
+})

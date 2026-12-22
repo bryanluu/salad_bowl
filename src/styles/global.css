@@ -633,6 +633,30 @@ footer .logo {
 }
 
 /* -------------------------------------------------------------------------
+   Flags page (?flags)
+   ------------------------------------------------------------------------- */
+
+.flags__flag {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.flags__source {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.flags__error {
+  color: var(--color-danger);
+}
+
+.flags__back {
+  color: var(--color-accent-strong);
+  text-align: center;
+}
+
+/* -------------------------------------------------------------------------
    Screen: Game setup
    ------------------------------------------------------------------------- */
 
