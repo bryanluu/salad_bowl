@@ -1,6 +1,5 @@
-// src/wordSources/LocalWordSource.ts
-import { type Word, type WordSource, minWordLength, maxWordLength } from '../types'
-import { normalizeWord } from '../words/normalizeWord'
+import { type Word, type WordSource, minWordLength, maxWordLength } from "../types.ts"
+import { normalizeWord } from "../words/normalizeWord.ts"
 
 export class LocalWordSource implements WordSource {
   private words: Word[] = []
@@ -12,7 +11,7 @@ export class LocalWordSource implements WordSource {
 
   addWord(word: Word): boolean {
     const normalized = normalizeWord(word)
-    if (normalized === '') return false
+    if (normalized === "") return false
     const isDuplicate = this.words.some((w) => normalizeWord(w) === normalized)
     if (isDuplicate) return false
     const isShort = (normalized.length < minWordLength)

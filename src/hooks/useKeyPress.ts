@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect } from "react"
 
 export function useKeyPress(targetKey: string) {
   const [keyPressed, setKeyPressed] = useState(false)
 
-  useEffect(() => {
+  useEffect(function trackKeyWhileWindowHasFocus() {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === targetKey) {
         setKeyPressed(true)
@@ -25,14 +25,14 @@ export function useKeyPress(targetKey: string) {
       setKeyPressed(false)
     }
 
-    window.addEventListener('keydown', handleKeyDown)
-    window.addEventListener('keyup', handleKeyUp)
-    window.addEventListener('blur', handleBlur)
+    window.addEventListener("keydown", handleKeyDown)
+    window.addEventListener("keyup", handleKeyUp)
+    window.addEventListener("blur", handleBlur)
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      window.removeEventListener('keyup', handleKeyUp)
-      window.removeEventListener('blur', handleBlur)
+      window.removeEventListener("keydown", handleKeyDown)
+      window.removeEventListener("keyup", handleKeyUp)
+      window.removeEventListener("blur", handleBlur)
     }
   }, [targetKey])
 

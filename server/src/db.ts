@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import { DatabaseSync } from "node:sqlite"
 
 // Each migration changes the schema once, and can be undone. Each is a pair of
 // files in server/migrations: NNN_name.up.sql makes the change, and
@@ -35,7 +35,7 @@ export function loadMigrations(folder: string): Migration[] {
     if (migration.name !== `${number}_${name}`) {
       throw new Error(`Migration ${number} has two names: ${migration.name} and ${number}_${name}`)
     }
-    migration[half as 'up' | 'down'] = readFileSync(join(folder, file), 'utf8')
+    migration[half as "up" | "down"] = readFileSync(join(folder, file), "utf8")
     byVersion.set(version, migration)
   }
 
@@ -43,7 +43,7 @@ export function loadMigrations(folder: string): Migration[] {
   for (let version = 1; version <= byVersion.size; version++) {
     const migration = byVersion.get(version)
     if (!migration) {
-      throw new Error(`Migration ${String(version).padStart(3, '0')} is missing from ${folder}`)
+      throw new Error(`Migration ${String(version).padStart(3, "0")} is missing from ${folder}`)
     }
     if (migration.up === undefined || migration.down === undefined) {
       throw new Error(`${migration.name} needs both an .up.sql and a .down.sql file`)
@@ -55,7 +55,7 @@ export function loadMigrations(folder: string): Migration[] {
 
 // server/migrations, found from this file's location so it doesn't depend on
 // the folder the server is started from.
-const migrationsFolder = join(import.meta.dirname, '..', 'migrations')
+const migrationsFolder = join(import.meta.dirname, "..", "migrations")
 const migrations = loadMigrations(migrationsFolder)
 
 // The version a database is at once every migration has run.
@@ -75,26 +75,26 @@ export function inTransaction<T>(db: DatabaseSync, work: () => T): T {
   // IMMEDIATE takes the write lock now, rather than at the first write, so
   // reads at the start of `work` (like counting a room's prompts) can't go
   // stale before its writes.
-  db.exec('BEGIN IMMEDIATE')
+  db.exec("BEGIN IMMEDIATE")
   try {
     const result = work()
-    db.exec('COMMIT')
+    db.exec("COMMIT")
     return result
   } catch (error) {
     // isTransaction is false when SQLite has already rolled back on its own,
     // which some errors cause. A second ROLLBACK would throw and hide the
     // real error.
-    if (db.isTransaction) db.exec('ROLLBACK')
+    if (db.isTransaction) db.exec("ROLLBACK")
     throw error
   }
 }
 
 export function readVersion(db: DatabaseSync): number {
-  const row = db.prepare('PRAGMA user_version').get()
+  const row = db.prepare("PRAGMA user_version").get()
   return Number(row?.user_version ?? 0)
 }
 
-export type MigrationStep = { direction: 'up' | 'down'; version: number; name: string }
+export type MigrationStep = { direction: "up" | "down"; version: number; name: string }
 
 // Runs `up`s or `down`s, one migration at a time, until the database is at
 // `target`. Returns the steps it ran, in order.
@@ -130,7 +130,7 @@ export function migrateTo(db: DatabaseSync, target: number): MigrationStep[] {
       // never from a request.
       db.exec(`PRAGMA user_version = ${version}`)
     })
-    steps.push({ direction: 'up', version, name: migration.name })
+    steps.push({ direction: "up", version, name: migration.name })
   }
 
   // Going down, migration N's `down` takes the file from N back to N - 1.
@@ -140,7 +140,7 @@ export function migrateTo(db: DatabaseSync, target: number): MigrationStep[] {
       db.exec(migration.down)
       db.exec(`PRAGMA user_version = ${version - 1}`)
     })
-    steps.push({ direction: 'down', version, name: migration.name })
+    steps.push({ direction: "down", version, name: migration.name })
   }
 
   return steps
@@ -152,9 +152,9 @@ export function migrateTo(db: DatabaseSync, target: number): MigrationStep[] {
 // https://www.sqlite.org/lang_vacuum.html#vacuum_with_an_into_clause
 export function backUp(db: DatabaseSync, path: string, now = new Date()): string {
   // Colons aren't allowed in Windows file names.
-  const stamp = now.toISOString().replaceAll(':', '-')
+  const stamp = now.toISOString().replaceAll(":", "-")
   const backupPath = `${path}.backup-${stamp}`
-  db.prepare('VACUUM INTO ?').run(backupPath)
+  db.prepare("VACUUM INTO ?").run(backupPath)
   return backupPath
 }
 
@@ -164,7 +164,7 @@ export function connect(path: string): DatabaseSync {
   const db = new DatabaseSync(path)
   // SQLite only checks REFERENCES when this is on, and it's off by default
   // for every new connection.
-  db.exec('PRAGMA foreign_keys = ON')
+  db.exec("PRAGMA foreign_keys = ON")
   return db
 }
 

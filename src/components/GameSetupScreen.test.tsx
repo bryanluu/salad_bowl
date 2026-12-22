@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
-import GameSetupScreen from './GameSetupScreen'
-import { copy } from '../copy/en'
-import type { GameConfig } from '../types'
-import { renderWithSound } from '../test/renderWithSound'
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
+import GameSetupScreen from "./GameSetupScreen.tsx"
+import { copy } from "../copy/en.ts"
+import type { GameConfig } from "../types.ts"
+import { renderWithSound } from "../test/renderWithSound.tsx"
 
 const text = copy.gameSetup.customRoomCode
 const errors = copy.gameSetup.errors
@@ -12,8 +12,8 @@ const fetchMock = vi.fn()
 const config: GameConfig = {
   totalPlayers: 4,
   teams: [
-    { id: 'team-1', name: 'Team 1', players: 2 },
-    { id: 'team-2', name: 'Team 2', players: 2 },
+    { id: "team-1", name: "Team 1", players: 2 },
+    { id: "team-2", name: "Team 2", players: 2 },
   ],
   timerSeconds: 60,
   wordsPerPlayer: 5,
@@ -22,7 +22,7 @@ const config: GameConfig = {
   generateAllWords: false,
   collectWordsFromPhones: false,
   useCustomRoomCode: false,
-  customRoomCode: '',
+  customRoomCode: "",
 }
 
 function renderSetup(onSubmit = vi.fn()) {
@@ -39,7 +39,7 @@ function typeRoomCode(code: string) {
 }
 
 function startButton() {
-  return screen.getByRole('button', { name: copy.gameSetup.startButton })
+  return screen.getByRole("button", { name: copy.gameSetup.startButton })
 }
 
 function respondWith(status: number, body: unknown) {
@@ -47,9 +47,9 @@ function respondWith(status: number, body: unknown) {
 }
 
 beforeEach(() => {
-  vi.stubEnv('VITE_API_URL', 'https://api.example')
-  vi.stubGlobal('fetch', fetchMock)
-  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.stubEnv("VITE_API_URL", "https://api.example")
+  vi.stubGlobal("fetch", fetchMock)
+  vi.spyOn(console, "warn").mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -59,19 +59,19 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-describe('GameSetupScreen custom room code', () => {
-  it('shows a team problem before a room code problem', () => {
+describe("GameSetupScreen custom room code", () => {
+  it("shows a team problem before a room code problem", () => {
     renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
 
-    fireEvent.change(screen.getAllByPlaceholderText(/name/)[0], { target: { value: '' } })
+    fireEvent.change(screen.getAllByPlaceholderText(/name/)[0], { target: { value: "" } })
 
-    expect(screen.getByText(errors['invalid-team-name'])).toBeInTheDocument()
-    expect(screen.queryByText(errors['room-code-wrong-length'])).not.toBeInTheDocument()
+    expect(screen.getByText(errors["invalid-team-name"])).toBeInTheDocument()
+    expect(screen.queryByText(errors["room-code-wrong-length"])).not.toBeInTheDocument()
   })
 
-  it('only offers a custom code when collecting prompts from phones', () => {
+  it("only offers a custom code when collecting prompts from phones", () => {
     renderSetup()
     expect(screen.queryByLabelText(text.label)).not.toBeInTheDocument()
 
@@ -81,7 +81,7 @@ describe('GameSetupScreen custom room code', () => {
     expect(screen.queryByLabelText(text.inputLabel)).not.toBeInTheDocument()
   })
 
-  it('hides the phone options when every prompt is generated', () => {
+  it("hides the phone options when every prompt is generated", () => {
     renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
@@ -94,7 +94,7 @@ describe('GameSetupScreen custom room code', () => {
     expect(startButton()).toBeEnabled()
   })
 
-  it('brings the phone options back as they were when generating is unticked', () => {
+  it("brings the phone options back as they were when generating is unticked", () => {
     renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(copy.gameSetup.generateAllWordsLabel)
@@ -104,119 +104,119 @@ describe('GameSetupScreen custom room code', () => {
     expect(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).toBeChecked()
   })
 
-  it('blocks starting until a code is typed', () => {
+  it("blocks starting until a code is typed", () => {
     renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
 
-    expect(screen.getByText(errors['room-code-wrong-length'])).toBeInTheDocument()
+    expect(screen.getByText(errors["room-code-wrong-length"])).toBeInTheDocument()
     expect(startButton()).toBeDisabled()
   })
 
-  it('capitalizes the code as it is typed', () => {
+  it("capitalizes the code as it is typed", () => {
     renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
 
-    typeRoomCode('party')
+    typeRoomCode("party")
 
-    expect(screen.getByLabelText(text.inputLabel)).toHaveValue('PARTY')
+    expect(screen.getByLabelText(text.inputLabel)).toHaveValue("PARTY")
   })
 
-  it('rejects characters other than letters without asking the server', () => {
+  it("rejects characters other than letters without asking the server", () => {
     renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
 
-    typeRoomCode('PARTY1')
+    typeRoomCode("PARTY1")
 
-    expect(screen.getByText(errors['room-code-invalid-characters'])).toBeInTheDocument()
+    expect(screen.getByText(errors["room-code-invalid-characters"])).toBeInTheDocument()
     expect(startButton()).toBeDisabled()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('blocks starting once the check after typing finds the code in use', async () => {
-    respondWith(200, { code: 'PARTY', wordLimit: 20, status: 'open' })
+  it("blocks starting once the check after typing finds the code in use", async () => {
+    respondWith(200, { code: "PARTY", wordLimit: 20, status: "open" })
     renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
 
-    typeRoomCode('PARTY')
+    typeRoomCode("PARTY")
 
     expect(screen.getByText(text.checking)).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(await screen.findByText(errors['room-code-in-use'])).toBeInTheDocument()
+    expect(await screen.findByText(errors["room-code-in-use"])).toBeInTheDocument()
     expect(startButton()).toBeDisabled()
   })
 
-  it('checks right away when Start game is tapped before the check', async () => {
-    respondWith(404, { error: 'room-not-found' })
+  it("checks right away when Start game is tapped before the check", async () => {
+    respondWith(404, { error: "room-not-found" })
     const onSubmit = renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
-    typeRoomCode('PARTY')
+    typeRoomCode("PARTY")
 
     fireEvent.click(startButton())
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())
-    expect(fetchMock.mock.calls[0][0]).toBe('https://api.example/rooms/PARTY')
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.example/rooms/PARTY")
   })
 
-  it('does not start when the check on Start game finds the code in use', async () => {
-    respondWith(200, { code: 'PARTY', wordLimit: 20, status: 'open' })
+  it("does not start when the check on Start game finds the code in use", async () => {
+    respondWith(200, { code: "PARTY", wordLimit: 20, status: "open" })
     const onSubmit = renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
-    typeRoomCode('PARTY')
+    typeRoomCode("PARTY")
 
     fireEvent.click(startButton())
 
-    expect(await screen.findByText(errors['room-code-in-use'])).toBeInTheDocument()
+    expect(await screen.findByText(errors["room-code-in-use"])).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it('starts with a free code, in capitals', async () => {
-    respondWith(404, { error: 'room-not-found' })
+  it("starts with a free code, in capitals", async () => {
+    respondWith(404, { error: "room-not-found" })
     const onSubmit = renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
 
-    typeRoomCode('party')
+    typeRoomCode("party")
 
     expect(await screen.findByText(text.available)).toBeInTheDocument()
-    expect(document.querySelector('.setup-error')).not.toBeInTheDocument()
-    expect(fetchMock.mock.calls[0][0]).toBe('https://api.example/rooms/PARTY')
+    expect(document.querySelector(".setup-error")).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.example/rooms/PARTY")
     fireEvent.click(startButton())
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ useCustomRoomCode: true, customRoomCode: 'PARTY' }),
+      expect.objectContaining({ useCustomRoomCode: true, customRoomCode: "PARTY" }),
     ))
     // The check after typing already answered, so Start game didn't ask again.
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it('still allows starting when the server is unreachable', async () => {
-    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+  it("still allows starting when the server is unreachable", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
     renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
 
-    typeRoomCode('PARTY')
+    typeRoomCode("PARTY")
 
     expect(await screen.findByText(text.unreachable)).toBeInTheDocument()
     expect(startButton()).toBeEnabled()
   })
 
-  it('checks only the last code typed', async () => {
-    respondWith(404, { error: 'room-not-found' })
+  it("checks only the last code typed", async () => {
+    respondWith(404, { error: "room-not-found" })
     renderSetup()
     tick(copy.gameSetup.collectWordsFromPhonesLabel)
     tick(text.label)
 
-    typeRoomCode('PART')
-    typeRoomCode('PARTY')
+    typeRoomCode("PART")
+    typeRoomCode("PARTY")
 
     await screen.findByText(text.available)
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock.mock.calls[0][0]).toBe('https://api.example/rooms/PARTY')
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.example/rooms/PARTY")
   })
 })

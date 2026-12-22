@@ -1,6 +1,5 @@
-// src/hooks/useLocalWordSource.ts
-import { useState } from 'react'
-import type { Word, WordSource } from '../types'
+import { useState } from "react"
+import type { Word, WordSource } from "../types.ts"
 
 export function useWordSource(source: WordSource) {
   const [words, setWords] = useState(source.getWords())

@@ -1,7 +1,6 @@
-// src/test/renderWithSound.tsx
-import type { ReactElement } from 'react'
-import { render } from '@testing-library/react'
-import { SoundProvider } from '../hooks/useSoundEffects'
+import type { ReactElement } from "react"
+import { render } from "@testing-library/react"
+import { SoundProvider } from "../hooks/useSoundEffects.tsx"
 
 // Component tests render inside a SoundProvider (useSoundEffects throws
 // without one). The provider's play() calls stay inert in tests — no

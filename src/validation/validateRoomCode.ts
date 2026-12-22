@@ -8,17 +8,17 @@ export const maxRoomCodeLength = 8
 export type Confirmation = { ok: true }
 
 export type Rejection =
-  | { ok: false; reason: 'room-code-invalid-characters' }
-  | { ok: false; reason: 'room-code-wrong-length' }
+  | { ok: false; reason: "room-code-invalid-characters" }
+  | { ok: false; reason: "room-code-wrong-length" }
 
 export type ValidationResult = Confirmation | Rejection
 
 export function validateRoomCode(code: string): ValidationResult {
   if (!/^[A-Z]*$/.test(code)) {
-    return { ok: false, reason: 'room-code-invalid-characters' }
+    return { ok: false, reason: "room-code-invalid-characters" }
   }
   if (code.length < minRoomCodeLength || code.length > maxRoomCodeLength) {
-    return { ok: false, reason: 'room-code-wrong-length' }
+    return { ok: false, reason: "room-code-wrong-length" }
   }
   return { ok: true }
 }

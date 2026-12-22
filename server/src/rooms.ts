@@ -1,7 +1,7 @@
-import { randomUUID } from 'node:crypto'
-import type { DatabaseSync } from 'node:sqlite'
-import { inTransaction } from './db.ts'
-import { generateRoomCode } from './roomCode.ts'
+import { randomUUID } from "node:crypto"
+import type { DatabaseSync } from "node:sqlite"
+import { inTransaction } from "./db.ts"
+import { generateRoomCode } from "./roomCode.ts"
 
 // An open room that is never closed (say the host's phone died) expires after
 // this long. It then counts as closed, and its code can be used again.
@@ -15,16 +15,16 @@ export type Room = {
   // How many prompts one phone may send, or null for no per-phone limit
   // (when phones are shared), leaving only the room's wordLimit.
   phoneWordLimit: number | null
-  status: 'open' | 'closed'
+  status: "open" | "closed"
   // Prompts sent so far, from every phone.
   wordCount: number
 }
 
 export type CreateRoomResult =
   | { ok: true; code: string; hostToken: string }
-  | { ok: false; reason: 'code-in-use' }
+  | { ok: false; reason: "code-in-use" }
 
-export type CloseResult = 'closed' | 'not-found' | 'wrong-token'
+export type CloseResult = "closed" | "not-found" | "wrong-token"
 
 type CreateRoomOptions = {
   wordLimit: number
@@ -58,7 +58,7 @@ export function createRoom(db: DatabaseSync, options: CreateRoomOptions): Create
   `)
   // A replaced room's prompts belong to an old game, so a new room on the
   // same code starts empty.
-  const deleteOldWords = db.prepare('DELETE FROM words WHERE room_code = ?')
+  const deleteOldWords = db.prepare("DELETE FROM words WHERE room_code = ?")
   function tryCode(code: string): boolean {
     return inTransaction(db, () => {
       const result = insert.run(code, wordLimit, phoneWordLimit, hostToken, now, now - roomLifetimeMs)
@@ -70,7 +70,7 @@ export function createRoom(db: DatabaseSync, options: CreateRoomOptions): Create
 
   if (options.code !== undefined) {
     const code = options.code.toUpperCase()
-    return tryCode(code) ? { ok: true, code, hostToken } : { ok: false, reason: 'code-in-use' }
+    return tryCode(code) ? { ok: true, code, hostToken } : { ok: false, reason: "code-in-use" }
   }
 
   for (let attempt = 0; attempt < maxCodeAttempts; attempt++) {
@@ -100,17 +100,17 @@ export function findRoom(db: DatabaseSync, code: string, now = Date.now()): Room
     code: String(row.code),
     wordLimit: Number(row.word_limit),
     phoneWordLimit: row.phone_word_limit === null ? null : Number(row.phone_word_limit),
-    status: row.status === 'open' ? 'open' : 'closed',
+    status: row.status === "open" ? "open" : "closed",
     wordCount: Number(row.word_count),
   }
 }
 
 export function closeRoom(db: DatabaseSync, code: string, hostToken: string): CloseResult {
   const roomCode = code.toUpperCase()
-  const row = db.prepare('SELECT host_token FROM rooms WHERE code = ?').get(roomCode)
-  if (row === undefined) return 'not-found'
-  if (row.host_token !== hostToken) return 'wrong-token'
+  const row = db.prepare("SELECT host_token FROM rooms WHERE code = ?").get(roomCode)
+  if (row === undefined) return "not-found"
+  if (row.host_token !== hostToken) return "wrong-token"
 
   db.prepare("UPDATE rooms SET status = 'closed' WHERE code = ?").run(roomCode)
-  return 'closed'
+  return "closed"
 }

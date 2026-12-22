@@ -1,11 +1,11 @@
-import { randomInt } from 'node:crypto'
+import { randomInt } from "node:crypto"
 
 // A–Z without I and O, which are easy to confuse with 1 and 0.
-export const roomCodeLetters = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+export const roomCodeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ"
 export const roomCodeLength = 4
 
 export function generateRoomCode(): string {
-  let roomCode = ''
+  let roomCode = ""
   for (let i = 0; i < roomCodeLength; i++) {
     roomCode += roomCodeLetters[randomInt(roomCodeLetters.length)]
   }

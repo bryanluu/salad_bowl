@@ -1,4 +1,3 @@
-// src/hooks/useSoundEffects.tsx
 import {
   createContext,
   useCallback,
@@ -8,13 +7,13 @@ import {
   useRef,
   useState,
   type ReactNode,
-} from 'react'
-import { sounds, type SoundName } from '../sounds.ts'
+} from "react"
+import { sounds, type SoundName } from "../sounds.ts"
 
 // The one deliberate exception to the no-persistence architecture (see the
 // comment on App's handleQuit): sound on/off is a user preference, not game
 // state, so — and only so — it survives a reload.
-const STORAGE_KEY = 'salad-bowl:sound-on'
+const STORAGE_KEY = "salad-bowl:sound-on"
 
 type SoundApi = {
   soundOn: boolean
@@ -30,7 +29,7 @@ const SoundContext = createContext<SoundApi | null>(null)
 function readStoredSoundOn(): boolean {
   try {
     // On by default; only an explicit 'off' mutes.
-    return localStorage.getItem(STORAGE_KEY) !== 'off'
+    return localStorage.getItem(STORAGE_KEY) !== "off"
   } catch {
     // Storage unavailable (blocked, private mode) — fall back to the default.
     return true
@@ -38,10 +37,10 @@ function readStoredSoundOn(): boolean {
 }
 
 function errorNameOf(error: unknown): string {
-  if (typeof error === 'object' && error !== null && 'name' in error && typeof error.name === 'string') {
+  if (typeof error === "object" && error !== null && "name" in error && typeof error.name === "string") {
     return error.name
   }
-  return 'UnknownError'
+  return "UnknownError"
 }
 
 // Turns a rejected play() into a warning that names the actual cause, or
@@ -59,16 +58,16 @@ function errorNameOf(error: unknown): string {
 function describePlayFailure(name: SoundName, error: unknown): string | null {
   const errorName = errorNameOf(error)
   switch (errorName) {
-    case 'AbortError':
+    case "AbortError":
       return null
-    case 'NotAllowedError':
+    case "NotAllowedError":
       return `[sound] "${name}" was blocked by the browser's autoplay policy (${errorName}) — ` +
-        `its audio element hasn't been unlocked by a user gesture yet.`
-    case 'NotSupportedError':
+        "its audio element hasn't been unlocked by a user gesture yet."
+    case "NotSupportedError":
       return `[sound] "${name}" could not be loaded from ${sounds[name]} (${errorName}) — ` +
-        `the file is missing, or in a format this browser can't play.`
+        "the file is missing, or in a format this browser can't play."
     default: {
-      const detail = error instanceof Error && error.message ? `: ${error.message}` : ''
+      const detail = error instanceof Error && error.message ? `: ${error.message}` : ""
       return `[sound] "${name}" failed to play (${errorName}${detail}).`
     }
   }
@@ -151,14 +150,14 @@ export function SoundProvider({ children }: { children: ReactNode }) {
             element.muted = false
           })
       }
-      window.removeEventListener('pointerdown', unlock)
-      window.removeEventListener('keydown', unlock)
+      window.removeEventListener("pointerdown", unlock)
+      window.removeEventListener("keydown", unlock)
     }
-    window.addEventListener('pointerdown', unlock)
-    window.addEventListener('keydown', unlock)
+    window.addEventListener("pointerdown", unlock)
+    window.addEventListener("keydown", unlock)
     return function removeUnlockListeners() {
-      window.removeEventListener('pointerdown', unlock)
-      window.removeEventListener('keydown', unlock)
+      window.removeEventListener("pointerdown", unlock)
+      window.removeEventListener("keydown", unlock)
     }
   }, [getAudio])
 
@@ -204,7 +203,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     soundOnRef.current = on
     setSoundOnState(on)
     try {
-      localStorage.setItem(STORAGE_KEY, on ? 'on' : 'off')
+      localStorage.setItem(STORAGE_KEY, on ? "on" : "off")
     } catch {
       // Storage unavailable — the preference applies for this session only.
     }
@@ -215,7 +214,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
       // effect running in the same function body is safe — see useTimer.ts
       // for why a *functional* updater is the wrong place for one
       // (StrictMode double-invokes those, but not this function).
-      play('tap')
+      play("tap")
     } else {
       // Muting also stops whatever is sounding right now.
       audioMap.forEach((element) => element.pause())
@@ -243,7 +242,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
 export function useSoundEffects(): SoundApi {
   const api = useContext(SoundContext)
   if (!api) {
-    throw new Error('useSoundEffects must be used inside <SoundProvider>')
+    throw new Error("useSoundEffects must be used inside <SoundProvider>")
   }
   return api
 }

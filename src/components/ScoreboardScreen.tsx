@@ -1,7 +1,7 @@
 import { useEffect } from "react"
-import type { Scores, TeamScore } from "../types"
-import { copy } from "../copy/en"
-import { useSoundEffects } from "../hooks/useSoundEffects"
+import type { Scores, TeamScore } from "../types.ts"
+import { copy } from "../copy/en.ts"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
 function total(rounds: readonly number[]): number {
   return rounds.reduce((sum, score) => sum + score, 0)
@@ -64,7 +64,7 @@ function ScoreboardScreen({ scores, onNext = () => { } }:
   useEffect(function playGameEndSting() {
     if (round !== 3) return
 
-    const verdict = isTied() ? 'tie' : 'celebration'
+    const verdict = isTied() ? "tie" : "celebration"
     play(verdict)
     return function stopGameEndSting() {
       stop(verdict)
@@ -94,7 +94,7 @@ function ScoreboardScreen({ scores, onNext = () => { } }:
           {sortedScores.map((team) => (
             <tr key={team.id}
               className={hasTopScore(team) ?
-                (isTied() ? 'is-tied' : 'is-winner') : undefined}>
+                (isTied() ? "is-tied" : "is-winner") : undefined}>
               <td>{team.name}</td>
               {team.rounds.map((score, index) => (
                 <td key={index}>{score}</td>
@@ -111,7 +111,7 @@ function ScoreboardScreen({ scores, onNext = () => { } }:
           copy.gameplay.scoreboard.results.final(winners.map((t) => t.name))}
       </p>
 
-      <button className="btn btn--primary" onClick={() => { play('tap'); onNext() }} type="button" autoFocus>
+      <button className="btn btn--primary" onClick={() => { play("tap"); onNext() }} type="button" autoFocus>
         {round < 3 ? copy.gameplay.scoreboard.button.continue : copy.gameplay.scoreboard.button.newGame}
       </button>
     </section>

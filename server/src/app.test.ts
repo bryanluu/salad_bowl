@@ -1,63 +1,63 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { createApp } from './app.ts'
-import { openDatabase } from './db.ts'
+import { beforeEach, describe, expect, it } from "vitest"
+import { createApp } from "./app.ts"
+import { openDatabase } from "./db.ts"
 
 let app: ReturnType<typeof createApp>
 
 // Every test starts with its own empty database.
 beforeEach(() => {
-  app = createApp(openDatabase(':memory:'))
+  app = createApp(openDatabase(":memory:"))
 })
 
-describe('GET /health', () => {
-  it('responds with status ok', async () => {
-    const response = await app.request('/health')
+describe("GET /health", () => {
+  it("responds with status ok", async () => {
+    const response = await app.request("/health")
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ status: 'ok' })
+    expect(await response.json()).toEqual({ status: "ok" })
   })
 })
 
-describe('CORS', () => {
-  it('allows a listed origin', async () => {
-    const response = await app.request('/health', {
-      headers: { Origin: 'https://allowed.example' },
+describe("CORS", () => {
+  it("allows a listed origin", async () => {
+    const response = await app.request("/health", {
+      headers: { Origin: "https://allowed.example" },
     })
 
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://allowed.example')
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://allowed.example")
   })
 
-  it('does not allow other origins', async () => {
-    const response = await app.request('/health', {
-      headers: { Origin: 'https://other.example' },
+  it("does not allow other origins", async () => {
+    const response = await app.request("/health", {
+      headers: { Origin: "https://other.example" },
     })
 
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull()
   })
 
   // Before some requests, such as a JSON POST, the browser sends an OPTIONS
   // request to ask for permission. This is called a preflight.
-  it('answers a preflight request', async () => {
-    const response = await app.request('/health', {
-      method: 'OPTIONS',
+  it("answers a preflight request", async () => {
+    const response = await app.request("/health", {
+      method: "OPTIONS",
       headers: {
-        Origin: 'https://allowed.example',
-        'Access-Control-Request-Method': 'POST',
-        'Access-Control-Request-Headers': 'content-type',
+        Origin: "https://allowed.example",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
       },
     })
 
     expect(response.status).toBe(204)
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://allowed.example')
-    expect(response.headers.get('Access-Control-Allow-Methods')).toContain('POST')
-    expect(response.headers.get('Access-Control-Allow-Headers')).toContain('content-type')
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://allowed.example")
+    expect(response.headers.get("Access-Control-Allow-Methods")).toContain("POST")
+    expect(response.headers.get("Access-Control-Allow-Headers")).toContain("content-type")
   })
 })
 
 function postRoom(body: string) {
-  return app.request('/rooms', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+  return app.request("/rooms", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
     body,
   })
 }
@@ -68,26 +68,26 @@ async function createTestRoom(): Promise<{ code: string; hostToken: string }> {
 }
 
 // Two phones' ids, as crypto.randomUUID() makes them.
-const alice = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed'
-const bob = '9c5b94b1-35ad-49bb-b118-8e8fc24abf80'
+const alice = "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed"
+const bob = "9c5b94b1-35ad-49bb-b118-8e8fc24abf80"
 
 function putWords(code: string, phoneId: string, words: unknown) {
   return app.request(`/rooms/${code}/phones/${phoneId}/words`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ words }),
   })
 }
 
 function postClose(code: string, hostToken?: string) {
   return app.request(`/rooms/${code}/close`, {
-    method: 'POST',
+    method: "POST",
     headers: hostToken === undefined ? {} : { Authorization: `Bearer ${hostToken}` },
   })
 }
 
-describe('POST /rooms', () => {
-  it('responds with a code and a host token', async () => {
+describe("POST /rooms", () => {
+  it("responds with a code and a host token", async () => {
     const response = await postRoom(JSON.stringify({ wordLimit: 20 }))
 
     expect(response.status).toBe(201)
@@ -98,23 +98,23 @@ describe('POST /rooms', () => {
   })
 
   it.each([
-    '{}',
+    "{}",
     '{"wordLimit":0}',
     '{"wordLimit":451}',
     '{"wordLimit":2.5}',
     '{"wordLimit":"20"}',
-    'null',
-    'not json',
-  ])('rejects the body %s', async (body) => {
+    "null",
+    "not json",
+  ])("rejects the body %s", async (body) => {
     const response = await postRoom(body)
 
     expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ error: 'invalid-word-limit' })
+    expect(await response.json()).toEqual({ error: "invalid-word-limit" })
   })
 })
 
-describe('POST /rooms with a per-phone limit', () => {
-  it('stores the limit', async () => {
+describe("POST /rooms with a per-phone limit", () => {
+  it("stores the limit", async () => {
     const { code } = await (await postRoom(JSON.stringify({ wordLimit: 20, phoneWordLimit: 5 }))).json() as {
       code: string
     }
@@ -124,41 +124,41 @@ describe('POST /rooms with a per-phone limit', () => {
     expect(await response.json()).toMatchObject({ phoneWordLimit: 5 })
   })
 
-  it.each(['0', '16', '2.5', '"5"', 'null'])('rejects the limit %s', async (limit) => {
+  it.each(["0", "16", "2.5", '"5"', "null"])("rejects the limit %s", async (limit) => {
     const response = await postRoom(`{"wordLimit":20,"phoneWordLimit":${limit}}`)
 
     expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ error: 'invalid-phone-word-limit' })
+    expect(await response.json()).toEqual({ error: "invalid-phone-word-limit" })
   })
 })
 
-describe('POST /rooms with a chosen code', () => {
-  it('creates the room with that code, in capitals', async () => {
-    const response = await postRoom(JSON.stringify({ wordLimit: 20, code: 'party' }))
+describe("POST /rooms with a chosen code", () => {
+  it("creates the room with that code, in capitals", async () => {
+    const response = await postRoom(JSON.stringify({ wordLimit: 20, code: "party" }))
 
     expect(response.status).toBe(201)
-    expect(await response.json()).toMatchObject({ code: 'PARTY' })
+    expect(await response.json()).toMatchObject({ code: "PARTY" })
   })
 
-  it.each(['"ABC"', '"AB-D"', '"PARTY25"', '"ABCDEFGHI"', '42', 'null'])('rejects the code %s', async (code) => {
+  it.each(['"ABC"', '"AB-D"', '"PARTY25"', '"ABCDEFGHI"', "42", "null"])("rejects the code %s", async (code) => {
     const response = await postRoom(`{"wordLimit":20,"code":${code}}`)
 
     expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ error: 'invalid-room-code' })
+    expect(await response.json()).toEqual({ error: "invalid-room-code" })
   })
 
-  it('responds with 409 while the code is in use', async () => {
-    await postRoom(JSON.stringify({ wordLimit: 20, code: 'PARTY' }))
+  it("responds with 409 while the code is in use", async () => {
+    await postRoom(JSON.stringify({ wordLimit: 20, code: "PARTY" }))
 
-    const response = await postRoom(JSON.stringify({ wordLimit: 20, code: 'PARTY' }))
+    const response = await postRoom(JSON.stringify({ wordLimit: 20, code: "PARTY" }))
 
     expect(response.status).toBe(409)
-    expect(await response.json()).toEqual({ error: 'room-code-in-use' })
+    expect(await response.json()).toEqual({ error: "room-code-in-use" })
   })
 })
 
-describe('GET /rooms/:code', () => {
-  it('responds with the room, without its host token', async () => {
+describe("GET /rooms/:code", () => {
+  it("responds with the room, without its host token", async () => {
     const { code } = await createTestRoom()
 
     const response = await app.request(`/rooms/${code}`)
@@ -168,175 +168,175 @@ describe('GET /rooms/:code', () => {
       code,
       wordLimit: 20,
       phoneWordLimit: null,
-      status: 'open',
+      status: "open",
       wordCount: 0,
     })
   })
 
-  it('responds with 404 for an unknown code', async () => {
-    const response = await app.request('/rooms/ABCD')
+  it("responds with 404 for an unknown code", async () => {
+    const response = await app.request("/rooms/ABCD")
 
     expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({ error: 'room-not-found' })
+    expect(await response.json()).toEqual({ error: "room-not-found" })
   })
 })
 
-describe('POST /rooms/:code/close', () => {
-  it('closes the room for its host', async () => {
+describe("POST /rooms/:code/close", () => {
+  it("closes the room for its host", async () => {
     const { code, hostToken } = await createTestRoom()
 
     const response = await postClose(code, hostToken)
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ status: 'closed', words: [] })
+    expect(await response.json()).toEqual({ status: "closed", words: [] })
   })
 
   it("returns every phone's prompts", async () => {
     const { code, hostToken } = await createTestRoom()
-    await putWords(code, alice, ['Apple', 'Banana'])
-    await putWords(code, bob, ['Cherry'])
+    await putWords(code, alice, ["Apple", "Banana"])
+    await putWords(code, bob, ["Cherry"])
 
     const response = await postClose(code, hostToken)
 
-    expect(await response.json()).toEqual({ status: 'closed', words: ['Apple', 'Banana', 'Cherry'] })
+    expect(await response.json()).toEqual({ status: "closed", words: ["Apple", "Banana", "Cherry"] })
   })
 
-  it.each([undefined, 'wrong'])('rejects the host token %s', async (hostToken) => {
+  it.each([undefined, "wrong"])("rejects the host token %s", async (hostToken) => {
     const { code } = await createTestRoom()
 
     const response = await postClose(code, hostToken)
 
     expect(response.status).toBe(403)
-    expect(await response.json()).toEqual({ error: 'wrong-host-token' })
+    expect(await response.json()).toEqual({ error: "wrong-host-token" })
   })
 
-  it('responds with 404 for an unknown code', async () => {
-    const response = await postClose('ABCD', 'any-token')
+  it("responds with 404 for an unknown code", async () => {
+    const response = await postClose("ABCD", "any-token")
 
     expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({ error: 'room-not-found' })
+    expect(await response.json()).toEqual({ error: "room-not-found" })
   })
 })
 
-describe('PUT /rooms/:code/phones/:phoneId/words', () => {
+describe("PUT /rooms/:code/phones/:phoneId/words", () => {
   it("saves the phone's prompts", async () => {
     const { code } = await createTestRoom()
 
-    const response = await putWords(code, alice, ['Apple', ' Banana '])
+    const response = await putWords(code, alice, ["Apple", " Banana "])
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ words: ['Apple', 'Banana'] })
+    expect(await response.json()).toEqual({ words: ["Apple", "Banana"] })
   })
 
-  it('rejects an id that is not a UUID', async () => {
+  it("rejects an id that is not a UUID", async () => {
     const { code } = await createTestRoom()
 
-    const response = await putWords(code, 'not-a-uuid', ['Apple'])
+    const response = await putWords(code, "not-a-uuid", ["Apple"])
 
     expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ error: 'invalid-phone-id' })
+    expect(await response.json()).toEqual({ error: "invalid-phone-id" })
   })
 
   it.each([
-    ['not a list', 'Apple'],
-    ['a list with a number', ['Apple', 42]],
-    ['a missing list', undefined],
-  ])('rejects %s', async (_label, words) => {
+    ["not a list", "Apple"],
+    ["a list with a number", ["Apple", 42]],
+    ["a missing list", undefined],
+  ])("rejects %s", async (_label, words) => {
     const { code } = await createTestRoom()
 
     const response = await putWords(code, alice, words)
 
     expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ error: 'invalid-words' })
+    expect(await response.json()).toEqual({ error: "invalid-words" })
   })
 
-  it('lists prompts that are too short or too long', async () => {
+  it("lists prompts that are too short or too long", async () => {
     const { code } = await createTestRoom()
 
-    const response = await putWords(code, alice, ['Apple', 'ab'])
+    const response = await putWords(code, alice, ["Apple", "ab"])
 
     expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ error: 'invalid-words', words: ['ab'] })
+    expect(await response.json()).toEqual({ error: "invalid-words", words: ["ab"] })
   })
 
-  it('responds with 400 above the per-phone limit', async () => {
+  it("responds with 400 above the per-phone limit", async () => {
     const response = await postRoom(JSON.stringify({ wordLimit: 20, phoneWordLimit: 1 }))
     const { code } = (await response.json()) as { code: string }
 
-    const put = await putWords(code, alice, ['Apple', 'Banana'])
+    const put = await putWords(code, alice, ["Apple", "Banana"])
 
     expect(put.status).toBe(400)
-    expect(await put.json()).toEqual({ error: 'too-many-words', phoneWordLimit: 1 })
+    expect(await put.json()).toEqual({ error: "too-many-words", phoneWordLimit: 1 })
   })
 
   it("responds with 409 over the room's total", async () => {
     const response = await postRoom(JSON.stringify({ wordLimit: 2 }))
     const { code } = (await response.json()) as { code: string }
-    await putWords(code, bob, ['Apple'])
+    await putWords(code, bob, ["Apple"])
 
-    const put = await putWords(code, alice, ['Banana', 'Cherry'])
+    const put = await putWords(code, alice, ["Banana", "Cherry"])
 
     expect(put.status).toBe(409)
-    expect(await put.json()).toEqual({ error: 'room-full', spaceLeft: 1 })
+    expect(await put.json()).toEqual({ error: "room-full", spaceLeft: 1 })
   })
 
-  it('responds with 409 and the duplicates', async () => {
+  it("responds with 409 and the duplicates", async () => {
     const { code } = await createTestRoom()
-    await putWords(code, bob, ['Apple'])
+    await putWords(code, bob, ["Apple"])
 
-    const response = await putWords(code, alice, ['apple', 'Banana'])
+    const response = await putWords(code, alice, ["apple", "Banana"])
 
     expect(response.status).toBe(409)
-    expect(await response.json()).toEqual({ error: 'duplicate-words', words: ['apple'] })
+    expect(await response.json()).toEqual({ error: "duplicate-words", words: ["apple"] })
   })
 
-  it('responds with 409 once the room is closed', async () => {
+  it("responds with 409 once the room is closed", async () => {
     const { code, hostToken } = await createTestRoom()
     await postClose(code, hostToken)
 
-    const response = await putWords(code, alice, ['Apple'])
+    const response = await putWords(code, alice, ["Apple"])
 
     expect(response.status).toBe(409)
-    expect(await response.json()).toEqual({ error: 'room-closed' })
+    expect(await response.json()).toEqual({ error: "room-closed" })
   })
 
-  it('responds with 404 for an unknown room', async () => {
-    const response = await putWords('ABCD', alice, ['Apple'])
+  it("responds with 404 for an unknown room", async () => {
+    const response = await putWords("ABCD", alice, ["Apple"])
 
     expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({ error: 'room-not-found' })
+    expect(await response.json()).toEqual({ error: "room-not-found" })
   })
 
-  it('allows the GitHub Pages origin, like the other routes', async () => {
+  it("allows the GitHub Pages origin, like the other routes", async () => {
     const { code } = await createTestRoom()
 
     const response = await app.request(`/rooms/${code}/phones/${alice}/words`, {
-      method: 'OPTIONS',
+      method: "OPTIONS",
       headers: {
-        Origin: 'https://allowed.example',
-        'Access-Control-Request-Method': 'PUT',
-        'Access-Control-Request-Headers': 'Content-Type',
+        Origin: "https://allowed.example",
+        "Access-Control-Request-Method": "PUT",
+        "Access-Control-Request-Headers": "Content-Type",
       },
     })
 
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://allowed.example')
-    expect(response.headers.get('Access-Control-Allow-Methods')).toContain('PUT')
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://allowed.example")
+    expect(response.headers.get("Access-Control-Allow-Methods")).toContain("PUT")
   })
 })
 
-describe('GET /rooms/:code/phones/:phoneId/words', () => {
+describe("GET /rooms/:code/phones/:phoneId/words", () => {
   it("responds with only this phone's prompts", async () => {
     const { code } = await createTestRoom()
-    await putWords(code, alice, ['Apple'])
-    await putWords(code, bob, ['Banana'])
+    await putWords(code, alice, ["Apple"])
+    await putWords(code, bob, ["Banana"])
 
     const response = await app.request(`/rooms/${code}/phones/${alice}/words`)
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ words: ['Apple'] })
+    expect(await response.json()).toEqual({ words: ["Apple"] })
   })
 
-  it('responds with an empty list for a phone that sent nothing', async () => {
+  it("responds with an empty list for a phone that sent nothing", async () => {
     const { code } = await createTestRoom()
 
     const response = await app.request(`/rooms/${code}/phones/${alice}/words`)
@@ -344,13 +344,13 @@ describe('GET /rooms/:code/phones/:phoneId/words', () => {
     expect(await response.json()).toEqual({ words: [] })
   })
 
-  it('responds with 404 for an unknown room', async () => {
+  it("responds with 404 for an unknown room", async () => {
     const response = await app.request(`/rooms/ABCD/phones/${alice}/words`)
 
     expect(response.status).toBe(404)
   })
 
-  it('rejects an id that is not a UUID', async () => {
+  it("rejects an id that is not a UUID", async () => {
     const { code } = await createTestRoom()
 
     const response = await app.request(`/rooms/${code}/phones/nope/words`)

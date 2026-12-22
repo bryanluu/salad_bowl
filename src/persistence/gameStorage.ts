@@ -1,4 +1,3 @@
-// src/persistence/gameStorage.ts
 //
 // Framework-agnostic save/load for a single in-progress game, backed by
 // localStorage. The storage layer owns the on-disk shape: `currentWord` is
@@ -10,7 +9,7 @@
 // pressure, and disabled storage all surface as throws, and none of them
 // should ever take the game down. Saving and clearing fail silently;
 // loading returns `null` (and clears a bad entry).
-import type { GameConfig, Round, Scores, Team, Word } from '../types'
+import type { GameConfig, Round, Scores, Team, Word } from "../types.ts"
 
 // Change whenever GameplaySnapshot, GameConfig, or the types they use change
 // shape or meaning: an old save is rejected (not migrated), so a change costs
@@ -19,8 +18,8 @@ import type { GameConfig, Round, Scores, Team, Word } from '../types'
 // made on different days can't pick the same version by accident, the way
 // two branches could both bump a number from 2 to 3. Saves are only checked
 // for an exact match, never compared as older or newer.
-export const SAVE_VERSION = '2026-12-21-rooms'
-const STORAGE_KEY = 'salad-bowl:game'
+export const SAVE_VERSION = "2026-12-21-rooms"
+const STORAGE_KEY = "salad-bowl:game"
 
 // The point in a game we can safely resume from — captured at a curtain,
 // never mid-turn. `currentWord` is `null` (not `undefined`) for the JSON
@@ -50,15 +49,15 @@ export type SavedGame = GameplaySnapshot & {
 }
 
 function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+  return Array.isArray(value) && value.every((item) => typeof item === "string")
 }
 
 function isTeam(value: unknown): value is Team {
-  if (typeof value !== 'object' || value === null) return false
+  if (typeof value !== "object" || value === null) return false
   const team = value as Record<string, unknown>
-  return typeof team.id === 'string'
-    && typeof team.name === 'string'
-    && typeof team.players === 'number'
+  return typeof team.id === "string"
+    && typeof team.name === "string"
+    && typeof team.players === "number"
 }
 
 function isTeamArray(value: unknown): value is Team[] {
@@ -68,33 +67,33 @@ function isTeamArray(value: unknown): value is Team[] {
 function isScores(value: unknown): value is Scores {
   if (!Array.isArray(value)) return false
   return value.every((entry) => {
-    if (typeof entry !== 'object' || entry === null) return false
+    if (typeof entry !== "object" || entry === null) return false
     const score = entry as Record<string, unknown>
-    return typeof score.id === 'string'
-      && typeof score.name === 'string'
+    return typeof score.id === "string"
+      && typeof score.name === "string"
       && Array.isArray(score.rounds)
-      && score.rounds.every((n) => typeof n === 'number')
+      && score.rounds.every((n) => typeof n === "number")
   })
 }
 
 function isWonWords(value: unknown): value is Record<string, Word[]> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false
   return Object.values(value).every(isStringArray)
 }
 
 function isConfig(value: unknown): value is GameConfig {
-  if (typeof value !== 'object' || value === null) return false
+  if (typeof value !== "object" || value === null) return false
   const config = value as Record<string, unknown>
-  return typeof config.totalPlayers === 'number'
+  return typeof config.totalPlayers === "number"
     && isTeamArray(config.teams)
-    && typeof config.timerSeconds === 'number'
-    && typeof config.wordsPerPlayer === 'number'
-    && typeof config.shuffleTeamOrder === 'boolean'
-    && typeof config.hideWordsDuringEntry === 'boolean'
-    && typeof config.generateAllWords === 'boolean'
-    && typeof config.collectWordsFromPhones === 'boolean'
-    && typeof config.useCustomRoomCode === 'boolean'
-    && typeof config.customRoomCode === 'string'
+    && typeof config.timerSeconds === "number"
+    && typeof config.wordsPerPlayer === "number"
+    && typeof config.shuffleTeamOrder === "boolean"
+    && typeof config.hideWordsDuringEntry === "boolean"
+    && typeof config.generateAllWords === "boolean"
+    && typeof config.collectWordsFromPhones === "boolean"
+    && typeof config.useCustomRoomCode === "boolean"
+    && typeof config.customRoomCode === "string"
 }
 
 // Cross-field checks the per-field guards can't see. Cheap on purpose: just
@@ -115,7 +114,7 @@ function isConsistent(game: SavedGame): boolean {
 // Hand-written guard: no schema library. Anything that fails a single check
 // is treated as foreign/corrupt and rejected wholesale.
 function isSavedGame(value: unknown): value is SavedGame {
-  if (typeof value !== 'object' || value === null) return false
+  if (typeof value !== "object" || value === null) return false
   const game = value as Record<string, unknown>
 
   if (game.version !== SAVE_VERSION) return false
@@ -126,7 +125,7 @@ function isSavedGame(value: unknown): value is SavedGame {
   if (game.round !== 1 && game.round !== 2 && game.round !== 3) return false
   const turn = game.turn
   if (
-    typeof turn !== 'number'
+    typeof turn !== "number"
     || !Number.isInteger(turn)
     || turn < 0
     || turn >= teams.length
@@ -135,9 +134,9 @@ function isSavedGame(value: unknown): value is SavedGame {
   if (!isStringArray(game.sourceWords)) return false
   if (!isWonWords(game.wonWords)) return false
   if (!isScores(game.scores)) return false
-  if (typeof game.turnEnded !== 'boolean') return false
-  if (typeof game.roundJustEnded !== 'boolean') return false
-  if (game.currentWord !== null && typeof game.currentWord !== 'string') return false
+  if (typeof game.turnEnded !== "boolean") return false
+  if (typeof game.roundJustEnded !== "boolean") return false
+  if (game.currentWord !== null && typeof game.currentWord !== "string") return false
 
   return isConsistent(game as SavedGame)
 }

@@ -5,7 +5,7 @@ import { validateWord } from "../validation/validateWord.ts"
 import { validateBowl } from "../validation/validateBowl.ts"
 import { copy } from "../copy/en.ts"
 import { generateWord } from "../words/generateWord.ts"
-import { useSoundEffects } from "../hooks/useSoundEffects"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import type { RoomState } from "../hooks/useRoom.ts"
 import { closeRoom } from "../rooms/roomsApi.ts"
 import { joinUrl } from "../rooms/joinUrl.ts"
@@ -44,7 +44,7 @@ function CopyLink({ url }: { url: string }) {
     } catch (error) {
       // Some browsers refuse clipboard access. Select the link instead, so
       // the host can copy it by hand.
-      console.warn('Could not copy the join link:', error)
+      console.warn("Could not copy the join link:", error)
       inputRef.current?.select()
     }
   }
@@ -75,14 +75,14 @@ function CopyLink({ url }: { url: string }) {
 }
 
 function RoomPanel({ state }: { state: RoomState }) {
-  if (state.status === 'off') return null
-  if (state.status !== 'ready') {
+  if (state.status === "off") return null
+  if (state.status !== "ready") {
     return (
       <div className="room-panel" role="status">
         <p className="room-panel__message">
-          {state.status === 'creating' && copy.wordEntry.room.creating}
-          {state.status === 'failed' && (
-            state.reason === 'code-in-use' ? copy.wordEntry.room.codeTaken : copy.wordEntry.room.failed
+          {state.status === "creating" && copy.wordEntry.room.creating}
+          {state.status === "failed" && (
+            state.reason === "code-in-use" ? copy.wordEntry.room.codeTaken : copy.wordEntry.room.failed
           )}
         </p>
       </div>
@@ -141,7 +141,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
     do {
       generated = generateWord()
     } while (!validateWord(generated, words).ok)
-    setCandidateWord(generated);
+    setCandidateWord(generated)
   }
 
   function handleAddWord() {
@@ -158,11 +158,11 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
   }
 
   function handleDone() {
-    play('tap')
+    play("tap")
     // Starting the game closes the room to new prompts. The game starts
     // without waiting for the server: if closing fails, the host can still play.
-    if (room.status === 'ready') {
-      closeRoom(room.room).catch((error: unknown) => console.warn('Could not close the room:', error))
+    if (room.status === "ready") {
+      closeRoom(room.room).catch((error: unknown) => console.warn("Could not close the room:", error))
     }
     onSubmitWords()
   }
@@ -212,7 +212,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         </button>
       </form>}
 
-      {!wordValidation.ok && wordValidation.reason !== 'empty' && (
+      {!wordValidation.ok && wordValidation.reason !== "empty" && (
         <p className="input-add__error" id="word-input-error" role="status">
           {copy.wordEntry.errors[wordValidation.reason]}
         </p>
@@ -250,7 +250,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         type="button"
         ref={doneButtonRef}
         disabled={!bowlValidation.ok}
-        aria-describedby={!wordValidation.ok ? 'done-error' : undefined}
+        aria-describedby={!wordValidation.ok ? "done-error" : undefined}
         onClick={handleDone}
       >
         {copy.wordEntry.doneButton}

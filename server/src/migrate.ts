@@ -5,8 +5,8 @@
 //
 // Stop the server first, so it doesn't use the database while its tables
 // change. Going down backs the file up first, because a `down` drops data.
-import { config } from './config.ts'
-import { backUp, connect, migrateTo, readVersion, schemaVersion } from './db.ts'
+import { config } from "./config.ts"
+import { backUp, connect, migrateTo, readVersion, schemaVersion } from "./db.ts"
 
 const argument = process.argv[2]
 const target = argument === undefined ? schemaVersion : Number(argument)
@@ -23,8 +23,8 @@ if (target < current) {
 }
 
 for (const step of migrateTo(db, target)) {
-  const from = step.direction === 'up' ? step.version - 1 : step.version
-  const to = step.direction === 'up' ? step.version : step.version - 1
+  const from = step.direction === "up" ? step.version - 1 : step.version
+  const to = step.direction === "up" ? step.version : step.version - 1
   console.log(`${step.direction} ${from} → ${to}: ${step.name}`)
 }
 

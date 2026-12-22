@@ -1,6 +1,6 @@
-import { copy } from '../copy/en'
-import type { Round } from '../types'
-import { useSoundEffects } from '../hooks/useSoundEffects'
+import { copy } from "../copy/en.ts"
+import type { Round } from "../types.ts"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
 type RoundIntroCurtainProps = {
   round: Round
@@ -38,7 +38,7 @@ function RoundIntroCurtain({ round, nextTeamName, onBegin }: RoundIntroCurtainPr
         {copy.gameplay.roundCurtain.readyPrompt(nextTeamName)}
       </p>
 
-      <button className="btn btn--primary" type="button" onClick={() => { play('tap'); onBegin() }} autoFocus>
+      <button className="btn btn--primary" type="button" onClick={() => { play("tap"); onBegin() }} autoFocus>
         {copy.gameplay.roundCurtain.beginButton}
       </button>
     </section>

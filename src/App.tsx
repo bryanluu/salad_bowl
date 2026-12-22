@@ -1,25 +1,25 @@
-import { useState } from 'react'
-import StartScreen from './components/StartScreen'
-import WordEntryScreen from './components/WordEntryScreen'
-import GameSetupScreen from './components/GameSetupScreen'
-import GameplayScreen from './components/GameplayScreen'
-import Footer from './components/Footer'
-import { LocalWordSource } from './wordSources/LocalWordSource'
-import { copy } from './copy/en.ts'
+import { useState } from "react"
+import StartScreen from "./components/StartScreen.tsx"
+import WordEntryScreen from "./components/WordEntryScreen.tsx"
+import GameSetupScreen from "./components/GameSetupScreen.tsx"
+import GameplayScreen from "./components/GameplayScreen.tsx"
+import Footer from "./components/Footer.tsx"
+import { LocalWordSource } from "./wordSources/LocalWordSource.ts"
+import { copy } from "./copy/en.ts"
 import type {
   ScreenId,
   GameConfig,
   WordSource,
-} from './types'
+} from "./types.ts"
 import {
   loadGame,
   clearGame,
   type SavedGame,
   type GameplaySnapshot,
-} from './persistence/gameStorage'
-import { generateWord } from './words/generateWord.ts'
-import { useSoundEffects } from './hooks/useSoundEffects'
-import { useRoom, type RoomState } from './hooks/useRoom'
+} from "./persistence/gameStorage.ts"
+import { generateWord } from "./words/generateWord.ts"
+import { useSoundEffects } from "./hooks/useSoundEffects.tsx"
+import { useRoom, type RoomState } from "./hooks/useRoom.ts"
 
 type ScreenProps = {
   source: WordSource
@@ -51,13 +51,13 @@ function renderScreen(screenId: ScreenId,
     initialState,
   }: ScreenProps) {
   switch (screenId) {
-    case 'start':
+    case "start":
       return <StartScreen onStart={onPlay} onResume={onResume} />
-    case 'game-setup':
+    case "game-setup":
       return <GameSetupScreen config={config} onSubmit={onCommitConfig} />
-    case 'word-entry':
+    case "word-entry":
       return <WordEntryScreen config={config} source={source} room={room} onSubmitWords={onSubmitWords} />
-    case 'gameplay':
+    case "gameplay":
       return <GameplayScreen
         config={config}
         source={source}
@@ -69,8 +69,8 @@ function renderScreen(screenId: ScreenId,
 const defaultGameConfig: GameConfig = {
   totalPlayers: 4,
   teams: [
-    { id: 'team-1', name: 'Team 1', players: 2 },
-    { id: 'team-2', name: 'Team 2', players: 2 },
+    { id: "team-1", name: "Team 1", players: 2 },
+    { id: "team-2", name: "Team 2", players: 2 },
   ],
   timerSeconds: 60,
   wordsPerPlayer: 5,
@@ -79,12 +79,12 @@ const defaultGameConfig: GameConfig = {
   generateAllWords: false,
   collectWordsFromPhones: false,
   useCustomRoomCode: false,
-  customRoomCode: '',
+  customRoomCode: "",
 }
 
 function App() {
   const { play } = useSoundEffects()
-  const [activeScreen, setActiveScreen] = useState<ScreenId>('start')
+  const [activeScreen, setActiveScreen] = useState<ScreenId>("start")
   const [gameConfig, setGameConfig] = useState<GameConfig>(defaultGameConfig)
   const [source, setSource] = useState(() => new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
   // The single save slot, re-read each time we land on the start screen: the
@@ -98,7 +98,7 @@ function App() {
   const [resumeState, setResumeState] = useState<GameplaySnapshot | undefined>(undefined)
   // The room phones add prompts to, when the host asked for one.
   const { room, openRoom, clearRoom } = useRoom()
-  const started = (activeScreen !== 'start')
+  const started = (activeScreen !== "start")
 
   function resetSource() {
     setSource(() => new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
@@ -117,7 +117,7 @@ function App() {
     setResumeState(undefined)
     resetSource()
     clearRoom()
-    switchScreen('game-setup')
+    switchScreen("game-setup")
   }
 
   // Only the start-screen Play button asks to replace an existing save. The
@@ -152,15 +152,15 @@ function App() {
     if (newConfig.generateAllWords && newConfig.hideWordsDuringEntry) {
       // we skip the word entry screen, because all words are generated and
       // nobody can see them
-      switchScreen('gameplay')
+      switchScreen("gameplay")
     } else {
-      switchScreen('word-entry')
+      switchScreen("word-entry")
     }
   }
 
   function handleSubmitWords() {
     setResumeState(undefined)
-    switchScreen('gameplay')
+    switchScreen("gameplay")
   }
 
   function handleResume() {
@@ -198,7 +198,7 @@ function App() {
     setSource(source)
     clearRoom()
     setResumeState(snapshot)
-    switchScreen('gameplay')
+    switchScreen("gameplay")
   }
 
   function handleQuit() {
@@ -206,16 +206,16 @@ function App() {
     // deliberately does NOT clear it. Only promise a resume when this game
     // actually has a checkpoint (i.e. during gameplay); setup and word entry
     // have nothing saved yet.
-    const canResume = activeScreen === 'gameplay' && loadGame() !== null
+    const canResume = activeScreen === "gameplay" && loadGame() !== null
     const message = canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
     if (window.confirm(message)) {
       // A distinct, lower-key sound than the generic tap — leaving is a
       // different event from acting.
-      play('quit')
+      play("quit")
       // Gameplay just wrote newer checkpoints than the copy we cached; re-read
       // so the Resume button reflects the latest on the start screen.
       setSavedGame(loadGame())
-      switchScreen('start')
+      switchScreen("start")
     }
   }
 
