@@ -23,6 +23,10 @@ type JoinState =
 // prompts quickly sends one request, not one per prompt.
 const saveDelayMs = 1000
 
+// How often a refused list is tried again, when another phone could clear
+// the refusal: by removing the duplicate, or freeing up space in the bowl.
+const recheckDelayMs = 10_000
+
 function sameWords(a: readonly Word[], b: readonly Word[]): boolean {
   return a.length === b.length && a.every((word, i) => word === b[i])
 }
@@ -60,7 +64,14 @@ function JoinMessage({ title, message, children }:
 }
 
 // The page a guest's phone opens from the host's QR code or join link.
-function JoinScreen({ code, saveDelay = saveDelayMs }: { code: string, saveDelay?: number }) {
+type JoinScreenProps = {
+  code: string
+  // Tests shorten these.
+  saveDelay?: number
+  recheckDelay?: number
+}
+
+function JoinScreen({ code, saveDelay = saveDelayMs, recheckDelay = recheckDelayMs }: JoinScreenProps) {
   // A code that can't exist needs no request.
   const validCode = validateRoomCode(code).ok
   const [state, setState] = useState<JoinState>(validCode ? { status: "loading" } : { status: "not-found" })
@@ -129,6 +140,7 @@ function JoinScreen({ code, saveDelay = saveDelayMs }: { code: string, saveDelay
           phoneWordLimit={state.phoneWordLimit}
           savedWords={state.savedWords}
           saveDelay={saveDelay}
+          recheckDelay={recheckDelay}
           onRoomGone={(status) => setState({ status })}
         />
       )
@@ -141,12 +153,13 @@ type JoinFormProps = {
   // What the server already has from this phone.
   savedWords: Word[]
   saveDelay: number
+  recheckDelay: number
   // The room closed or disappeared while the guest was typing.
   onRoomGone: (status: "closed" | "not-found") => void
 }
 
 // The list saves itself: there's no Send button for a guest to forget.
-function JoinForm({ code, phoneWordLimit, savedWords, saveDelay, onRoomGone }: JoinFormProps) {
+function JoinForm({ code, phoneWordLimit, savedWords, saveDelay, recheckDelay, onRoomGone }: JoinFormProps) {
   const [words, setWords] = useState<Word[]>(savedWords)
   // What the server has now. When it differs from `words`, a save is due.
   const [savedList, setSavedList] = useState<Word[]>(savedWords)
@@ -180,6 +193,8 @@ function JoinForm({ code, phoneWordLimit, savedWords, saveDelay, onRoomGone }: J
       if (request !== latestSave.current) return
       if (result.ok) {
         setSavedList(result.words)
+        // A recheck can succeed after a refusal, with no change on this phone.
+        setProblem(null)
       } else if (result.reason === "room-closed") {
         onRoomGone("closed")
       } else if (result.reason === "room-not-found") {
@@ -205,6 +220,15 @@ function JoinForm({ code, phoneWordLimit, savedWords, saveDelay, onRoomGone }: J
     const timer = setTimeout(saveIfDue, saveDelay)
     return () => clearTimeout(timer)
   }, [words, saveDue, saveDelay])
+
+  const recheck = useEffectEvent(() => save(words))
+
+  useEffect(function recheckWhileAnotherPhoneCouldClearTheRefusal() {
+    if (problem?.reason !== "duplicate-words" && problem?.reason !== "room-full") return
+    // Each answer sets a new problem (or clears it), which schedules the next try.
+    const timer = setTimeout(recheck, recheckDelay)
+    return () => clearTimeout(timer)
+  }, [problem, recheckDelay])
 
   useEffect(function saveBeforeThePhoneSleeps() {
     // A guest may lock the phone right after adding a prompt.

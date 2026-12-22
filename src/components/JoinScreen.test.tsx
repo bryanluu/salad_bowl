@@ -178,6 +178,35 @@ describe("JoinScreen", () => {
     expect(savesSoFar()).toBe(1)
   })
 
+  it("saves by itself once the other phone removes the duplicate", async () => {
+    renderWithSound(<JoinScreen code="PARTY" saveDelay={0} recheckDelay={20} />)
+    await screen.findByRole("heading", { name: copy.join.title })
+    phoneWords.set("another-phone", ["Cats"])
+    nextSendAnswer = { status: 409, body: { error: "duplicate-words", words: ["Cats"] } }
+    addPrompt("Cats")
+    await screen.findByText(copy.join.errors["duplicate-words"](["Cats"]))
+
+    // The other phone removes it.
+    phoneWords.delete("another-phone")
+    nextSendAnswer = null
+
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(screen.getByRole("listitem")).not.toHaveClass("word-list__item--flagged")
+    expect([...phoneWords.values()]).toEqual([["Cats"]])
+  })
+
+  it("doesn't recheck a refusal only this phone can fix", async () => {
+    renderWithSound(<JoinScreen code="PARTY" saveDelay={0} recheckDelay={20} />)
+    await screen.findByRole("heading", { name: copy.join.title })
+    nextSendAnswer = { status: 400, body: { error: "too-many-words", phoneWordLimit: 3 } }
+    addPrompt("Cats")
+    await screen.findByText(copy.join.errors["too-many-words"](3))
+
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(savesSoFar()).toBe(1)
+  })
+
   it("saves again once a highlighted prompt is changed", async () => {
     await renderOpenRoom()
     nextSendAnswer = { status: 409, body: { error: "duplicate-words", words: ["Cats"] } }
