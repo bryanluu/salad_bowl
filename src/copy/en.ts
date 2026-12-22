@@ -1,3 +1,10 @@
+// "Cats", "Cats and Dogs", or "Cats, Dogs and Mice", each in quotes.
+function listWords(words: readonly string[]): string {
+  const quoted = words.map((word) => `"${word}"`)
+  if (quoted.length <= 1) return quoted.join("")
+  return `${quoted.slice(0, -1).join(", ")} and ${quoted[quoted.length - 1]}`
+}
+
 export const copy = {
   footer: {
     quitConfirm: "Quit and return to the start screen? You can resume from the start of the current turn.",
@@ -105,6 +112,42 @@ export const copy = {
   stepper: {
     decreaseLabel: (name: string) => `Decrease ${name}`,
     increaseLabel: (name: string) => `Increase ${name}`,
+  },
+  join: {
+    closed: {
+      message: "The host already started the game, so the bowl is closed. Have fun!",
+      title: "Prompts are locked",
+    },
+    errors: {
+      "duplicate-words": (words: readonly string[]) =>
+        `Someone already sent ${listWords(words)}. Swap ${words.length === 1 ? "it" : "them"} for something else.`,
+      "invalid-words": (words: readonly string[]) =>
+        `${listWords(words)} can't be used. Check the length and try again.`,
+      "room-full": (spaceLeft: number) => spaceLeft === 0
+        ? "The bowl is already full, so the host has all the prompts they need."
+        : `The bowl only has room for ${spaceLeft} from this phone. Remove some and send again.`,
+      "too-many-words": (limit: number) => `Each phone can send up to ${limit}. Remove some and send again.`,
+      unreachable: "Couldn't send your prompts. Check your connection and try again.",
+    },
+    hint: "Prompts lock when the host starts the game.",
+    loading: "Finding the game…",
+    notFound: {
+      message: "Check the room code with the host, or scan the QR code again.",
+      title: "Game not found",
+    },
+    roomLabel: (code: string) => `Room ${code}`,
+    sendButton: "Send prompts",
+    sending: "Sending…",
+    status: {
+      sent: "Sent! You can still change them until the game starts.",
+      unsent: "Not sent yet.",
+    },
+    title: "Toss in your prompts!",
+    unreachable: {
+      message: "Check your connection and try again.",
+      retryButton: "Try again",
+      title: "Can't reach the game",
+    },
   },
   wordEntry: {
     addButton: "Add prompt",

@@ -6,3 +6,10 @@ export function joinUrl(roomCode: string, origin = window.location.origin): stri
   url.searchParams.set("room", roomCode)
   return url.toString()
 }
+
+// The room code in a join link, or null when the page wasn't opened from
+// one. Codes are capitals, but a typed link may not be.
+export function roomCodeFromUrl(search = window.location.search): string | null {
+  const code = new URLSearchParams(search).get("room")
+  return code === null ? null : code.trim().toUpperCase()
+}

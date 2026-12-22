@@ -228,6 +228,24 @@ describe("App rooms", () => {
     expect(creates).toHaveLength(1)
   })
 
+  it("opens the join page from a join link, with no game to quit", async () => {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(new Response(JSON.stringify(
+      url.endsWith("/words")
+        ? { words: [] }
+        : { code: "PARTY", status: "open", wordLimit: 20, phoneWordLimit: 5, wordCount: 0 },
+    ))))
+    window.history.replaceState(null, "", "?room=party")
+    try {
+      renderWithSound(<App />)
+
+      expect(await screen.findByText(copy.join.roomLabel("PARTY"))).toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: copy.start.button })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: copy.footer.quitLabel })).not.toBeInTheDocument()
+    } finally {
+      window.history.replaceState(null, "", "/")
+    }
+  })
+
   it("limits each phone to the prompts per player", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 }))
     renderWithSound(<App />)

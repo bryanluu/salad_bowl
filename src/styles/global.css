@@ -582,6 +582,43 @@ footer .logo {
   color: var(--color-danger);
 }
 
+/* A prompt the server refused, like one another phone already sent. */
+.word-list__item--flagged {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+}
+
+/* -------------------------------------------------------------------------
+   Screen: Join (a guest's phone)
+   ------------------------------------------------------------------------- */
+
+.join__room {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.join__send {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.join__status {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+.join__status:empty {
+  display: none;
+}
+
+.join__status--problem {
+  color: var(--color-danger);
+}
+
 /* -------------------------------------------------------------------------
    Screen: Game setup
    ------------------------------------------------------------------------- */
