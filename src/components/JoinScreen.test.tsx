@@ -1,0 +1,305 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
+import JoinScreen from "./JoinScreen.tsx"
+import { copy } from "../copy/en.ts"
+import { renderWithSound } from "../test/renderWithSound.tsx"
+
+// A small stand-in for the server: one room, and the prompts each phone sent.
+type FakeRoom = { status: "open" | "closed"; wordLimit: number; phoneWordLimit: number | null }
+let room: FakeRoom | null
+let phoneWords: Map<string, string[]>
+// What the next PUT answers instead of saving, like a refusal.
+let nextSendAnswer: { status: number; body: unknown } | null
+
+const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+  const [, phoneId] = url.match(/\/phones\/([^/]+)\/words$/) ?? []
+  if (room === null) return reply({ error: "room-not-found" }, 404)
+
+  if (phoneId && init?.method === "PUT") {
+    if (nextSendAnswer) return reply(nextSendAnswer.body, nextSendAnswer.status)
+    if (room.status === "closed") return reply({ error: "room-closed" }, 409)
+    const { words } = JSON.parse(String(init.body)) as { words: string[] }
+    phoneWords.set(phoneId, words)
+    return reply({ words })
+  }
+  if (phoneId) return reply({ words: phoneWords.get(phoneId) ?? [] })
+  const wordCount = [...phoneWords.values()].flat().length
+  return reply({ code: "PARTY", ...room, wordCount })
+})
+
+beforeEach(() => {
+  room = { status: "open", wordLimit: 20, phoneWordLimit: 3 }
+  phoneWords = new Map()
+  nextSendAnswer = null
+  localStorage.clear()
+  vi.stubEnv("VITE_API_URL", "https://api.example")
+  vi.stubGlobal("fetch", fetchMock)
+  vi.spyOn(console, "warn").mockImplementation(() => {})
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  fetchMock.mockClear()
+})
+
+// Saves go out as soon as the list changes, instead of after a pause.
+async function renderOpenRoom() {
+  renderWithSound(<JoinScreen code="PARTY" saveDelay={0} />)
+  await screen.findByRole("heading", { name: copy.join.title })
+}
+
+function addPrompt(word: string) {
+  fireEvent.change(screen.getByLabelText(copy.wordEntry.inputLabel), { target: { value: word } })
+  fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
+}
+
+function savesSoFar() {
+  return fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT").length
+}
+
+describe("JoinScreen", () => {
+  it("shows the room and counts against the phone's limit", async () => {
+    await renderOpenRoom()
+
+    expect(screen.getByText(copy.join.roomLabel("PARTY"))).toBeInTheDocument()
+    expect(screen.getByText(copy.join.counter.limited(0, 3))).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /send/i })).not.toBeInTheDocument()
+  })
+
+  it("counts against the space left in the bowl when phones have no limit", async () => {
+    room = { status: "open", wordLimit: 20, phoneWordLimit: null }
+    phoneWords.set("another-phone", ["Cats", "Dogs", "Mice"])
+    await renderOpenRoom()
+
+    expect(screen.getByText(copy.join.counter.open(0, 17))).toBeInTheDocument()
+  })
+
+  it("saves the list by itself after each change", async () => {
+    await renderOpenRoom()
+
+    addPrompt("Cats")
+    expect(screen.getByText(copy.join.status.saving)).toBeInTheDocument()
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect([...phoneWords.values()]).toEqual([["Cats"]])
+
+    addPrompt("Dogs")
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([["Cats", "Dogs"]]))
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+  })
+
+  it("saves a removal too", async () => {
+    await renderOpenRoom()
+    addPrompt("Cats")
+    await screen.findByText(copy.join.status.saved)
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.removeLabel }))
+
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([[]]))
+  })
+
+  it("saves once for prompts added quickly", async () => {
+    renderWithSound(<JoinScreen code="PARTY" saveDelay={50} />)
+    await screen.findByRole("heading", { name: copy.join.title })
+
+    addPrompt("Cats")
+    addPrompt("Dogs")
+    addPrompt("Mice")
+
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(savesSoFar()).toBe(1)
+    expect([...phoneWords.values()]).toEqual([["Cats", "Dogs", "Mice"]])
+  })
+
+  it("saves right away when the phone is put away", async () => {
+    renderWithSound(<JoinScreen code="PARTY" saveDelay={60_000} />)
+    await screen.findByRole("heading", { name: copy.join.title })
+    addPrompt("Cats")
+
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
+    fireEvent(document, new Event("visibilitychange"))
+    visibility.mockRestore()
+
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([["Cats"]]))
+  })
+
+  it("doesn't save what's already saved", async () => {
+    await renderOpenRoom()
+
+    expect(savesSoFar()).toBe(0)
+    expect(screen.queryByText(copy.join.status.saving)).not.toBeInTheDocument()
+  })
+
+  it("brings back what this phone saved before", async () => {
+    await renderOpenRoom()
+    addPrompt("Cats")
+    await screen.findByText(copy.join.status.saved)
+
+    // A reload: a new page, with the same localStorage.
+    document.body.innerHTML = ""
+    await renderOpenRoom()
+
+    expect(await screen.findByText("Cats")).toBeInTheDocument()
+    expect(screen.getByText(copy.join.status.saved)).toBeInTheDocument()
+  })
+
+  it("hides the input once the phone's limit is reached", async () => {
+    await renderOpenRoom()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+    addPrompt("Mice")
+
+    expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.generateButton })).not.toBeInTheDocument()
+    expect(screen.getByText(copy.join.counter.limited(3, 3))).toBeInTheDocument()
+  })
+
+  it("moves to + after generating, then back to Generate after adding", async () => {
+    await renderOpenRoom()
+    const generateButton = screen.getByRole("button", { name: copy.wordEntry.generateButton })
+    const addButton = screen.getByRole("button", { name: copy.wordEntry.addButton })
+
+    fireEvent.click(generateButton)
+    expect(addButton).toHaveFocus()
+
+    fireEvent.click(addButton)
+    expect(generateButton).toHaveFocus()
+  })
+
+  it("highlights prompts another phone already sent, and stops saving", async () => {
+    await renderOpenRoom()
+    nextSendAnswer = { status: 409, body: { error: "duplicate-words", words: ["Cats"] } }
+    addPrompt("Cats")
+
+    expect(await screen.findByText(copy.join.errors["duplicate-words"](["Cats"]))).toBeInTheDocument()
+    expect(screen.getByRole("listitem")).toHaveClass("word-list__item--flagged")
+    expect(savesSoFar()).toBe(1)
+  })
+
+  it("saves by itself once the other phone removes the duplicate", async () => {
+    renderWithSound(<JoinScreen code="PARTY" saveDelay={0} recheckDelay={20} />)
+    await screen.findByRole("heading", { name: copy.join.title })
+    phoneWords.set("another-phone", ["Cats"])
+    nextSendAnswer = { status: 409, body: { error: "duplicate-words", words: ["Cats"] } }
+    addPrompt("Cats")
+    await screen.findByText(copy.join.errors["duplicate-words"](["Cats"]))
+
+    // The other phone removes it.
+    phoneWords.delete("another-phone")
+    nextSendAnswer = null
+
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(screen.getByRole("listitem")).not.toHaveClass("word-list__item--flagged")
+    expect([...phoneWords.values()]).toEqual([["Cats"]])
+  })
+
+  it("doesn't recheck a refusal only this phone can fix", async () => {
+    renderWithSound(<JoinScreen code="PARTY" saveDelay={0} recheckDelay={20} />)
+    await screen.findByRole("heading", { name: copy.join.title })
+    nextSendAnswer = { status: 400, body: { error: "too-many-words", phoneWordLimit: 3 } }
+    addPrompt("Cats")
+    await screen.findByText(copy.join.errors["too-many-words"](3))
+
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(savesSoFar()).toBe(1)
+  })
+
+  it("saves again once a highlighted prompt is changed", async () => {
+    await renderOpenRoom()
+    nextSendAnswer = { status: 409, body: { error: "duplicate-words", words: ["Cats"] } }
+    addPrompt("Cats")
+    await screen.findByText(copy.join.errors["duplicate-words"](["Cats"]))
+    nextSendAnswer = null
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toHaveValue("Cats")
+    expect(screen.queryByText(copy.join.errors["duplicate-words"](["Cats"]))).not.toBeInTheDocument()
+    addPrompt("Kittens")
+
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([["Kittens"]]))
+  })
+
+  it("explains a full bowl", async () => {
+    await renderOpenRoom()
+    nextSendAnswer = { status: 409, body: { error: "room-full", spaceLeft: 0 } }
+    addPrompt("Cats")
+
+    expect(await screen.findByText(copy.join.errors["room-full"](0))).toBeInTheDocument()
+  })
+
+  it("offers Retry when saving fails, and keeps the list", async () => {
+    await renderOpenRoom()
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    addPrompt("Cats")
+
+    expect(await screen.findByText(copy.join.status.failed)).toBeInTheDocument()
+    expect(screen.getByText("Cats")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: copy.join.retryButton }))
+
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect([...phoneWords.values()]).toEqual([["Cats"]])
+  })
+
+  it("ignores an older save that answers late", async () => {
+    await renderOpenRoom()
+    // The first save hangs until released; the second answers at once.
+    let releaseFirst: () => void = () => {}
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => {
+      releaseFirst = () => resolve(new Response(JSON.stringify({ error: "room-full", spaceLeft: 0 }), { status: 409 }))
+    }))
+    addPrompt("Cats")
+    await waitFor(() => expect(savesSoFar()).toBe(1))
+    addPrompt("Dogs")
+    await screen.findByText(copy.join.status.saved)
+
+    releaseFirst()
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(screen.getByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(screen.queryByText(copy.join.errors["room-full"](0))).not.toBeInTheDocument()
+  })
+
+  it("locks once the host starts the game", async () => {
+    await renderOpenRoom()
+    room = { status: "closed", wordLimit: 20, phoneWordLimit: 3 }
+
+    addPrompt("Cats")
+
+    expect(await screen.findByRole("heading", { name: copy.join.closed.title })).toBeInTheDocument()
+  })
+
+  it("says when the room is already closed", async () => {
+    room = { status: "closed", wordLimit: 20, phoneWordLimit: 3 }
+    renderWithSound(<JoinScreen code="PARTY" />)
+
+    expect(await screen.findByRole("heading", { name: copy.join.closed.title })).toBeInTheDocument()
+  })
+
+  it("says when there's no such room", async () => {
+    room = null
+    renderWithSound(<JoinScreen code="PARTY" />)
+
+    expect(await screen.findByRole("heading", { name: copy.join.notFound.title })).toBeInTheDocument()
+  })
+
+  it("doesn't ask the server about a code that can't exist", () => {
+    renderWithSound(<JoinScreen code="NO-1" />)
+
+    expect(screen.getByRole("heading", { name: copy.join.notFound.title })).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("can try again when the server can't be reached", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    renderWithSound(<JoinScreen code="PARTY" />)
+    await screen.findByRole("heading", { name: copy.join.unreachable.title })
+
+    fireEvent.click(screen.getByRole("button", { name: copy.join.unreachable.retryButton }))
+
+    expect(await screen.findByRole("heading", { name: copy.join.title })).toBeInTheDocument()
+  })
+})

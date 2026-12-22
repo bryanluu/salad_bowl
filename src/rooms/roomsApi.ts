@@ -19,12 +19,22 @@ function apiUrl(path: string): string {
   return base.replace(/\/$/, "") + path
 }
 
-// Without a code, the server picks a random one.
-export async function createRoom(wordLimit: number, code?: string): Promise<RoomCredentials> {
+export type NewRoom = {
+  // How many prompts the whole bowl holds.
+  wordLimit: number
+  // How many prompts one phone can send. Without it, a phone can send up
+  // to the space left in the bowl.
+  phoneWordLimit?: number
+  // Without a code, the server picks a random one.
+  code?: string
+}
+
+export async function createRoom(newRoom: NewRoom): Promise<RoomCredentials> {
+  const { code } = newRoom
   const response = await fetch(apiUrl("/rooms"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(code === undefined ? { wordLimit } : { wordLimit, code }),
+    body: JSON.stringify(newRoom),
     signal: AbortSignal.timeout(requestTimeoutMs),
   })
   if (response.status === 409) {
@@ -42,23 +52,131 @@ export async function createRoom(wordLimit: number, code?: string): Promise<Room
   return { code: room.code, hostToken: room.hostToken }
 }
 
-// A code is available if it has no room, or only a closed or expired one.
-export async function checkRoomCode(code: string): Promise<"available" | "in-use"> {
-  const response = await fetch(apiUrl(`/rooms/${encodeURIComponent(code)}`), {
+export type RoomInfo = {
+  code: string
+  // An expired room is reported as closed.
+  status: "open" | "closed"
+  wordLimit: number
+  // Empty when a phone can send any number, up to the bowl's space.
+  phoneWordLimit: number | null
+  // How many prompts the room has so far, from every phone.
+  wordCount: number
+}
+
+function roomPath(code: string): string {
+  return `/rooms/${encodeURIComponent(code)}`
+}
+
+function phoneWordsPath(code: string, phoneId: string): string {
+  return `${roomPath(code)}/phones/${encodeURIComponent(phoneId)}/words`
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string")
+}
+
+// Resolves to null when there's no room with this code.
+export async function getRoom(code: string): Promise<RoomInfo | null> {
+  const response = await fetch(apiUrl(roomPath(code)), {
     signal: AbortSignal.timeout(requestTimeoutMs),
   })
-  if (response.status === 404) return "available"
+  if (response.status === 404) return null
   if (!response.ok) {
-    throw new Error(`Checking room ${code} failed with status ${response.status}`)
+    throw new Error(`Getting room ${code} failed with status ${response.status}`)
   }
 
   const body: unknown = await response.json()
-  const { status } = (body ?? {}) as Record<string, unknown>
-  return status === "open" ? "in-use" : "available"
+  const room = (body ?? {}) as Record<string, unknown>
+  const phoneWordLimit = room.phoneWordLimit ?? null
+  if (
+    typeof room.code !== "string" ||
+    (room.status !== "open" && room.status !== "closed") ||
+    typeof room.wordLimit !== "number" ||
+    (phoneWordLimit !== null && typeof phoneWordLimit !== "number") ||
+    typeof room.wordCount !== "number"
+  ) {
+    throw new Error(`Getting room ${code} returned an unexpected response`)
+  }
+  return {
+    code: room.code,
+    status: room.status,
+    wordLimit: room.wordLimit,
+    phoneWordLimit,
+    wordCount: room.wordCount,
+  }
+}
+
+// A code is available if it has no room, or only a closed or expired one.
+export async function checkRoomCode(code: string): Promise<"available" | "in-use"> {
+  const room = await getRoom(code)
+  return room?.status === "open" ? "in-use" : "available"
+}
+
+// The prompts this phone sent to the room before, so a reload keeps them.
+export async function getPhoneWords(code: string, phoneId: string): Promise<string[]> {
+  const response = await fetch(apiUrl(phoneWordsPath(code, phoneId)), {
+    signal: AbortSignal.timeout(requestTimeoutMs),
+  })
+  if (!response.ok) {
+    throw new Error(`Getting this phone's prompts failed with status ${response.status}`)
+  }
+
+  const body: unknown = await response.json()
+  const { words } = (body ?? {}) as Record<string, unknown>
+  if (!isStringArray(words)) {
+    throw new Error("Getting this phone's prompts returned an unexpected response")
+  }
+  return words
+}
+
+// Why the server refused a phone's prompts. Each one gets its own message.
+export type SendRefusal =
+  | { reason: "room-not-found" }
+  | { reason: "room-closed" }
+  | { reason: "too-many-words"; phoneWordLimit: number }
+  | { reason: "room-full"; spaceLeft: number }
+  | { reason: "duplicate-words"; words: string[] }
+  | { reason: "invalid-words"; words: string[] }
+
+export type SendResult = { ok: true; words: string[] } | ({ ok: false } & SendRefusal)
+
+// Replaces everything this phone sent to the room before. Rejects only when
+// the server can't be reached or answers with something unexpected.
+export async function sendPhoneWords(code: string, phoneId: string, words: string[]): Promise<SendResult> {
+  const response = await fetch(apiUrl(phoneWordsPath(code, phoneId)), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ words }),
+    signal: AbortSignal.timeout(requestTimeoutMs),
+  })
+  const body: unknown = await response.json().catch(() => null)
+  const answer = (body ?? {}) as Record<string, unknown>
+
+  if (response.ok && isStringArray(answer.words)) return { ok: true, words: answer.words }
+  switch (answer.error) {
+    case "room-not-found":
+    case "room-closed":
+      return { ok: false, reason: answer.error }
+    case "too-many-words":
+      if (typeof answer.phoneWordLimit === "number") {
+        return { ok: false, reason: "too-many-words", phoneWordLimit: answer.phoneWordLimit }
+      }
+      break
+    case "room-full":
+      if (typeof answer.spaceLeft === "number") {
+        return { ok: false, reason: "room-full", spaceLeft: answer.spaceLeft }
+      }
+      break
+    case "duplicate-words":
+    case "invalid-words":
+      if (isStringArray(answer.words)) return { ok: false, reason: answer.error, words: answer.words }
+      break
+  }
+  throw new Error(`Sending prompts failed with status ${response.status}`)
 }
 
 export async function closeRoom(room: RoomCredentials): Promise<void> {
-  const response = await fetch(apiUrl(`/rooms/${encodeURIComponent(room.code)}/close`), {
+  const response = await fetch(apiUrl(`${roomPath(room.code)}/close`), {
     method: "POST",
     headers: { Authorization: `Bearer ${room.hostToken}` },
     signal: AbortSignal.timeout(requestTimeoutMs),

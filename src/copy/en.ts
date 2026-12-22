@@ -1,3 +1,15 @@
+// "1 prompt", "2 prompts".
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`
+}
+
+// "Cats", "Cats and Dogs", or "Cats, Dogs and Mice", each in quotes.
+function listWords(words: readonly string[]): string {
+  const quoted = words.map((word) => `"${word}"`)
+  if (quoted.length <= 1) return quoted.join("")
+  return `${quoted.slice(0, -1).join(", ")} and ${quoted[quoted.length - 1]}`
+}
+
 export const copy = {
   footer: {
     quitConfirm: "Quit and return to the start screen? You can resume from the start of the current turn.",
@@ -52,6 +64,7 @@ export const copy = {
   },
   gameSetup: {
     collectWordsFromPhonesLabel: "Collect prompts from phones?",
+    limitWordsPerPhoneLabel: (count: number) => `Limit each phone to ${count} prompts?`,
     customRoomCode: {
       available: "This code is free.",
       checking: "Checking the code…",
@@ -71,8 +84,8 @@ export const copy = {
       "too-many-players": "You have more players on teams than in total.",
       "unassigned-players": "Put every player on a team to start.",
     },
-    generateAllWordsLabel: "Randomly generate all words?",
-    hideWordsDuringEntryLabel: "Hide words during entry?",
+    generateAllWordsLabel: "Randomly generate all prompts?",
+    hideWordsDuringEntryLabel: "Hide prompts during entry?",
     numberOfTeamsLabel: "Number of teams",
     setupStatus: (assigned: number, total: number) => `${assigned} out of ${total} players assigned`,
     shuffleTeamOrderLabel: "Random order?",
@@ -106,9 +119,60 @@ export const copy = {
     decreaseLabel: (name: string) => `Decrease ${name}`,
     increaseLabel: (name: string) => `Increase ${name}`,
   },
+  join: {
+    counter: {
+      // Each phone can add up to `limit`.
+      limited: (count: number, limit: number) => {
+        if (count === 0) return `Up to ${plural(limit, "prompt", "prompts")}`
+        if (count >= limit) return `${count} added · max reached`
+        return `${count} added · max ${limit}`
+      },
+      // No per-phone limit: `space` is what this phone can fill in the bowl.
+      open: (count: number, space: number) => {
+        if (count >= space) return count === 0 ? "Bowl full" : `${count} added · bowl full`
+        if (count === 0) return `Room for ${plural(space, "prompt", "prompts")}`
+        return `${count} added · ${plural(space - count, "spot", "spots")} left`
+      },
+    },
+    closed: {
+      // Also shown once the game is over, or the room expired: a phone
+      // can't tell these apart.
+      message: "This bowl is closed: the game has started or already ended. For a new game, scan the host's new QR code.",
+      title: "Prompts are locked",
+    },
+    errors: {
+      "duplicate-words": (words: readonly string[]) =>
+        `Someone already tossed in ${listWords(words)}. Swap ${words.length === 1 ? "it" : "them"} for something else.`,
+      "invalid-words": (words: readonly string[]) =>
+        `${listWords(words)} can't be used. Check the length and try again.`,
+      "room-full": (spaceLeft: number) => spaceLeft === 0
+        ? "The bowl is already full, so the host has all the prompts they need."
+        : `The bowl only has room for ${spaceLeft} from this phone. Remove some to save your list.`,
+      "too-many-words": (limit: number) => `Each phone can add up to ${limit}. Remove some to save your list.`,
+    },
+    hint: "Prompts lock when the host starts the game.",
+    loading: "Finding the game…",
+    notFound: {
+      message: "Check the room code with the host, or scan the QR code again.",
+      title: "Game not found",
+    },
+    retryButton: "Retry",
+    roomLabel: (code: string) => `Room ${code}`,
+    status: {
+      failed: "Not saved. Check your connection and retry.",
+      saved: "Saved! You can still change them until the game starts.",
+      saving: "Saving…",
+    },
+    title: "Toss in your prompts!",
+    unreachable: {
+      message: "Check your connection and try again.",
+      retryButton: "Try again",
+      title: "Can't reach the game",
+    },
+  },
   wordEntry: {
     addButton: "Add prompt",
-    counter: (count: number, total: number) => `${count} / ${total} prompts`,
+    counter: (count: number, total: number) => `${count} of ${total} in the bowl`,
     doneButton: "Done",
     errors: {
       duplicate: "Already in the bowl.",
@@ -120,6 +184,7 @@ export const copy = {
     hiddenWords: "Prompts are hidden until gameplay 🙈",
     inputLabel: "Prompt",
     placeholder: "Enter something for your team to guess",
+    editLabel: (word: string) => `Edit ${word}`,
     removeLabel: "Remove prompt",
     room: {
       codeLabel: "Room code",

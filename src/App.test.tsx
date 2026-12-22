@@ -29,6 +29,7 @@ function buildSavedGame(overrides: Partial<SavedGame> = {}): SavedGame {
       hideWordsDuringEntry: true,
       generateAllWords: false,
       collectWordsFromPhones: false,
+      limitWordsPerPhone: true,
       useCustomRoomCode: false,
       customRoomCode: "",
     },
@@ -226,5 +227,51 @@ describe("App rooms", () => {
     expect(await screen.findByText("PARTY")).toBeInTheDocument()
     const creates = fetchMock.mock.calls.filter(([url]) => url === "https://api.example/rooms")
     expect(creates).toHaveLength(1)
+  })
+
+  it("opens the join page from a join link, with no game to quit", async () => {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(new Response(JSON.stringify(
+      url.endsWith("/words")
+        ? { words: [] }
+        : { code: "PARTY", status: "open", wordLimit: 20, phoneWordLimit: 5, wordCount: 0 },
+    ))))
+    window.history.replaceState(null, "", "?room=party")
+    try {
+      renderWithSound(<App />)
+
+      expect(await screen.findByText(copy.join.roomLabel("PARTY"))).toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: copy.start.button })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: copy.footer.quitLabel })).not.toBeInTheDocument()
+    } finally {
+      window.history.replaceState(null, "", "/")
+    }
+  })
+
+  it("limits each phone to the prompts per player", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 }))
+    renderWithSound(<App />)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+
+    click(copy.gameSetup.startButton)
+
+    expect(await screen.findByText("ABCD")).toBeInTheDocument()
+    const [, init] = fetchMock.mock.calls[0]
+    // The default game: 4 players with 5 prompts each.
+    expect(JSON.parse(init.body)).toEqual({ wordLimit: 20, phoneWordLimit: 5 })
+  })
+
+  it("lets a phone send up to the whole bowl when the limit is off", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 }))
+    renderWithSound(<App />)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.limitWordsPerPhoneLabel(5)))
+
+    click(copy.gameSetup.startButton)
+
+    expect(await screen.findByText("ABCD")).toBeInTheDocument()
+    const [, init] = fetchMock.mock.calls[0]
+    expect(JSON.parse(init.body)).toEqual({ wordLimit: 20 })
   })
 })

@@ -4,6 +4,7 @@ import WordEntryScreen from "./components/WordEntryScreen.tsx"
 import GameSetupScreen from "./components/GameSetupScreen.tsx"
 import GameplayScreen from "./components/GameplayScreen.tsx"
 import Footer from "./components/Footer.tsx"
+import JoinScreen from "./components/JoinScreen.tsx"
 import { LocalWordSource } from "./wordSources/LocalWordSource.ts"
 import { copy } from "./copy/en.ts"
 import type {
@@ -20,6 +21,7 @@ import {
 import { generateWord } from "./words/generateWord.ts"
 import { useSoundEffects } from "./hooks/useSoundEffects.tsx"
 import { useRoom, type RoomState } from "./hooks/useRoom.ts"
+import { roomCodeFromUrl } from "./rooms/joinUrl.ts"
 
 type ScreenProps = {
   source: WordSource
@@ -78,6 +80,7 @@ const defaultGameConfig: GameConfig = {
   hideWordsDuringEntry: true,
   generateAllWords: false,
   collectWordsFromPhones: false,
+  limitWordsPerPhone: true,
   useCustomRoomCode: false,
   customRoomCode: "",
 }
@@ -99,6 +102,9 @@ function App() {
   // The room phones add prompts to, when the host asked for one.
   const { room, openRoom, clearRoom } = useRoom()
   const started = (activeScreen !== "start")
+  // Set when a guest opened the host's join link: this phone adds prompts
+  // to that room instead of running a game.
+  const [joinCode] = useState(() => roomCodeFromUrl())
 
   function resetSource() {
     setSource(() => new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
@@ -144,8 +150,12 @@ function App() {
     })
     // With every prompt generated, there's nothing left for phones to add.
     if (newConfig.collectWordsFromPhones && !newConfig.generateAllWords) {
-      const wordLimit = newConfig.totalPlayers * newConfig.wordsPerPlayer
-      openRoom(wordLimit, newConfig.useCustomRoomCode ? newConfig.customRoomCode : undefined)
+      openRoom({
+        wordLimit: newConfig.totalPlayers * newConfig.wordsPerPlayer,
+        // Each phone sends one player's share of the bowl, unless people share phones.
+        phoneWordLimit: newConfig.limitWordsPerPhone ? newConfig.wordsPerPlayer : undefined,
+        code: newConfig.useCustomRoomCode ? newConfig.customRoomCode : undefined,
+      })
     } else {
       clearRoom()
     }
@@ -217,6 +227,17 @@ function App() {
       setSavedGame(loadGame())
       switchScreen("start")
     }
+  }
+
+  if (joinCode !== null) {
+    return (
+      <main className="app">
+        <div className="app__inner">
+          <JoinScreen code={joinCode} />
+        </div>
+        <Footer showLogo={true} />
+      </main>
+    )
   }
 
   return (

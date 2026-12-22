@@ -23,6 +23,7 @@ const config: GameConfig = {
   hideWordsDuringEntry: false,
   generateAllWords: false,
   collectWordsFromPhones: true,
+  limitWordsPerPhone: true,
   useCustomRoomCode: false,
   customRoomCode: "",
 }
@@ -154,5 +155,54 @@ describe("WordEntryScreen prompt input", () => {
     renderScreen({ status: "off" })
 
     expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toHaveAttribute("placeholder", copy.wordEntry.placeholder)
+  })
+})
+
+describe("WordEntryScreen focus", () => {
+  const input = () => screen.getByLabelText(copy.wordEntry.inputLabel)
+  const addButton = () => screen.getByRole("button", { name: copy.wordEntry.addButton })
+  const generateButton = () => screen.getByRole("button", { name: copy.wordEntry.generateButton })
+
+  it("moves to + after generating, then back to Generate after adding", () => {
+    renderScreen({ status: "off" })
+
+    fireEvent.click(generateButton())
+    expect(addButton()).toHaveFocus()
+
+    fireEvent.click(addButton())
+    expect(generateButton()).toHaveFocus()
+    expect(screen.getAllByRole("listitem")).toHaveLength(1)
+  })
+
+  it("goes back to the field after adding a typed prompt", () => {
+    renderScreen({ status: "off" })
+    fireEvent.click(generateButton())
+
+    // Editing the generated prompt makes it a typed one.
+    fireEvent.change(input(), { target: { value: "Cats" } })
+    fireEvent.click(addButton())
+
+    expect(input()).toHaveFocus()
+  })
+
+  it("puts a tapped prompt back in the field to change", () => {
+    renderScreen({ status: "off" })
+    fireEvent.change(input(), { target: { value: "Cats" } })
+    fireEvent.click(addButton())
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+
+    expect(input()).toHaveValue("Cats")
+    expect(input()).toHaveFocus()
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0)
+  })
+
+  it("moves to Done once the bowl is full", () => {
+    renderScreen({ status: "off" }, new LocalWordSource(1))
+
+    fireEvent.click(generateButton())
+    fireEvent.click(addButton())
+
+    expect(screen.getByRole("button", { name: copy.wordEntry.doneButton })).toHaveFocus()
   })
 })
