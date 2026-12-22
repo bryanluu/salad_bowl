@@ -23,6 +23,7 @@ const config: GameConfig = {
   hideWordsDuringEntry: false,
   generateAllWords: false,
   collectWordsFromPhones: true,
+  limitWordsPerPhone: true,
   useCustomRoomCode: false,
   customRoomCode: "",
 }

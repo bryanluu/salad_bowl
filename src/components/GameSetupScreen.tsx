@@ -236,6 +236,21 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
 
         {collectsFromPhones && (
           <div className="field-row">
+            <label className="field-row__label" htmlFor="limit-words-per-phone">
+              {copy.gameSetup.limitWordsPerPhoneLabel(newConfig.wordsPerPlayer)}
+            </label>
+            <input
+              id="limit-words-per-phone"
+              className="checkbox"
+              type="checkbox"
+              checked={newConfig.limitWordsPerPhone}
+              onChange={(e) => editConfig("limitWordsPerPhone", e.target.checked)}
+            />
+          </div>
+        )}
+
+        {collectsFromPhones && (
+          <div className="field-row">
             <label className="field-row__label" htmlFor="use-custom-room-code">
               {copy.gameSetup.customRoomCode.label}
             </label>

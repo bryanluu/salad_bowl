@@ -22,8 +22,9 @@ function apiUrl(path: string): string {
 export type NewRoom = {
   // How many prompts the whole bowl holds.
   wordLimit: number
-  // How many prompts one phone can send.
-  phoneWordLimit: number
+  // How many prompts one phone can send. Without it, a phone can send up
+  // to the space left in the bowl.
+  phoneWordLimit?: number
   // Without a code, the server picks a random one.
   code?: string
 }

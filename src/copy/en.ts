@@ -59,6 +59,7 @@ export const copy = {
   },
   gameSetup: {
     collectWordsFromPhonesLabel: "Collect prompts from phones?",
+    limitWordsPerPhoneLabel: (count: number) => `Limit each phone to ${count} prompts?`,
     customRoomCode: {
       available: "This code is free.",
       checking: "Checking the code…",

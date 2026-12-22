@@ -29,6 +29,7 @@ function buildSavedGame(overrides: Partial<SavedGame> = {}): SavedGame {
       hideWordsDuringEntry: true,
       generateAllWords: false,
       collectWordsFromPhones: false,
+      limitWordsPerPhone: true,
       useCustomRoomCode: false,
       customRoomCode: "",
     },
@@ -258,5 +259,19 @@ describe("App rooms", () => {
     const [, init] = fetchMock.mock.calls[0]
     // The default game: 4 players with 5 prompts each.
     expect(JSON.parse(init.body)).toEqual({ wordLimit: 20, phoneWordLimit: 5 })
+  })
+
+  it("lets a phone send up to the whole bowl when the limit is off", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 }))
+    renderWithSound(<App />)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.limitWordsPerPhoneLabel(5)))
+
+    click(copy.gameSetup.startButton)
+
+    expect(await screen.findByText("ABCD")).toBeInTheDocument()
+    const [, init] = fetchMock.mock.calls[0]
+    expect(JSON.parse(init.body)).toEqual({ wordLimit: 20 })
   })
 })

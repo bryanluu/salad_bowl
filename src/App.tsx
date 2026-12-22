@@ -80,6 +80,7 @@ const defaultGameConfig: GameConfig = {
   hideWordsDuringEntry: true,
   generateAllWords: false,
   collectWordsFromPhones: false,
+  limitWordsPerPhone: true,
   useCustomRoomCode: false,
   customRoomCode: "",
 }
@@ -151,8 +152,8 @@ function App() {
     if (newConfig.collectWordsFromPhones && !newConfig.generateAllWords) {
       openRoom({
         wordLimit: newConfig.totalPlayers * newConfig.wordsPerPlayer,
-        // Each phone sends one player's share of the bowl.
-        phoneWordLimit: newConfig.wordsPerPlayer,
+        // Each phone sends one player's share of the bowl, unless people share phones.
+        phoneWordLimit: newConfig.limitWordsPerPhone ? newConfig.wordsPerPlayer : undefined,
         code: newConfig.useCustomRoomCode ? newConfig.customRoomCode : undefined,
       })
     } else {

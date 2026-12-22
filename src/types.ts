@@ -34,6 +34,9 @@ export interface GameConfig {
   generateAllWords: boolean
   // Players add prompts from their own phones, using a room code.
   collectWordsFromPhones: boolean
+  // Each phone can send only one player's share (wordsPerPlayer). Off lets
+  // people share a phone: one phone can send up to the space left.
+  limitWordsPerPhone: boolean
   // The host picks the room code instead of getting a random one.
   useCustomRoomCode: boolean
   // Kept while useCustomRoomCode is off, so ticking it again restores it.

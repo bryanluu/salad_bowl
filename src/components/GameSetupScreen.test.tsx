@@ -21,6 +21,7 @@ const config: GameConfig = {
   hideWordsDuringEntry: true,
   generateAllWords: false,
   collectWordsFromPhones: false,
+  limitWordsPerPhone: true,
   useCustomRoomCode: false,
   customRoomCode: "",
 }
@@ -57,6 +58,38 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   fetchMock.mockReset()
+})
+
+describe("GameSetupScreen per-phone limit", () => {
+  const limitLabel = (count: number) => copy.gameSetup.limitWordsPerPhoneLabel(count)
+
+  it("is offered, ticked, only when collecting prompts from phones", () => {
+    renderSetup()
+    expect(screen.queryByLabelText(limitLabel(5))).not.toBeInTheDocument()
+
+    tick(copy.gameSetup.collectWordsFromPhonesLabel)
+
+    expect(screen.getByLabelText(limitLabel(5))).toBeChecked()
+  })
+
+  it("names the prompts per player", () => {
+    renderSetup()
+    tick(copy.gameSetup.collectWordsFromPhonesLabel)
+
+    fireEvent.click(screen.getByRole("button", { name: copy.stepper.increaseLabel(copy.gameSetup.stepperNames.wordsPerPlayer) }))
+
+    expect(screen.getByLabelText(limitLabel(6))).toBeInTheDocument()
+  })
+
+  it("can be turned off, for sharing phones", () => {
+    const onSubmit = renderSetup()
+    tick(copy.gameSetup.collectWordsFromPhonesLabel)
+    tick(limitLabel(5))
+
+    fireEvent.click(startButton())
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ limitWordsPerPhone: false }))
+  })
 })
 
 describe("GameSetupScreen custom room code", () => {

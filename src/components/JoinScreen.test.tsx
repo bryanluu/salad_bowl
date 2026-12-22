@@ -68,11 +68,12 @@ describe("JoinScreen", () => {
     expect(sendButton()).toBeDisabled()
   })
 
-  it("counts against the whole bowl when phones have no limit", async () => {
+  it("counts against the space left in the bowl when phones have no limit", async () => {
     room = { status: "open", wordLimit: 20, phoneWordLimit: null }
+    phoneWords.set("another-phone", ["Cats", "Dogs", "Mice"])
     await renderOpenRoom()
 
-    expect(screen.getByText(copy.wordEntry.counter(0, 20))).toBeInTheDocument()
+    expect(screen.getByText(copy.wordEntry.counter(0, 17))).toBeInTheDocument()
   })
 
   it("sends the list and says so", async () => {

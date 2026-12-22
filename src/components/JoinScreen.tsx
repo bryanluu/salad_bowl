@@ -84,8 +84,10 @@ function JoinScreen({ code }: { code: string }) {
       if (room === null) return { status: "not-found" }
       if (room.status === "closed") return { status: "closed" }
       const savedWords = await getPhoneWords(code, phoneIdFor(code))
-      // Without a per-phone limit, a phone can send up to the whole bowl.
-      return { status: "open", phoneWordLimit: room.phoneWordLimit ?? room.wordLimit, savedWords }
+      // Without a per-phone limit, a phone can fill what other phones left.
+      // Others may send more while this page is open; the server says so then.
+      const spaceLeft = room.wordLimit - (room.wordCount - savedWords.length)
+      return { status: "open", phoneWordLimit: room.phoneWordLimit ?? spaceLeft, savedWords }
     }
 
     load().then(
