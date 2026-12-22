@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest"
+import { copy } from "./en.ts"
+
+describe("word counters", () => {
+  it("counts the host's bowl toward its size", () => {
+    expect(copy.wordEntry.counter(3, 20)).toBe("3 of 20 in the bowl")
+  })
+
+  it("shows a phone's limit as a maximum", () => {
+    const { limited } = copy.join.counter
+    expect(limited(0, 5)).toBe("Up to 5 prompts")
+    expect(limited(0, 1)).toBe("Up to 1 prompt")
+    expect(limited(3, 5)).toBe("3 added · max 5")
+    expect(limited(5, 5)).toBe("5 added · max reached")
+  })
+
+  it("counts down the bowl's space without a limit", () => {
+    const { open } = copy.join.counter
+    expect(open(0, 17)).toBe("Room for 17 prompts")
+    expect(open(0, 1)).toBe("Room for 1 prompt")
+    expect(open(3, 17)).toBe("3 added · 14 spots left")
+    expect(open(3, 4)).toBe("3 added · 1 spot left")
+    expect(open(3, 3)).toBe("3 added · bowl full")
+    expect(open(0, 0)).toBe("Bowl full")
+  })
+})
+
+describe("duplicate message", () => {
+  it("lists the prompts", () => {
+    const message = copy.join.errors["duplicate-words"]
+    expect(message(["Cats"])).toBe('Someone already sent "Cats". Swap it for something else.')
+    expect(message(["Cats", "Dogs", "Mice"])).toBe('Someone already sent "Cats", "Dogs" and "Mice". Swap them for something else.')
+  })
+})

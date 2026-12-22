@@ -65,7 +65,7 @@ describe("JoinScreen", () => {
     await renderOpenRoom()
 
     expect(screen.getByText(copy.join.roomLabel("PARTY"))).toBeInTheDocument()
-    expect(screen.getByText(copy.wordEntry.counter(0, 3))).toBeInTheDocument()
+    expect(screen.getByText(copy.join.counter.limited(0, 3))).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /send/i })).not.toBeInTheDocument()
   })
 
@@ -74,7 +74,7 @@ describe("JoinScreen", () => {
     phoneWords.set("another-phone", ["Cats", "Dogs", "Mice"])
     await renderOpenRoom()
 
-    expect(screen.getByText(copy.wordEntry.counter(0, 17))).toBeInTheDocument()
+    expect(screen.getByText(copy.join.counter.open(0, 17))).toBeInTheDocument()
   })
 
   it("saves the list by itself after each change", async () => {
@@ -153,7 +153,7 @@ describe("JoinScreen", () => {
 
     expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: copy.wordEntry.generateButton })).not.toBeInTheDocument()
-    expect(screen.getByText(copy.wordEntry.counter(3, 3))).toBeInTheDocument()
+    expect(screen.getByText(copy.join.counter.limited(3, 3))).toBeInTheDocument()
   })
 
   it("moves to + after generating, then back to Generate after adding", async () => {

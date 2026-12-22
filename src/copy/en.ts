@@ -1,3 +1,8 @@
+// "1 prompt", "2 prompts".
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`
+}
+
 // "Cats", "Cats and Dogs", or "Cats, Dogs and Mice", each in quotes.
 function listWords(words: readonly string[]): string {
   const quoted = words.map((word) => `"${word}"`)
@@ -115,6 +120,20 @@ export const copy = {
     increaseLabel: (name: string) => `Increase ${name}`,
   },
   join: {
+    counter: {
+      // Each phone can send up to `limit`.
+      limited: (count: number, limit: number) => {
+        if (count === 0) return `Up to ${plural(limit, "prompt", "prompts")}`
+        if (count >= limit) return `${count} added · max reached`
+        return `${count} added · max ${limit}`
+      },
+      // No per-phone limit: `space` is what this phone can fill in the bowl.
+      open: (count: number, space: number) => {
+        if (count >= space) return count === 0 ? "Bowl full" : `${count} added · bowl full`
+        if (count === 0) return `Room for ${plural(space, "prompt", "prompts")}`
+        return `${count} added · ${plural(space - count, "spot", "spots")} left`
+      },
+    },
     closed: {
       message: "The host already started the game, so the bowl is closed. Have fun!",
       title: "Prompts are locked",
@@ -151,7 +170,7 @@ export const copy = {
   },
   wordEntry: {
     addButton: "Add prompt",
-    counter: (count: number, total: number) => `${count} / ${total} prompts`,
+    counter: (count: number, total: number) => `${count} of ${total} in the bowl`,
     doneButton: "Done",
     errors: {
       duplicate: "Already in the bowl.",

@@ -17,7 +17,8 @@ type JoinState =
   | { status: "not-found" }
   | { status: "closed" }
   | { status: "unreachable" }
-  | { status: "open"; phoneWordLimit: number; savedWords: Word[] }
+  // `limited`: the room limits each phone, rather than only the bowl.
+  | { status: "open"; phoneWordLimit: number; limited: boolean; savedWords: Word[] }
 
 // How long the list must stay unchanged before it's saved, so adding a few
 // prompts quickly sends one request, not one per prompt.
@@ -97,7 +98,12 @@ function JoinScreen({ code, saveDelay = saveDelayMs, recheckDelay = recheckDelay
       // Without a per-phone limit, a phone can fill what other phones left.
       // Others may send more while this page is open; the server says so then.
       const spaceLeft = room.wordLimit - (room.wordCount - savedWords.length)
-      return { status: "open", phoneWordLimit: room.phoneWordLimit ?? spaceLeft, savedWords }
+      return {
+        status: "open",
+        phoneWordLimit: room.phoneWordLimit ?? spaceLeft,
+        limited: room.phoneWordLimit !== null,
+        savedWords,
+      }
     }
 
     load().then(
@@ -138,6 +144,7 @@ function JoinScreen({ code, saveDelay = saveDelayMs, recheckDelay = recheckDelay
         <JoinForm
           code={code}
           phoneWordLimit={state.phoneWordLimit}
+          limited={state.limited}
           savedWords={state.savedWords}
           saveDelay={saveDelay}
           recheckDelay={recheckDelay}
@@ -150,6 +157,7 @@ function JoinScreen({ code, saveDelay = saveDelayMs, recheckDelay = recheckDelay
 type JoinFormProps = {
   code: string
   phoneWordLimit: number
+  limited: boolean
   // What the server already has from this phone.
   savedWords: Word[]
   saveDelay: number
@@ -159,7 +167,7 @@ type JoinFormProps = {
 }
 
 // The list saves itself: there's no Send button for a guest to forget.
-function JoinForm({ code, phoneWordLimit, savedWords, saveDelay, recheckDelay, onRoomGone }: JoinFormProps) {
+function JoinForm({ code, phoneWordLimit, limited, savedWords, saveDelay, recheckDelay, onRoomGone }: JoinFormProps) {
   const [words, setWords] = useState<Word[]>(savedWords)
   // What the server has now. When it differs from `words`, a save is due.
   const [savedList, setSavedList] = useState<Word[]>(savedWords)
@@ -313,7 +321,9 @@ function JoinForm({ code, phoneWordLimit, savedWords, saveDelay, recheckDelay, o
         flagged={problem?.reason === "duplicate-words" ? problem.words : []}
       />
 
-      <p className="counter">{copy.wordEntry.counter(count, phoneWordLimit)}</p>
+      <p className="counter">
+        {limited ? copy.join.counter.limited(count, phoneWordLimit) : copy.join.counter.open(count, phoneWordLimit)}
+      </p>
 
       {!full &&
         <button
