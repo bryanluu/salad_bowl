@@ -22,7 +22,8 @@ import { generateWord } from "./words/generateWord.ts"
 import { useSoundEffects } from "./hooks/useSoundEffects.tsx"
 import { useRoom, type RoomState } from "./hooks/useRoom.ts"
 import { roomCodeFromUrl } from "./rooms/joinUrl.ts"
-import { flags } from "./flags.ts"
+import { flags, isFlagsPage } from "./flags.ts"
+import FlagsScreen from "./components/FlagsScreen.tsx"
 
 type ScreenProps = {
   source: WordSource
@@ -230,6 +231,17 @@ function App() {
       setSavedGame(loadGame())
       switchScreen("start")
     }
+  }
+
+  if (isFlagsPage()) {
+    return (
+      <main className="app">
+        <div className="app__inner">
+          <FlagsScreen />
+        </div>
+        <Footer showLogo={true} />
+      </main>
+    )
   }
 
   if (joinCode !== null) {

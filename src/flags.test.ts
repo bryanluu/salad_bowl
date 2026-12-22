@@ -1,21 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { readFlags, type Flags } from "./flags.ts"
+import { isFlagsPage, readFlags, readOverrides, saveOverride, type Flags } from "./flags.ts"
+import { memoryStorage } from "./test/memoryStorage.ts"
 
 const off: Flags = { phones: false }
 const on: Flags = { phones: true }
-
-// A Storage stand-in, so each test starts empty.
-function memoryStorage(initial: Record<string, string> = {}): Storage {
-  const items = new Map(Object.entries(initial))
-  return {
-    get length() { return items.size },
-    clear: () => items.clear(),
-    getItem: (key) => items.get(key) ?? null,
-    key: (index) => [...items.keys()][index] ?? null,
-    removeItem: (key) => { items.delete(key) },
-    setItem: (key, value) => { items.set(key, value) },
-  }
-}
 
 describe("readFlags", () => {
   it("uses the build's defaults", () => {
@@ -48,5 +36,33 @@ describe("readFlags", () => {
     broken.getItem = () => { throw new Error("denied") }
     broken.setItem = () => { throw new Error("denied") }
     expect(readFlags("?flags=phones", broken, off)).toEqual(on)
+  })
+})
+
+describe("saveOverride", () => {
+  it("saves an override, and clears it back to the default", () => {
+    const storage = memoryStorage()
+    expect(saveOverride("phones", true, storage)).toBe(true)
+    expect(readOverrides(storage)).toEqual({ phones: true })
+    expect(readFlags("", storage, off)).toEqual(on)
+
+    saveOverride("phones", null, storage)
+    expect(readOverrides(storage)).toEqual({})
+    expect(readFlags("", storage, off)).toEqual(off)
+  })
+
+  it("reports storage it can't write", () => {
+    const broken = memoryStorage()
+    broken.setItem = () => { throw new Error("denied") }
+    expect(saveOverride("phones", true, broken)).toBe(false)
+  })
+})
+
+describe("isFlagsPage", () => {
+  it("is the app opened with ?flags and no value", () => {
+    expect(isFlagsPage("?flags")).toBe(true)
+    expect(isFlagsPage("?flags=")).toBe(true)
+    expect(isFlagsPage("?flags=phones")).toBe(false)
+    expect(isFlagsPage("")).toBe(false)
   })
 })

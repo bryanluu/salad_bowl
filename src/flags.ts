@@ -6,8 +6,9 @@
 // published game hides them.
 //
 // One browser can override a default, to test a hidden feature on the live
-// site: open the game with `?flags=phones` to turn it on, or `?flags=-phones`
-// to turn it off again. The override is kept in localStorage.
+// site: the flags page (`?flags`) has a switch for each, and a link can carry
+// one (`?flags=phones` on, `?flags=-phones` off). Overrides are kept in
+// localStorage.
 //
 // Flags only hide UI. The server is public and keeps its own checks.
 // A flag is temporary: once its feature ships, delete the flag and the checks
@@ -24,7 +25,7 @@ export const buildDefaults: Flags = {
   phones: import.meta.env.VITE_FLAG_PHONES === "on",
 }
 
-const flagNames = Object.keys(buildDefaults) as FlagName[]
+export const flagNames = Object.keys(buildDefaults) as FlagName[]
 
 const STORAGE_KEY = "salad-bowl:flags"
 
@@ -34,7 +35,7 @@ function isFlagName(name: string): name is FlagName {
 
 // This browser's overrides, like { "phones": true }. Anything malformed is
 // ignored, and storage that can't be read means no overrides.
-function readOverrides(storage: Storage): Partial<Flags> {
+export function readOverrides(storage: Storage = window.localStorage): Partial<Flags> {
   try {
     const parsed: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? "{}")
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {}
@@ -76,6 +77,29 @@ export function readFlags(
     }
   }
   return { ...defaults, ...overrides }
+}
+
+// Overrides a flag in this browser (true or false), or goes back to the
+// build's default (null). Returns false when storage can't be written.
+export function saveOverride(
+  name: FlagName,
+  on: boolean | null,
+  storage: Storage = window.localStorage,
+): boolean {
+  const overrides = readOverrides(storage)
+  if (on === null) delete overrides[name]
+  else overrides[name] = on
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(overrides))
+    return true
+  } catch {
+    return false
+  }
+}
+
+// The flags page: the app opened with `?flags` and no value.
+export function isFlagsPage(search = window.location.search): boolean {
+  return new URLSearchParams(search).get("flags") === ""
 }
 
 // The flags for this visit, read once when the app loads. Tests change them

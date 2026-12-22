@@ -119,6 +119,26 @@ export const copy = {
     decreaseLabel: (name: string) => `Decrease ${name}`,
     increaseLabel: (name: string) => `Increase ${name}`,
   },
+  // The hidden flags page (`?flags`), for testing unreleased features.
+  flags: {
+    title: "Feature flags",
+    hint: "Hidden features, for testing. Changes apply to this browser only, and reload the game.",
+    labels: {
+      phones: "Phones",
+    },
+    descriptions: {
+      phones: "Collect prompts from guests' phones, with a room code and QR code.",
+    },
+    source: {
+      build: (on: boolean) => `${on ? "On" : "Off"} by default`,
+      override: (on: boolean, defaultOn: boolean) =>
+        `${on ? "On" : "Off"} in this browser (default: ${defaultOn ? "on" : "off"})`,
+    },
+    resetButton: "Reset to default",
+    resetLabel: (name: string) => `Reset ${name} to default`,
+    saveFailed: "Couldn't save: this browser's storage is off.",
+    backLink: "Back to the game",
+  },
   join: {
     counter: {
       // Each phone can add up to `limit`.

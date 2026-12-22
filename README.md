@@ -104,15 +104,19 @@ suite: setup's phone options, rooms and the join page.
   `.env.development` turns it on, so `npm run dev` and the Tailscale preview
   show the feature; the GitHub Pages build leaves it unset, so the published
   game hides it.
-- **Try it on the live game:** open it with `?flags=phones` to turn the flag on
-  in that browser, and `?flags=-phones` to turn it off. The choice is kept in
-  `localStorage`. While it's on only that way, join links and QR codes carry
-  `&flags=phones`, so guests' phones see the join page too.
+- **Try it on the live game:** open the hidden flags page,
+  <https://bryanluu.github.io/salad_bowl/?flags>, and switch a flag on or off
+  for that browser; **Reset to default** goes back to the build's value. The
+  choice is kept in `localStorage`. A link can do the same: `?flags=phones`
+  turns it on, `?flags=-phones` off. While a flag is on only that way, join
+  links and QR codes carry `&flags=phones`, so guests' phones see the join
+  page too.
 - **Ship it:** set `VITE_FLAG_PHONES: "on"` in the Pages build
   (`.github/workflows/build_and_deploy.yml`). Once it's been out for a while,
   delete the flag and every check that reads it.
 - **Add one:** add it to `FlagName` and `buildDefaults` in `src/flags.ts`, with
-  a comment on what it hides and its ticket, and to `.env.development`.
+  a comment on what it hides and its ticket, to `.env.development`, and its
+  label and description to `copy.flags` in `src/copy/en.ts` for the flags page.
   Tests run with every flag on, like development; turn one off in a test with
   `setFlag` from `src/test/flags.ts`.
 

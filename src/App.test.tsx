@@ -248,6 +248,18 @@ describe("App rooms", () => {
     }
   })
 
+  it("opens the flags page at ?flags", () => {
+    window.history.replaceState(null, "", "?flags")
+    try {
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("heading", { name: copy.flags.title })).toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: copy.start.button })).not.toBeInTheDocument()
+    } finally {
+      window.history.replaceState(null, "", "/")
+    }
+  })
+
   it("opens the start screen from a join link while the phones flag is off", () => {
     setFlag("phones", false)
     window.history.replaceState(null, "", "?room=party")
