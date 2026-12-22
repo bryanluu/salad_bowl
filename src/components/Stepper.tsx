@@ -1,4 +1,6 @@
+import { Minus, Plus } from "lucide-react"
 import { copy } from "../copy/en.ts"
+import { iconSize } from "./iconSize.ts"
 
 interface StepperProps {
   /** Human-readable name of what this stepper controls, e.g. "total players".
@@ -39,7 +41,7 @@ function Stepper({
         aria-label={copy.stepper.decreaseLabel(label)}
         disabled={value <= min}
       >
-        &minus;
+        <Minus size={iconSize} aria-hidden="true" />
       </button>
       <span className="stepper__value">{formatValue(value)}</span>
       <button
@@ -49,7 +51,7 @@ function Stepper({
         aria-label={copy.stepper.increaseLabel(label)}
         disabled={value >= max}
       >
-        +
+        <Plus size={iconSize} aria-hidden="true" />
       </button>
     </div>
   )
