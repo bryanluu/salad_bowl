@@ -245,7 +245,8 @@ describe("WordEntryScreen with prompts hidden", () => {
     expect(input()).toHaveFocus()
     expect(source.getWords()).toEqual(["Cats"])
     expect(screen.getByText(copy.wordEntry.turnCounter(0, 2, 1, 4))).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: copy.wordEntry.passButton })).not.toBeInTheDocument()
+    // Nothing to pass yet for the next player.
+    expect(passButton()).toBeDisabled()
   })
 
   it("moves to Pass the phone once a player has added their share", () => {
@@ -269,6 +270,14 @@ describe("WordEntryScreen with prompts hidden", () => {
 
     expect(shownPrompts()).toEqual(["Cats", "Dogs"])
     expect(source.getWords()).toEqual(["Cats", "Dogs"])
+  })
+
+  it("shows Pass the phone instead of Done until the bowl is full", () => {
+    renderHidden()
+    addPrompt("Cats")
+
+    expect(passButton()).toBeEnabled()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.doneButton })).not.toBeInTheDocument()
   })
 
   it("moves to Done for the last player, once the bowl is full", () => {

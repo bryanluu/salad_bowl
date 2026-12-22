@@ -251,21 +251,29 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
           {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
         </button>}
 
-      {hiding && turnWords.length > 0 && count < source.maxWords &&
-        <button className="btn btn--secondary" type="button" ref={passButtonRef} onClick={handlePass}>
+      {/* With hiding on, the main button passes the phone until the bowl
+          is full; then the last player gets Done. */}
+      {hiding && count < source.maxWords ?
+        <button
+          className="btn btn--primary"
+          type="button"
+          ref={passButtonRef}
+          disabled={turnWords.length === 0}
+          onClick={handlePass}
+        >
           {copy.wordEntry.passButton}
+        </button>
+        :
+        <button
+          className="btn btn--primary"
+          type="button"
+          ref={doneButtonRef}
+          disabled={!bowlValidation.ok}
+          aria-describedby={showBowlError ? "done-error" : undefined}
+          onClick={handleDone}
+        >
+          {copy.wordEntry.doneButton}
         </button>}
-
-      <button
-        className="btn btn--primary"
-        type="button"
-        ref={doneButtonRef}
-        disabled={!bowlValidation.ok}
-        aria-describedby={showBowlError ? "done-error" : undefined}
-        onClick={handleDone}
-      >
-        {copy.wordEntry.doneButton}
-      </button>
     </section>
   )
 }
