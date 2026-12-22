@@ -30,7 +30,9 @@ const recheckDelayMs = 3000
 
 // Same prompts in the same order: has the list changed since the last save?
 // Not `a === b`, which only checks whether they're the same array object:
-// ["Cats"] === ["Cats"] is false.
+// ["Cats"] === ["Cats"] is false. Order counts so the server's copy matches
+// the screen after a reload: tap-to-edit re-adds a prompt at the end, and
+// that reorder gets saved too. The game itself shuffles the bowl anyway.
 function sameWords(a: readonly Word[], b: readonly Word[]): boolean {
   return a.length === b.length && a.every((word, i) => word === b[i])
 }
