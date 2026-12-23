@@ -95,6 +95,10 @@ export const copy = {
     shuffleTeamOrderLabel: "Random order?",
     // Starting the game itself comes later: in the lobby, or on word entry.
     startButton: "Create game",
+    // Settings are kept through a reload, so this is the way back to the
+    // defaults.
+    resetButton: "Reset to defaults",
+    resetConfirm: "Reset every setting to its default?",
     // What each stepper changes, read out by screen readers in its buttons'
     // names, like "Increase total players".
     stepperNames: {
@@ -127,6 +131,10 @@ export const copy = {
     newGameButton: "New game",
     resumeButton: "Resume game",
     replaceSaveConfirm: "Start a new game? This will replace your saved game.",
+    // The page reloaded (or the browser closed) during a turn. Cancel stays
+    // on the start screen, where Resume still works. (Between turns, a
+    // reload goes straight back without asking: nothing is lost.)
+    reloadMidTurnConfirm: "The page reloaded mid-turn, so this turn's progress is lost. Start this turn again? (Cancel returns to Start.)",
     title: "Salad Bowl"
   },
   stepper: {

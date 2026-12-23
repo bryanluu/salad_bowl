@@ -10,6 +10,7 @@
 // should ever take the game down. Saving and clearing fail silently;
 // loading returns `null` (and clears a bad entry).
 import type { GameConfig, Round, Scores, Team, Word } from "../types.ts"
+import { isRecent } from "./recent.ts"
 
 // Change whenever GameplaySnapshot, GameConfig, or the types they use change
 // shape or meaning: an old save is rejected (not migrated), so a change costs
@@ -141,6 +142,44 @@ function isSavedGame(value: unknown): value is SavedGame {
   if (game.currentWord !== null && typeof game.currentWord !== "string") return false
 
   return isConsistent(game as SavedGame)
+}
+
+// Where a game on screen is: mid-turn, or between turns (a curtain or the
+// scoreboard). Set by gameplay as it goes, and cleared whenever it's left on
+// purpose (Quit, the logo, Home, finishing). Still set on load means the page
+// reloaded or closed mid-game, rather than the game being quit; a quit keeps
+// the save too, so the save alone can't tell them apart.
+export type Playing = "turn" | "between"
+
+const PLAYING_KEY = "salad-bowl:playing"
+
+export function setPlaying(playing: Playing | null): void {
+  try {
+    if (playing) localStorage.setItem(PLAYING_KEY, JSON.stringify({ playing, at: Date.now() }))
+    else localStorage.removeItem(PLAYING_KEY)
+  } catch {
+    // Best-effort: without it, a reload just shows the start screen's Resume.
+  }
+}
+
+// Only while recent (see recent.ts): a game left days ago isn't a reload.
+export function wasPlaying(): Playing | null {
+  try {
+    const marker = JSON.parse(localStorage.getItem(PLAYING_KEY) ?? "null") as unknown
+    if (typeof marker !== "object" || marker === null) return null
+    const { playing, at } = marker as Record<string, unknown>
+    if (!isRecent(at)) return null
+    return playing === "turn" || playing === "between" ? playing : null
+  } catch {
+    return null
+  }
+}
+
+// A game whose last round is over: its save is the final scores, kept until
+// they're left. Only round 3 ends with an empty bowl; earlier rounds refill
+// it at once.
+export function isFinished(game: SavedGame): boolean {
+  return game.round === 3 && game.bowl.length === 0 && game.currentWord === null
 }
 
 export function saveGame(game: SavedGame): void {

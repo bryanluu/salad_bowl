@@ -7,7 +7,8 @@ import type { Team } from "./types.ts"
 import {
   SAVE_VERSION,
   saveGame,
-  clearGame,
+  loadGame,
+  setPlaying,
   type SavedGame,
 } from "./persistence/gameStorage.ts"
 import { renderWithSound } from "./test/renderWithSound.tsx"
@@ -150,34 +151,165 @@ describe("App save & resume", () => {
     expect(saved.currentWord).toBeNull()
   })
 
-  it("leaves setup without asking, keeping an older save and the settings", () => {
+  it("leaves setup without asking, keeping an older save", () => {
     saveGame(buildSavedGame())
     renderWithSound(<App />)
     click(copy.start.newGameButton) // confirm accepted → game setup
     vi.mocked(window.confirm).mockClear()
 
-    fireEvent.click(screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel))
     click(copy.footer.quitLabel)
 
     expect(window.confirm).not.toHaveBeenCalled()
     expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
-    click(copy.start.newGameButton)
-    expect(screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel)).not.toBeChecked()
   })
 
-  it("leaves a finished game without asking", () => {
-    saveGame(buildSavedGame())
+  it("starts setup from the defaults when entered from the start screen", () => {
     renderWithSound(<App />)
-    click(copy.start.resumeButton)
-    // The last round clears the save, which is how App tells the final
-    // scores from a game that's still going.
-    clearGame()
+    click(copy.start.hostButton)
+    const shuffle = () => screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel)
+    expect(shuffle()).toBeChecked() // the default
+    fireEvent.click(shuffle())
+    click(copy.footer.quitLabel)
+
+    click(copy.start.hostButton)
+
+    expect(shuffle()).toBeChecked()
+  })
+
+  // The last round: every prompt won, on the final scores.
+  const finishedGame = () => buildSavedGame({
+    round: 3,
+    bowl: [],
+    currentWord: null,
+    turnEnded: false,
+    roundJustEnded: true,
+    scores: [
+      { id: "team-a", name: "Red Team", rounds: [1, 1, 1] },
+      { id: "team-b", name: "Blue Team", rounds: [0, 1, 0] },
+    ],
+  })
+
+  it("comes straight back to the final scores after a reload", () => {
+    saveGame(finishedGame())
+    setPlaying("between") // gameplay marks the final scores like any curtain
+
+    renderWithSound(<App />)
+
+    expect(screen.getByRole("heading", { name: copy.gameplay.scoreboard.title(3) })).toBeInTheDocument()
+  })
+
+  it("leaves a finished game without asking, and forgets it", () => {
+    saveGame(finishedGame())
+    setPlaying("between") // gameplay marks the final scores like any curtain
+    renderWithSound(<App />)
 
     click(copy.footer.quitLabel)
 
     expect(window.confirm).not.toHaveBeenCalled()
     expect(screen.getByRole("heading", { name: copy.start.title })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: copy.start.resumeButton })).not.toBeInTheDocument()
+    expect(loadGame()).toBeNull()
+  })
+
+  it("forgets a finished game from its Home button", () => {
+    saveGame(finishedGame())
+    setPlaying("between") // gameplay marks the final scores like any curtain
+    renderWithSound(<App />)
+
+    click(copy.gameplay.scoreboard.button.home)
+
+    expect(screen.getByRole("heading", { name: copy.start.title })).toBeInTheDocument()
+    expect(loadGame()).toBeNull()
+  })
+
+  it("forgets a finished game for a rematch, keeping its settings", () => {
+    saveGame(finishedGame())
+    setPlaying("between") // gameplay marks the final scores like any curtain
+    renderWithSound(<App />)
+
+    click(copy.gameplay.scoreboard.button.newGame)
+
+    expect(loadGame()).toBeNull()
+    // The finished game's teams, not the defaults'.
+    expect(screen.getByDisplayValue(teamA.name)).toBeInTheDocument()
+  })
+
+  describe("after a reload during a game", () => {
+    it("asks before starting an interrupted turn again, and does", () => {
+      saveGame(buildSavedGame())
+      setPlaying("turn")
+
+      renderWithSound(<App />)
+
+      expect(window.confirm).toHaveBeenCalledWith(copy.start.reloadMidTurnConfirm)
+      expect(screen.getByText(copy.gameplay.turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
+    })
+
+    it("returns to the start screen, with Resume, when declined", () => {
+      saveGame(buildSavedGame())
+      setPlaying("turn")
+      vi.mocked(window.confirm).mockReturnValue(false)
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
+    })
+
+    it("goes straight back between turns, without asking", () => {
+      saveGame(buildSavedGame())
+      setPlaying("between")
+
+      renderWithSound(<App />)
+
+      expect(window.confirm).not.toHaveBeenCalled()
+      expect(screen.getByText(copy.gameplay.turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
+    })
+
+    // As if gameplay had marked it 13 hours ago.
+    function markPlayingLongAgo(playing: "turn" | "between") {
+      localStorage.setItem("salad-bowl:playing", JSON.stringify({ playing, at: Date.now() - 13 * 60 * 60 * 1000 }))
+    }
+
+    it("offers Resume, without going back or asking, for a game left long ago", () => {
+      saveGame(buildSavedGame())
+      markPlayingLongAgo("turn")
+
+      renderWithSound(<App />)
+
+      expect(window.confirm).not.toHaveBeenCalled()
+      expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
+    })
+
+    it("forgets final scores left long ago", () => {
+      saveGame(buildSavedGame({
+        round: 3,
+        bowl: [],
+        currentWord: null,
+        turnEnded: false,
+        roundJustEnded: true,
+      }))
+      markPlayingLongAgo("between")
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("heading", { name: copy.start.title })).toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: copy.start.resumeButton })).not.toBeInTheDocument()
+      expect(loadGame()).toBeNull()
+    })
+
+    it("doesn't come back after the game was quit", () => {
+      saveGame(buildSavedGame())
+      const { unmount } = renderWithSound(<App />)
+      click(copy.start.resumeButton)
+      click(copy.footer.quitLabel)
+      unmount()
+      vi.mocked(window.confirm).mockClear()
+
+      renderWithSound(<App />)
+
+      expect(window.confirm).not.toHaveBeenCalled()
+      expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
+    })
   })
 
   it("quitting during gameplay promises a resume", () => {
@@ -202,14 +334,16 @@ describe("App save & resume", () => {
     click(copy.footer.quitLabel)
     click(copy.start.newGameButton)
 
-    // Skip word entry by generating all words, then submit the setup form.
+    // Setup starts from the defaults: keep the team order, and skip word
+    // entry by generating all words, then submit the setup form.
+    fireEvent.click(screen.getByRole("checkbox", { name: copy.gameSetup.shuffleTeamOrderLabel }))
     fireEvent.click(screen.getByRole("checkbox", { name: copy.gameSetup.generateAllWordsLabel }))
     click(copy.gameSetup.startButton)
 
-    // The fresh game opens on round 1's intro naming team A — not team B's
-    // turn curtain from the snapshot we just resumed from.
+    // The fresh game opens on round 1's intro naming its first team — not
+    // team B's turn curtain from the snapshot we just resumed from.
     expect(screen.getByText(copy.gameplay.roundCurtain.roundLabel(1))).toBeInTheDocument()
-    expect(screen.getByText(copy.gameplay.roundCurtain.readyPrompt(teamA.name))).toBeInTheDocument()
+    expect(screen.getByText(copy.gameplay.roundCurtain.readyPrompt("Team 1"))).toBeInTheDocument()
     expect(screen.queryByText(copy.gameplay.turnCurtain.turnOverLabel)).toBeNull()
   })
 })
@@ -250,6 +384,122 @@ describe("App rooms", () => {
     expect(await screen.findByText("PARTY")).toBeInTheDocument()
     const creates = fetchMock.mock.calls.filter(([url]) => url === "https://api.example/rooms")
     expect(creates).toHaveLength(1)
+  })
+
+  describe("setup", () => {
+    it("comes back with its settings after a reload", () => {
+      const { unmount } = renderWithSound(<App />)
+      click(copy.start.hostButton)
+      fireEvent.click(screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel))
+      const shuffled = (screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel) as HTMLInputElement).checked
+      unmount()
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("heading", { name: copy.gameSetup.title })).toBeInTheDocument()
+      expect((screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel) as HTMLInputElement).checked).toBe(shuffled)
+    })
+
+    it("isn't restored once left", () => {
+      const { unmount } = renderWithSound(<App />)
+      click(copy.start.hostButton)
+      click(copy.footer.quitLabel)
+      unmount()
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
+    })
+  })
+
+  describe("prompts typed on this device", () => {
+    function startTypingHere() {
+      click(copy.start.hostButton)
+      fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+      click(copy.gameSetup.startButton)
+    }
+
+    function addPrompt(word: string) {
+      fireEvent.change(screen.getByRole("textbox", { name: copy.wordEntry.inputLabel }), { target: { value: word } })
+      click(copy.wordEntry.addButton)
+    }
+
+    function counter() {
+      return document.getElementById("word-entry-counter")!.textContent
+    }
+
+    it("come back after a reload", () => {
+      const { unmount } = renderWithSound(<App />)
+      startTypingHere()
+      addPrompt("Apple")
+      addPrompt("Banana")
+      const before = counter()
+      unmount()
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("heading", { name: copy.wordEntry.title })).toBeInTheDocument()
+      expect(screen.getByText("Apple")).toBeInTheDocument()
+      expect(screen.getByText("Banana")).toBeInTheDocument()
+      expect(counter()).toBe(before)
+    })
+
+    it("stay hidden from the next player after a reload", () => {
+      const { unmount } = renderWithSound(<App />)
+      startTypingHere()
+      for (const word of ["Apple", "Banana", "Cherry", "Durian", "Elderberry"]) addPrompt(word)
+      click(copy.wordEntry.passButton)
+      addPrompt("Fig")
+      const before = counter()
+      unmount()
+
+      renderWithSound(<App />)
+
+      expect(screen.getByText("Fig")).toBeInTheDocument()
+      expect(screen.queryByText("Apple")).not.toBeInTheDocument()
+      expect(counter()).toBe(before)
+    })
+
+    it("are forgotten once this game is quit", () => {
+      vi.spyOn(window, "confirm").mockReturnValue(true)
+      const { unmount } = renderWithSound(<App />)
+      startTypingHere()
+      addPrompt("Apple")
+      click(copy.footer.quitLabel)
+      unmount()
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
+    })
+
+    it("are forgotten once the game starts", () => {
+      const { unmount } = renderWithSound(<App />)
+      click(copy.start.hostButton)
+      fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+      fireEvent.click(screen.getByLabelText(copy.gameSetup.generateAllWordsLabel))
+      fireEvent.click(screen.getByLabelText(copy.gameSetup.hideWordsDuringEntryLabel))
+      click(copy.gameSetup.startButton)
+      expect(localStorage.getItem("salad-bowl:entry")).not.toBeNull()
+      click(copy.wordEntry.startButton)
+      unmount()
+
+      expect(localStorage.getItem("salad-bowl:entry")).toBeNull()
+    })
+
+    it("aren't saved in a phones game's lobby, where they're on the server", async () => {
+      fetchMock.mockImplementation((url: string) => Promise.resolve(
+        url.endsWith("/rooms")
+          ? new Response(JSON.stringify({ code: "PARTY", hostToken: "secret" }), { status: 201 })
+          : new Response(JSON.stringify({ count: 0 })),
+      ))
+      renderWithSound(<App />)
+      click(copy.start.hostButton)
+      click(copy.gameSetup.startButton)
+      expect(await screen.findByText("PARTY")).toBeInTheDocument()
+
+      expect(localStorage.getItem("salad-bowl:entry")).toBeNull()
+    })
   })
 
   it("opens the guest page from a join link, with no game to quit", async () => {

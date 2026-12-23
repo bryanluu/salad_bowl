@@ -63,9 +63,11 @@ type GameSetupScreenProps = {
   // Told about every edit, so leaving setup (Quit, the logo) and coming back
   // keeps the settings. Pass a stable function, like a state setter.
   onChange?: (gc: GameConfig) => void
+  // What "Reset to defaults" goes back to. No reset button without it.
+  defaults?: GameConfig
 }
 
-function GameSetupScreen({ config, onSubmit, onChange }: GameSetupScreenProps) {
+function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScreenProps) {
   const { play } = useSoundEffects()
   const [newConfig, setNewConfig] = useState<GameConfig>({ ...config })
   useEffect(function keepSettingsOutsideSetup() {
@@ -106,6 +108,12 @@ function GameSetupScreen({ config, onSubmit, onChange }: GameSetupScreenProps) {
   if (roomCodeAvailability === "checking") roomCodeHelp = copy.gameSetup.customRoomCode.checking
   if (roomCodeAvailability === "available") roomCodeHelp = copy.gameSetup.customRoomCode.available
   if (roomCodeAvailability === "unreachable") roomCodeHelp = copy.gameSetup.customRoomCode.unreachable
+
+  function handleReset() {
+    if (!defaults || !window.confirm(copy.gameSetup.resetConfirm)) return
+    play("tap")
+    setNewConfig({ ...defaults })
+  }
 
   // Generic setter for any top-level GameConfig field.
   function editConfig<K extends keyof GameConfig>(field: K, value: GameConfig[K]) {
@@ -362,6 +370,11 @@ function GameSetupScreen({ config, onSubmit, onChange }: GameSetupScreenProps) {
           aria-describedby={problem ? "game-setup-error" : undefined}>
           {copy.gameSetup.startButton}
         </button>
+
+        {defaults &&
+          <button className="btn btn--secondary" type="button" onClick={handleReset}>
+            {copy.gameSetup.resetButton}
+          </button>}
       </form>
     </section>
   )

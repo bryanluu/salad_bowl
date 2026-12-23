@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import StartScreen from "./components/StartScreen.tsx"
 import WordEntryScreen from "./components/WordEntryScreen.tsx"
 import GameSetupScreen from "./components/GameSetupScreen.tsx"
@@ -12,9 +12,13 @@ import type {
   ScreenId,
   GameConfig,
   WordSource,
+  Word,
 } from "./types.ts"
 import {
   loadGame,
+  isFinished,
+  setPlaying,
+  wasPlaying,
   clearGame,
   type SavedGame,
   type GameplaySnapshot,
@@ -25,6 +29,8 @@ import { useRoom, type RoomState } from "./hooks/useRoom.ts"
 import { roomCodeFromUrl, startUrl } from "./rooms/joinUrl.ts"
 import { closeRoom } from "./rooms/roomsApi.ts"
 import { clearLobby, loadLobby, saveLobby } from "./persistence/lobbyStorage.ts"
+import { clearEntry, loadEntry, saveEntry, type SavedEntry } from "./persistence/entryStorage.ts"
+import { clearSetup, loadSetup, saveSetup } from "./persistence/setupStorage.ts"
 import { flags, isFlagsPage } from "./flags.ts"
 import FlagsScreen from "./components/FlagsScreen.tsx"
 
@@ -44,6 +50,10 @@ type ScreenProps = {
   // Present only when there's a save to resume from.
   onResume?: () => void
   onSubmitWords: () => void
+  // Prompt entry on this device, after each change, to save it.
+  onEntryChange: (words: Word[], turnWords: Word[]) => void
+  // The current player's prompts from before a reload; empty otherwise.
+  restoredTurnWords: Word[]
   onStartFromPhones: (words: string[]) => void
   onAddWordsHere: () => void
   // The snapshot a resumed gameplay screen should start from, or undefined
@@ -63,6 +73,8 @@ function renderScreen(screenId: ScreenId,
     onPlay,
     onResume,
     onSubmitWords,
+    onEntryChange,
+    restoredTurnWords,
     onStartFromPhones,
     onAddWordsHere,
     initialState,
@@ -71,7 +83,11 @@ function renderScreen(screenId: ScreenId,
     case "start":
       return <StartScreen onStart={onPlay} onResume={onResume} canJoin={flags.phones} />
     case "game-setup":
-      return <GameSetupScreen config={config} onSubmit={onCommitConfig} onChange={onEditConfig} />
+      return <GameSetupScreen
+        config={config}
+        onSubmit={onCommitConfig}
+        onChange={onEditConfig}
+        defaults={defaultGameConfig} />
     case "word-entry":
       // Collecting from phones: the host waits in the lobby. If the room
       // couldn't be set up, word entry on this phone is the fallback.
@@ -81,7 +97,13 @@ function renderScreen(screenId: ScreenId,
           onStart={onStartFromPhones}
           onAddHere={onAddWordsHere} />
       }
-      return <WordEntryScreen config={config} source={source} room={room} onSubmitWords={onSubmitWords} />
+      return <WordEntryScreen
+        config={config}
+        source={source}
+        room={room}
+        onSubmitWords={onSubmitWords}
+        onChange={onEntryChange}
+        initialTurnWords={restoredTurnWords} />
     case "gameplay":
       return <GameplayScreen
         config={config}
@@ -109,13 +131,80 @@ const defaultGameConfig: GameConfig = {
   customRoomCode: "",
 }
 
+// A saved game, rebuilt into a word source and the snapshot gameplay starts
+// from. A word that no longer passes LocalWordSource's checks means the save
+// is inconsistent: it's dropped rather than resumed as a corrupt game.
+function rebuildGame(saved: SavedGame): { source: LocalWordSource, snapshot: GameplaySnapshot } | null {
+  const source = new LocalWordSource(saved.config.totalPlayers * saved.config.wordsPerPlayer)
+  if (!saved.sourceWords.every((word) => source.addWord(word))) {
+    clearGame()
+    return null
+  }
+  const snapshot: GameplaySnapshot = {
+    teams: saved.teams,
+    round: saved.round,
+    turn: saved.turn,
+    bowl: saved.bowl,
+    currentWord: saved.currentWord,
+    wonWords: saved.wonWords,
+    scores: saved.scores,
+    turnEnded: saved.turnEnded,
+    roundJustEnded: saved.roundJustEnded,
+  }
+  return { source, snapshot }
+}
+
+// A reload between turns (a curtain, the scoreboard, or the final scores)
+// goes straight back: the save is exactly that screen. A game that was quit,
+// or one interrupted mid-turn, waits on the start screen instead.
+function restoreGameBetweenTurns() {
+  const saved = loadGame()
+  if (!saved) return null
+  if (wasPlaying() !== "between") {
+    // Final scores left days ago: nothing else shows them, so they go. (An
+    // unfinished game stays, for Resume.)
+    if (isFinished(saved)) clearGame()
+    return null
+  }
+  const rebuilt = rebuildGame(saved)
+  return rebuilt && { config: saved.config, ...rebuilt }
+}
+
+// Saved prompt entry, rebuilt into a word source. A prompt the source turns
+// down means the save doesn't fit its config: drop it rather than fix it.
+function restoreEntry(): { entry: SavedEntry, source: LocalWordSource } | null {
+  const entry = loadEntry()
+  if (!entry) return null
+  const source = new LocalWordSource(entry.config.totalPlayers * entry.config.wordsPerPlayer)
+  if (!entry.words.every((word) => source.addWord(word))) {
+    clearEntry()
+    return null
+  }
+  return { entry, source }
+}
+
 function App() {
   const { play } = useSoundEffects()
   // A lobby from before a reload: the host goes straight back to it.
   const [restoredLobby] = useState(() => flags.phones ? loadLobby() : null)
-  const [activeScreen, setActiveScreen] = useState<ScreenId>(restoredLobby ? "word-entry" : "start")
-  const [gameConfig, setGameConfig] = useState<GameConfig>(restoredLobby?.config ?? defaultGameConfig)
-  const [source, setSource] = useState(() => new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
+  // Or prompts typed on this device before a reload: back to typing them.
+  const [restoredEntry] = useState(() => restoredLobby ? null : restoreEntry())
+  // Or settings from setup before a reload: back to setup with them.
+  const [restoredSetup] = useState(() => restoredLobby || restoredEntry ? null : loadSetup())
+  // Or a game that was between turns, or just finished.
+  const [restoredFinal] = useState(() => restoredLobby || restoredEntry || restoredSetup ? null : restoreGameBetweenTurns())
+  const [activeScreen, setActiveScreen] = useState<ScreenId>(
+    restoredLobby || restoredEntry ? "word-entry"
+      : restoredSetup ? "game-setup"
+        : restoredFinal ? "gameplay"
+          : "start")
+  const [gameConfig, setGameConfig] = useState<GameConfig>(
+    restoredLobby?.config ?? restoredEntry?.entry.config ?? restoredSetup ?? restoredFinal?.config ?? defaultGameConfig)
+  const [source, setSource] = useState(() =>
+    restoredEntry?.source ?? restoredFinal?.source ??
+    new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
+  // Only for the prompt entry a reload came back to: a new game starts empty.
+  const [restoredTurnWords, setRestoredTurnWords] = useState<Word[]>(restoredEntry?.entry.turnWords ?? [])
   // The single save slot, re-read each time we land on the start screen: the
   // gameplay screen writes newer checkpoints than whatever we cached, so a
   // stale copy would let the Resume button offer an outdated game. Drives
@@ -124,7 +213,14 @@ function App() {
   // Snapshot a freshly-mounted GameplayScreen should start from on a resume;
   // cleared to undefined on every non-resume route into gameplay so a new
   // game never begins from an old snapshot.
-  const [resumeState, setResumeState] = useState<GameplaySnapshot | undefined>(undefined)
+  const [resumeState, setResumeState] = useState<GameplaySnapshot | undefined>(restoredFinal?.snapshot)
+  // A turn was in play when the page reloaded (or closed): its progress is
+  // gone, so ask before starting it again.
+  const [reloadedMidTurn] = useState(() => {
+    if (restoredLobby || restoredEntry || restoredSetup || restoredFinal || wasPlaying() !== "turn") return false
+    const saved = loadGame()
+    return saved !== null && !isFinished(saved)
+  })
   // The room phones add prompts to, when the host asked for one.
   const { room, openRoom, clearRoom, giveUpRoom } = useRoom(restoredLobby?.room)
   const started = (activeScreen !== "start")
@@ -141,6 +237,43 @@ function App() {
     if (inLobby) saveLobby({ room: room.room, config: gameConfig })
     else clearLobby()
   }, [inLobby, room, gameConfig])
+
+  // Gameplay records whether a turn is in play; leaving it clears that.
+  useEffect(function forgetPlayingOutsideGameplay() {
+    if (activeScreen !== "gameplay") setPlaying(null)
+  }, [activeScreen])
+
+  // Asks once, after the first render; the ref keeps StrictMode's second
+  // effect run from asking again.
+  const askedAfterReload = useRef(false)
+  const resumeAfterReload = useEffectEvent(() => {
+    if (window.confirm(copy.start.reloadMidTurnConfirm)) handleResume()
+  })
+  useEffect(function offerResumeAfterReload() {
+    if (!reloadedMidTurn || askedAfterReload.current) return
+    askedAfterReload.current = true
+    resumeAfterReload()
+  }, [reloadedMidTurn])
+
+  // Keeps setup's settings saved while it shows, and only then: leaving
+  // setup (Create game, or home) clears it.
+  const inSetup = activeScreen === "game-setup"
+  useEffect(function saveSetupWhileItShows() {
+    if (inSetup) saveSetup(gameConfig)
+    else clearSetup()
+  }, [inSetup, gameConfig])
+
+  // Keeps prompt entry on this device saved while it shows (with a room,
+  // the prompts are on the server instead). Starting the game, quitting, or
+  // a room opening leaves it, and the save goes with it.
+  const typingHere = activeScreen === "word-entry" && (room.status === "off" || room.status === "failed")
+  useEffect(function clearEntryWhenItEnds() {
+    if (!typingHere) clearEntry()
+  }, [typingHere])
+
+  function handleEntryChange(words: Word[], turnWords: Word[]) {
+    if (typingHere) saveEntry({ config: gameConfig, words, turnWords })
+  }
 
   function resetSource() {
     setSource(() => new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
@@ -164,15 +297,25 @@ function App() {
 
   // Only the start-screen Play button asks to replace an existing save. The
   // confirm lives here (not in startNewGame) so the scoreboard's "New game",
-  // which also routes through startNewGame, never prompts.
+  // which also routes through startNewGame, never prompts. From the start
+  // screen, setup starts from the defaults, like most games; the scoreboard's
+  // "New game" keeps the last game's settings, for a rematch.
   function handlePlayFromStart() {
     if (savedGame && !window.confirm(copy.start.replaceSaveConfirm)) return
+    setGameConfig(defaultGameConfig)
+    startNewGame()
+  }
+
+  // The final scores' "New game": the finished game's save goes first.
+  function handleNewGameAfterFinal() {
+    clearGame()
     startNewGame()
   }
 
   function handleSubmitConfig(newConfig: GameConfig) {
     // A non-resume route into gameplay: make sure no old snapshot lingers.
     setResumeState(undefined)
+    setRestoredTurnWords([])
     setGameConfig(newConfig)
     setSource(() => {
       const source = new LocalWordSource(newConfig.totalPlayers * newConfig.wordsPerPlayer)
@@ -238,32 +381,15 @@ function App() {
       return
     }
 
-    // Rebuild the word source from the saved words. A word that no longer
-    // passes LocalWordSource's checks means the save is inconsistent — treat
-    // it as invalid and drop it rather than resume a corrupt game.
-    const source = new LocalWordSource(saved.config.totalPlayers * saved.config.wordsPerPlayer)
-    const allAccepted = saved.sourceWords.every((word) => source.addWord(word))
-    if (!allAccepted) {
-      clearGame()
+    const rebuilt = rebuildGame(saved)
+    if (!rebuilt) {
       setSavedGame(null)
       return
     }
-
-    const snapshot: GameplaySnapshot = {
-      teams: saved.teams,
-      round: saved.round,
-      turn: saved.turn,
-      bowl: saved.bowl,
-      currentWord: saved.currentWord,
-      wonWords: saved.wonWords,
-      scores: saved.scores,
-      turnEnded: saved.turnEnded,
-      roundJustEnded: saved.roundJustEnded,
-    }
     setGameConfig(saved.config)
-    setSource(source)
+    setSource(rebuilt.source)
     clearRoom()
-    setResumeState(snapshot)
+    setResumeState(rebuilt.snapshot)
     switchScreen("gameplay")
   }
 
@@ -272,6 +398,13 @@ function App() {
   function goHome() {
     setSavedGame(loadGame())
     switchScreen("start")
+  }
+
+  // Leaving the final scores (Home, Quit, the logo): the game is over, so its
+  // save goes, and there's nothing to confirm.
+  function leaveFinalScores() {
+    clearGame()
+    goHome()
   }
 
   function handleQuit() {
@@ -286,15 +419,15 @@ function App() {
     // deliberately does NOT clear it. Only promise a resume when this game
     // actually has a checkpoint (i.e. during gameplay); setup and word entry
     // have nothing saved yet.
-    const canResume = activeScreen === "gameplay" && loadGame() !== null
-    // Gameplay with no save left is the final scores: the game is over and
-    // nothing is lost, so leave like their Home button. (The save stays in
-    // place between rounds, and is only cleared once the last one ends.)
-    if (activeScreen === "gameplay" && !canResume) {
+    const saved = activeScreen === "gameplay" ? loadGame() : null
+    // A finished game's save is its final scores (and the last recap before
+    // them): nothing is lost, so leave like their Home button.
+    if (saved && isFinished(saved)) {
       play("quit")
-      goHome()
+      leaveFinalScores()
       return
     }
+    const canResume = saved !== null
     const message = canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
     if (window.confirm(message)) {
       // A distinct, lower-key sound than the generic tap — leaving is a
@@ -345,12 +478,15 @@ function App() {
             onCommitConfig: handleSubmitConfig,
             onEditConfig: setGameConfig,
             onSubmitWords: handleSubmitWords,
+            onEntryChange: handleEntryChange,
+            restoredTurnWords,
             onStartFromPhones: handleStartFromPhones,
             onAddWordsHere: handleAddWordsHere,
             onPlay: handlePlayFromStart,
-            onNewGame: startNewGame,
-            onGoHome: goHome,
-            onResume: savedGame ? handleResume : undefined,
+            onNewGame: handleNewGameAfterFinal,
+            onGoHome: leaveFinalScores,
+            // A finished game isn't resumed: its scores show straight away.
+            onResume: savedGame && !isFinished(savedGame) ? handleResume : undefined,
             initialState: resumeState,
           })}
       </div>

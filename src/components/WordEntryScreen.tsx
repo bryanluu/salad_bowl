@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { useWordSource } from "../hooks/useWordSource.ts"
 import type { GameConfig, Word, WordSource } from "../types.ts"
@@ -13,8 +13,18 @@ import WordInput from "./WordInput.tsx"
 import WordList from "./WordList.tsx"
 import RoomPanel from "./RoomPanel.tsx"
 
-function WordEntryScreen({ config, source, room, onSubmitWords }:
-  { config: GameConfig, source: WordSource, room: RoomState, onSubmitWords: () => void }) {
+type WordEntryScreenProps = {
+  config: GameConfig
+  source: WordSource
+  room: RoomState
+  onSubmitWords: () => void
+  // After each added or removed prompt, so App can save them.
+  onChange?: (words: Word[], turnWords: Word[]) => void
+  // The current player's prompts, when a reload came back here.
+  initialTurnWords?: Word[]
+}
+
+function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initialTurnWords = [] }: WordEntryScreenProps) {
   const { play } = useSoundEffects()
   const { words, addWord, removeWord, count } = useWordSource(source)
   const [candidateWord, setCandidateWord] = useState("")
@@ -29,7 +39,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
   // With hiding on, the phone goes from player to player: these are the
   // prompts the current player added, the only ones they see.
   const hiding = config.hideWordsDuringEntry
-  const [turnWords, setTurnWords] = useState<Word[]>([])
+  const [turnWords, setTurnWords] = useState<Word[]>(initialTurnWords)
   // This player added their share: they can still fix it, then pass. Done
   // waits for the full share, so the bowl fills on the last player's turn.
   const share = config.wordsPerPlayer
@@ -38,6 +48,12 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
 
   const bowlValidation = validateBowl(words, source.maxWords)
   const showBowlError = !bowlValidation.ok && bowlFilledOnceAlready
+
+  // Also runs once on arriving, so a fresh entry replaces an older save.
+  const reportChange = useEffectEvent(() => onChange?.([...words], turnWords))
+  useEffect(function reportEachChange() {
+    reportChange()
+  }, [words, turnWords])
 
   useEffect(function focusNextControlAfterCountChanges() {
     if (count >= source.maxWords) {
