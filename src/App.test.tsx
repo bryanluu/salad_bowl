@@ -224,7 +224,7 @@ describe("App rooms", () => {
     ))
     renderWithSound(<StrictMode><App /></StrictMode>)
     click(copy.start.hostButton)
-    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    expect(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).toBeChecked() // on by default
     fireEvent.click(screen.getByLabelText(copy.gameSetup.customRoomCode.label))
     fireEvent.change(screen.getByLabelText(copy.gameSetup.customRoomCode.inputLabel), { target: { value: "PARTY" } })
     await screen.findByText(copy.gameSetup.customRoomCode.available)
@@ -285,7 +285,7 @@ describe("App rooms", () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 }))
     renderWithSound(<App />)
     click(copy.start.hostButton)
-    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    expect(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).toBeChecked() // on by default
 
     click(copy.gameSetup.startButton)
 
@@ -303,7 +303,7 @@ describe("App rooms", () => {
     ))
     renderWithSound(<App />)
     click(copy.start.hostButton)
-    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    expect(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).toBeChecked() // on by default
 
     click(copy.gameSetup.startButton)
 
@@ -326,7 +326,7 @@ describe("App rooms", () => {
   async function openLobby(wordCount: number) {
     renderWithSound(<App />)
     click(copy.start.hostButton)
-    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    expect(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).toBeChecked() // on by default
     click(copy.gameSetup.startButton)
     await screen.findByText(copy.lobby.count(wordCount, 20))
   }
@@ -366,7 +366,7 @@ describe("App rooms", () => {
     phonesServer(3, [])
     const first = renderWithSound(<App />)
     click(copy.start.hostButton)
-    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    expect(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).toBeChecked() // on by default
     click(copy.gameSetup.startButton)
     await screen.findByText(copy.lobby.count(3, 20))
     expect(loadLobby()?.room).toEqual({ code: "ABCD", hostToken: "secret" })
@@ -420,7 +420,7 @@ describe("App rooms", () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
     renderWithSound(<App />)
     click(copy.start.hostButton)
-    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    expect(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).toBeChecked() // on by default
 
     click(copy.gameSetup.startButton)
 
@@ -432,7 +432,7 @@ describe("App rooms", () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 }))
     renderWithSound(<App />)
     click(copy.start.hostButton)
-    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    expect(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).toBeChecked() // on by default
     fireEvent.click(screen.getByLabelText(copy.gameSetup.limitWordsPerPhoneLabel(5)))
 
     click(copy.gameSetup.startButton)

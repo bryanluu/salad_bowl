@@ -103,7 +103,7 @@ const defaultGameConfig: GameConfig = {
   shuffleTeamOrder: true,
   hideWordsDuringEntry: true,
   generateAllWords: false,
-  collectWordsFromPhones: false,
+  collectWordsFromPhones: true,
   limitWordsPerPhone: true,
   useCustomRoomCode: false,
   customRoomCode: "",

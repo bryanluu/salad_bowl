@@ -128,7 +128,7 @@ checks.
 
 `server/` is a small [Hono](https://hono.dev) app that stores **rooms** in
 SQLite, using Node's built-in [`node:sqlite`](https://nodejs.org/api/sqlite.html).
-When the host ticks **Collect prompts from phones?** in game setup, tapping
+With **Collect prompts from phones?** ticked in game setup (it is by default), tapping
 **Create game** creates a room, and the host's phone shows the **lobby** instead
 of word entry: the room's code, a QR code, a copyable join link, and how many
 prompts are in so far. The count checks the server every 5 seconds while the
