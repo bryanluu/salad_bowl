@@ -287,6 +287,14 @@ function App() {
     // actually has a checkpoint (i.e. during gameplay); setup and word entry
     // have nothing saved yet.
     const canResume = activeScreen === "gameplay" && loadGame() !== null
+    // Gameplay with no save left is the final scores: the game is over and
+    // nothing is lost, so leave like their Home button. (The save stays in
+    // place between rounds, and is only cleared once the last one ends.)
+    if (activeScreen === "gameplay" && !canResume) {
+      play("quit")
+      goHome()
+      return
+    }
     const message = canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
     if (window.confirm(message)) {
       // A distinct, lower-key sound than the generic tap — leaving is a

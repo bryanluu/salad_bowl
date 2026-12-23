@@ -7,6 +7,7 @@ import type { Team } from "./types.ts"
 import {
   SAVE_VERSION,
   saveGame,
+  clearGame,
   type SavedGame,
 } from "./persistence/gameStorage.ts"
 import { renderWithSound } from "./test/renderWithSound.tsx"
@@ -162,6 +163,21 @@ describe("App save & resume", () => {
     expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
     click(copy.start.newGameButton)
     expect(screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel)).not.toBeChecked()
+  })
+
+  it("leaves a finished game without asking", () => {
+    saveGame(buildSavedGame())
+    renderWithSound(<App />)
+    click(copy.start.resumeButton)
+    // The last round clears the save, which is how App tells the final
+    // scores from a game that's still going.
+    clearGame()
+
+    click(copy.footer.quitLabel)
+
+    expect(window.confirm).not.toHaveBeenCalled()
+    expect(screen.getByRole("heading", { name: copy.start.title })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.start.resumeButton })).not.toBeInTheDocument()
   })
 
   it("quitting during gameplay promises a resume", () => {
