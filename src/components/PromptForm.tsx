@@ -77,6 +77,10 @@ function PromptForm({
   // What the server has now. When it differs from `words`, a save is due.
   const [savedList, setSavedList] = useState<Word[]>(savedWords)
   const [candidateWord, setCandidateWord] = useState("")
+  // The prompt being changed in the field. It keeps its place in the list
+  // (and on the server) until + puts the new version there, so editing
+  // alone sends nothing, and Cancel just shows it again.
+  const [editing, setEditing] = useState<Word | null>(null)
   const [saving, setSaving] = useState(false)
   // The server refused the list: nothing more is saved until it changes.
   const [problem, setProblem] = useState<SendRefusal | null>(null)
@@ -94,7 +98,9 @@ function PromptForm({
   // it, focus goes back to Generate for the next one.
   const addingGenerated = useRef(false)
 
-  const count = words.length
+  // The list as shown: without the prompt that's in the field.
+  const shownWords = editing === null ? words : words.filter((w) => w !== editing)
+  const count = shownWords.length
   const full = count >= phoneWordLimit
   const unsaved = !sameWords(words, savedList)
   // A save is waiting for the guest to pause, or is on its way.
@@ -202,7 +208,19 @@ function PromptForm({
   }
 
   function handleAddWord() {
-    changeWords([...words, candidateWord.trim()])
+    const word = candidateWord.trim()
+    setCandidateWord("")
+    if (editing !== null) {
+      setEditing(null)
+      // Unchanged: nothing to send.
+      if (word !== editing) changeWords(words.map((w) => (w === editing ? word : w)))
+      return
+    }
+    changeWords([...words, word])
+  }
+
+  function handleCancelEdit() {
+    setEditing(null)
     setCandidateWord("")
   }
 
@@ -211,9 +229,11 @@ function PromptForm({
     changeWords(words.filter((w) => w !== word))
   }
 
-  // Back into the field to change. Whatever was typed there is replaced.
+  // Into the field to change. Whatever was typed there is replaced, and a
+  // prompt that was being edited goes back as it was.
   function handleEditWord(word: Word) {
-    handleRemoveWord(word)
+    addingGenerated.current = false
+    setEditing(word)
     setCandidateWord(word)
   }
 
@@ -230,14 +250,23 @@ function PromptForm({
           value={candidateWord}
           onChange={handleTyping}
           onAdd={handleAddWord}
-          words={words}
+          words={shownWords}
           inputRef={wordInputRef}
           addButtonRef={addButtonRef}
           addDisabled={saving}
+          onCancel={editing === null ? undefined : handleCancelEdit}
         />}
 
+      {editing !== null &&
+        <p className="prompt-form__editing">
+          {copy.join.editing(editing)}{" "}
+          <button className="prompt-form__cancel" type="button" onClick={handleCancelEdit}>
+            {copy.join.cancelEditButton}
+          </button>
+        </p>}
+
       <WordList
-        words={words}
+        words={shownWords}
         onEdit={handleEditWord}
         onRemove={handleRemoveWord}
         disabled={saving}

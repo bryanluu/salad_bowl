@@ -216,10 +216,63 @@ describe("JoinScreen", () => {
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
     expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toHaveValue("Cats")
-    expect(screen.queryByText(copy.join.errors["duplicate-words"](["Cats"]))).not.toBeInTheDocument()
+    // Still says what to fix, until it's fixed.
+    expect(screen.getByText(copy.join.errors["duplicate-words"](["Cats"]))).toBeInTheDocument()
     addPrompt("Kittens")
 
     await waitFor(() => expect([...phoneWords.values()]).toEqual([["Kittens"]]))
+    expect(screen.queryByText(copy.join.errors["duplicate-words"](["Cats"]))).not.toBeInTheDocument()
+  })
+
+  it("puts an edited prompt back in its place", async () => {
+    await renderOpenRoom()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([["Cats", "Dogs"]]))
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    addPrompt("Kittens")
+
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([["Kittens", "Dogs"]]))
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Kittens", "Dogs"])
+  })
+
+  it("sends nothing when an edit changes nothing", async () => {
+    await renderOpenRoom()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([["Cats", "Dogs"]]))
+    await screen.findByText(copy.join.status.saved)
+    const saves = savesSoFar()
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    expect(screen.getByText(copy.join.editing("Cats"))).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
+
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Cats", "Dogs"])
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(savesSoFar()).toBe(saves)
+  })
+
+  it("cancels an edit with Cancel or Escape, sending nothing", async () => {
+    await renderOpenRoom()
+    addPrompt("Cats")
+    await screen.findByText(copy.join.status.saved)
+    const saves = savesSoFar()
+    const input = screen.getByLabelText(copy.wordEntry.inputLabel)
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    fireEvent.change(input, { target: { value: "Kitt" } })
+    fireEvent.click(screen.getByRole("button", { name: copy.join.cancelEditButton }))
+    expect(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") })).toBeInTheDocument()
+    expect(input).toHaveValue("")
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    fireEvent.keyDown(input, { key: "Escape" })
+    expect(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") })).toBeInTheDocument()
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(savesSoFar()).toBe(saves)
   })
 
   it("explains a full bowl", async () => {

@@ -142,6 +142,9 @@ export const copy = {
     backLink: "Back to the game",
   },
   join: {
+    // Under the field while a saved prompt is being changed.
+    editing: (word: string) => `Editing “${word}”.`,
+    cancelEditButton: "Cancel",
     counter: {
       // Each phone can add up to `limit`.
       limited: (count: number, limit: number) => {
