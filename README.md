@@ -70,16 +70,16 @@ salad_bowl/
 │   ├── assets.ts         # base-path-aware URL helper for public/ assets
 │   ├── sounds.ts         # Sound-effect map: cue name → file in public/sounds/
 │   ├── flags.ts          # Feature flags (see Feature flags below)
-│   ├── components/       # Screens & UI: Start, GameSetup, WordEntry, Gameplay,
-│   │                     #   round/turn curtains, scoreboard
+│   ├── components/       # Screens & UI: Start, GameSetup, WordEntry, Lobby,
+│   │                     #   Join, Gameplay, round/turn curtains, scoreboard
 │   ├── colors/           # Color interpolation helpers (+ tests)
 │   ├── copy/en.ts        # All UI strings in one place
 │   ├── hooks/            # useTimer, useWakeLock, useKeyPress, useWordSource,
 │   │                     #   useSoundEffects (SoundProvider + hook), useRoom,
-│   │                     #   useRoomCodeAvailability
+│   │                     #   useRoomCount, useRoomCodeAvailability
 │   ├── rooms/            # Server calls for rooms + the join link (+ tests)
-│   ├── persistence/      # Single-slot localStorage game save/load + validation
-│   │                     #   (+ tests)
+│   ├── persistence/      # localStorage saves + validation: the game (single
+│   │                     #   slot), the host's lobby, phone ids (+ tests)
 │   ├── styles/           # reset.css, variables.css, global.css
 │   ├── teams/            # Roster math + team-order shuffling (+ tests)
 │   ├── validation/       # Roster, bowl, word and room code validators (+ tests)
@@ -128,8 +128,18 @@ checks.
 `server/` is a small [Hono](https://hono.dev) app that stores **rooms** in
 SQLite, using Node's built-in [`node:sqlite`](https://nodejs.org/api/sqlite.html).
 When the host ticks **Collect prompts from phones?** in game setup, tapping
-**Start game** creates a room, and word entry shows its code, a QR code and a
-copyable join link. Tapping **Start game** on word entry closes the room.
+**Start game** creates a room, and the host's phone shows the **lobby** instead
+of word entry: the room's code, a QR code, a copyable join link, and how many
+prompts are in so far. The count checks the server every 5 seconds while the
+page is visible. If the host's phone is a player too, the host can add their
+own prompts in the lobby, the same way a guest does.
+
+Tapping **Start game** in the lobby closes the room and fetches every prompt
+in it, in one request. The bowl holds just those, so a bowl that isn't full
+plays short, after a "Start anyway?" check. The game needs at least **Min
+prompts / team** (a setup option, 1 by default) for each team. If the server
+can't be reached, the host can add every prompt on their own phone instead.
+A reload during the lobby comes back to the same room.
 
 The join link opens the app at `?room=CODE`, which shows the **join page**
 instead of the start screen. A guest adds prompts there, and the list saves
@@ -138,8 +148,7 @@ away), replacing what that phone saved before, until the host starts the
 game.
 By default each phone can send the prompts per player; unticking **Limit each
 phone to N prompts?** in setup lets people share a phone, up to the space left
-in the bowl. Bringing the phones' prompts into the host's game comes in a
-later ticket.
+in the bowl.
 
 It is a separate npm package with its own dependencies and tests. Node runs
 the TypeScript directly, so there is no build step.
