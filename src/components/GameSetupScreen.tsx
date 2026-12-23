@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Stepper from "./Stepper.tsx"
 import { minPlayersPerTeam, maxPlayersForTeam, splitPlayersEvenly } from "../teams/roster.ts"
 import { copy } from "../copy/en.ts"
@@ -57,9 +57,20 @@ type SetupProblem =
   | RoomCodeRejection["reason"]
   | "room-code-in-use"
 
-function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (gc: GameConfig) => void }) {
+type GameSetupScreenProps = {
+  config: GameConfig
+  onSubmit: (gc: GameConfig) => void
+  // Told about every edit, so leaving setup (Quit, the logo) and coming back
+  // keeps the settings. Pass a stable function, like a state setter.
+  onChange?: (gc: GameConfig) => void
+}
+
+function GameSetupScreen({ config, onSubmit, onChange }: GameSetupScreenProps) {
   const { play } = useSoundEffects()
   const [newConfig, setNewConfig] = useState<GameConfig>({ ...config })
+  useEffect(function keepSettingsOutsideSetup() {
+    onChange?.(newConfig)
+  }, [newConfig, onChange])
 
   const maxTeams = Math.floor(newConfig.totalPlayers / minPlayersPerTeam)
   const assignedPlayers = newConfig.teams.reduce((sum, t) => sum + t.players, 0)

@@ -33,6 +33,8 @@ type ScreenProps = {
   room: RoomState
   config: GameConfig
   onCommitConfig: (newConfig: GameConfig) => void
+  // Setup's settings as they're edited, so leaving setup keeps them.
+  onEditConfig: (newConfig: GameConfig) => void
   // The plain new-game route (the scoreboard's "New game").
   onNewGame: () => void
   // The final scores' Home button: the game is over, so no confirm.
@@ -55,6 +57,7 @@ function renderScreen(screenId: ScreenId,
     room,
     config,
     onCommitConfig,
+    onEditConfig,
     onNewGame,
     onGoHome,
     onPlay,
@@ -68,7 +71,7 @@ function renderScreen(screenId: ScreenId,
     case "start":
       return <StartScreen onStart={onPlay} onResume={onResume} canJoin={flags.phones} />
     case "game-setup":
-      return <GameSetupScreen config={config} onSubmit={onCommitConfig} />
+      return <GameSetupScreen config={config} onSubmit={onCommitConfig} onChange={onEditConfig} />
     case "word-entry":
       // Collecting from phones: the host waits in the lobby. If the room
       // couldn't be set up, word entry on this phone is the fallback.
@@ -272,6 +275,13 @@ function App() {
   }
 
   function handleQuit() {
+    // Nothing is lost by leaving setup: its settings are kept as they're
+    // edited, and no game has started. So it goes home without asking.
+    if (activeScreen === "game-setup") {
+      play("quit")
+      goHome()
+      return
+    }
     // A save now survives a quit — that's the point of resume — and quitting
     // deliberately does NOT clear it. Only promise a resume when this game
     // actually has a checkpoint (i.e. during gameplay); setup and word entry
@@ -325,6 +335,7 @@ function App() {
             room,
             config: gameConfig,
             onCommitConfig: handleSubmitConfig,
+            onEditConfig: setGameConfig,
             onSubmitWords: handleSubmitWords,
             onStartFromPhones: handleStartFromPhones,
             onAddWordsHere: handleAddWordsHere,

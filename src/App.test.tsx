@@ -149,15 +149,19 @@ describe("App save & resume", () => {
     expect(saved.currentWord).toBeNull()
   })
 
-  it("quitting during setup does not promise a resume, and an older save is still offered", () => {
+  it("leaves setup without asking, keeping an older save and the settings", () => {
     saveGame(buildSavedGame())
     renderWithSound(<App />)
-
     click(copy.start.newGameButton) // confirm accepted → game setup
+    vi.mocked(window.confirm).mockClear()
+
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel))
     click(copy.footer.quitLabel)
 
-    expect(window.confirm).toHaveBeenLastCalledWith(copy.footer.quitConfirmNoSave)
+    expect(window.confirm).not.toHaveBeenCalled()
     expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
+    click(copy.start.newGameButton)
+    expect(screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel)).not.toBeChecked()
   })
 
   it("quitting during gameplay promises a resume", () => {
