@@ -89,7 +89,8 @@ export const copy = {
     numberOfTeamsLabel: "Number of teams",
     setupStatus: (assigned: number, total: number) => `${assigned} out of ${total} players assigned`,
     shuffleTeamOrderLabel: "Random order?",
-    startButton: "Start game",
+    // Starting the game itself comes later: in the lobby, or on word entry.
+    startButton: "Create game",
     // What each stepper changes, read out by screen readers in its buttons'
     // names, like "Increase total players".
     stepperNames: {
