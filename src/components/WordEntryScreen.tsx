@@ -130,8 +130,8 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         />}
 
       {/* Guests' phones always show just their own prompts, whatever this
-          setting says. SB-47's lobby replaces this screen when collecting
-          from phones. */}
+          setting says. When collecting from phones, the host sees the lobby
+          instead, unless the room couldn't be set up. */}
       {hiding ?
         <>
           <p className="screen__hint">

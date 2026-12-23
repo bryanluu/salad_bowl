@@ -5,6 +5,7 @@ import GameSetupScreen from "./components/GameSetupScreen.tsx"
 import GameplayScreen from "./components/GameplayScreen.tsx"
 import Footer from "./components/Footer.tsx"
 import JoinScreen from "./components/JoinScreen.tsx"
+import LobbyScreen from "./components/LobbyScreen.tsx"
 import { LocalWordSource } from "./wordSources/LocalWordSource.ts"
 import { copy } from "./copy/en.ts"
 import type {
@@ -60,6 +61,11 @@ function renderScreen(screenId: ScreenId,
     case "game-setup":
       return <GameSetupScreen config={config} onSubmit={onCommitConfig} />
     case "word-entry":
+      // Collecting from phones: the host waits in the lobby. If the room
+      // couldn't be set up, word entry on this phone is the fallback.
+      if (room.status === "creating" || room.status === "ready") {
+        return <LobbyScreen room={room} />
+      }
       return <WordEntryScreen config={config} source={source} room={room} onSubmitWords={onSubmitWords} />
     case "gameplay":
       return <GameplayScreen

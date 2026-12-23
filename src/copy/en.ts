@@ -191,6 +191,14 @@ export const copy = {
       title: "Can't reach the game",
     },
   },
+  // The host's screen while players add prompts from their phones.
+  lobby: {
+    // Before the server's first answer.
+    checking: "Checking for prompts…",
+    count: (count: number, limit: number) => `${count} of ${limit} prompts in`,
+    title: "Waiting for prompts",
+    unreachable: "Can't reach the server right now. Still trying…",
+  },
   wordEntry: {
     addButton: "Add prompt",
     counter: (count: number, total: number) => `${count} of ${total} in the bowl`,

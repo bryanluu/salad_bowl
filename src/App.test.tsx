@@ -205,6 +205,7 @@ describe("App rooms", () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     fetchMock.mockReset()
   })
 
@@ -286,6 +287,36 @@ describe("App rooms", () => {
     const [, init] = fetchMock.mock.calls[0]
     // The default game: 4 players with 5 prompts each.
     expect(JSON.parse(init.body)).toEqual({ wordLimit: 20, phoneWordLimit: 5 })
+  })
+
+  it("shows the host the lobby while phones add prompts", async () => {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(
+      url.endsWith("/rooms")
+        ? new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 })
+        : new Response(JSON.stringify({ code: "ABCD", status: "open", wordLimit: 20, phoneWordLimit: 5, wordCount: 3 })),
+    ))
+    renderWithSound(<App />)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+
+    click(copy.gameSetup.startButton)
+
+    expect(screen.getByRole("heading", { name: copy.lobby.title })).toBeInTheDocument()
+    expect(await screen.findByText(copy.lobby.count(3, 20))).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText(copy.wordEntry.placeholder)).not.toBeInTheDocument()
+  })
+
+  it("falls back to word entry when the room can't be set up", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
+    renderWithSound(<App />)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+
+    click(copy.gameSetup.startButton)
+
+    expect(await screen.findByText(copy.wordEntry.room.failed)).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(copy.wordEntry.placeholder)).toBeEnabled()
   })
 
   it("lets a phone send up to the whole bowl when the limit is off", async () => {
