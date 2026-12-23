@@ -29,7 +29,8 @@ prompts they've added, so they can fix a typo without seeing anyone else's.
 **Done** hides them and passes the phone, once they've added their share
 (prompts per player); when the bowl is full, the last player gets **Start
 game**. Unticked, everyone shares one visible list, and **Start game** waits
-for a full bowl. Either way, the first round's curtain waits for **Begin**, so
+for a full bowl. Games that collect prompts from phones don't offer the
+setting: each phone only ever sees its own prompts. Either way, the first round's curtain waits for **Begin**, so
 nothing starts by accident.
 
 **Play the live game:** <https://bryanluu.github.io/salad_bowl/>

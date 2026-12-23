@@ -103,6 +103,40 @@ describe("GameSetupScreen per-phone limit", () => {
   })
 })
 
+describe("GameSetupScreen hiding prompts", () => {
+  const hideLabel = copy.gameSetup.hideWordsDuringEntryLabel
+
+  it("is offered for a single-phone game", () => {
+    const onSubmit = renderSetup()
+
+    tick(hideLabel)
+    fireEvent.click(startButton())
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ hideWordsDuringEntry: false }))
+  })
+
+  it("isn't offered when collecting from phones, which always hide", () => {
+    const onSubmit = renderSetup()
+    tick(hideLabel)
+
+    tick(copy.gameSetup.collectWordsFromPhonesLabel)
+
+    expect(screen.queryByLabelText(hideLabel)).not.toBeInTheDocument()
+    fireEvent.click(startButton())
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ hideWordsDuringEntry: true }))
+  })
+
+  it("keeps its tick when phones are turned off again", () => {
+    renderSetup()
+    tick(hideLabel)
+
+    tick(copy.gameSetup.collectWordsFromPhonesLabel)
+    tick(copy.gameSetup.collectWordsFromPhonesLabel)
+
+    expect(screen.getByLabelText(hideLabel)).not.toBeChecked()
+  })
+})
+
 describe("GameSetupScreen custom room code", () => {
   it("shows a team problem before a room code problem", () => {
     renderSetup()
