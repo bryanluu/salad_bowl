@@ -8,7 +8,6 @@ import type { RoomState } from "../hooks/useRoom.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
 
 const fetchMock = vi.fn()
-const readyRoom: RoomState = { status: "ready", room: { code: "ABCD", hostToken: "secret" } }
 
 const config: GameConfig = {
   totalPlayers: 4,
@@ -25,13 +24,6 @@ const config: GameConfig = {
   limitWordsPerPhone: true,
   useCustomRoomCode: false,
   customRoomCode: "",
-}
-
-// A bowl with room for one prompt, already filled, so Done is enabled.
-function fullSource() {
-  const source = new LocalWordSource(1)
-  source.addWord("Apple")
-  return source
 }
 
 function renderScreen(room: RoomState, source = new LocalWordSource(20), onSubmitWords = vi.fn()) {
@@ -79,35 +71,6 @@ describe("WordEntryScreen room", () => {
     expect(screen.getByText(copy.wordEntry.room.codeTaken)).toBeInTheDocument()
   })
 
-  it("closes the room and starts the game on Done", () => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ status: "closed" })))
-    const onSubmitWords = renderScreen(readyRoom, fullSource())
-
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.startButton }))
-
-    expect(onSubmitWords).toHaveBeenCalled()
-    const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe("https://api.example/rooms/ABCD/close")
-    expect(init.headers).toEqual({ Authorization: "Bearer secret" })
-  })
-
-  it("starts the game even if closing the room fails", () => {
-    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
-    const onSubmitWords = renderScreen(readyRoom, fullSource())
-
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.startButton }))
-
-    expect(onSubmitWords).toHaveBeenCalled()
-  })
-
-  it("does not try to close a room that was never created", () => {
-    const onSubmitWords = renderScreen({ status: "failed", reason: "unreachable" }, fullSource())
-
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.startButton }))
-
-    expect(onSubmitWords).toHaveBeenCalled()
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
 })
 
 describe("WordEntryScreen prompt input", () => {

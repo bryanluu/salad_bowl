@@ -615,7 +615,7 @@ footer .logo {
   font-weight: 700;
 }
 
-.lobby__count-error {
+.lobby__error {
   font-size: var(--fs-xs);
   color: var(--color-danger);
 }

@@ -306,6 +306,52 @@ describe("App rooms", () => {
     expect(screen.queryByPlaceholderText(copy.wordEntry.placeholder)).not.toBeInTheDocument()
   })
 
+  // Answers like the server: a new room, its count, and its prompts on close.
+  function phonesServer(wordCount: number, words: string[]) {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(
+      url.endsWith("/rooms")
+        ? new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 })
+        : url.endsWith("/close")
+          ? new Response(JSON.stringify({ status: "closed", words }))
+          : new Response(JSON.stringify({ code: "ABCD", status: "open", wordLimit: 20, phoneWordLimit: 5, wordCount })),
+    ))
+  }
+
+  async function openLobby(wordCount: number) {
+    renderWithSound(<App />)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    click(copy.gameSetup.startButton)
+    await screen.findByText(copy.lobby.count(wordCount, 20))
+  }
+
+  it("starts the game with the phones' prompts, even a short bowl", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    phonesServer(3, ["Apple", "Banana", "Cherry"])
+    await openLobby(3)
+
+    click(copy.lobby.startButton)
+
+    expect(await screen.findByText(copy.gameplay.roundCurtain.roundLabel(1))).toBeInTheDocument()
+    expect(window.confirm).toHaveBeenCalledWith(copy.lobby.startShortConfirm(3, 20))
+  })
+
+  it("adds prompts on this phone when the host gives up on the room", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    phonesServer(3, [])
+    await openLobby(3)
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+
+    click(copy.lobby.startButton)
+    await screen.findByRole("alert")
+    click(copy.lobby.addHereButton)
+
+    expect(screen.getByPlaceholderText(copy.wordEntry.placeholder)).toBeEnabled()
+    // The default game hides earlier prompts: player 1 of 4, with 5 each.
+    expect(screen.getByText(copy.wordEntry.turnCounter(0, 5, 0, 20))).toBeInTheDocument()
+  })
+
   it("falls back to word entry when the room can't be set up", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {})
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))

@@ -7,7 +7,6 @@ import { copy } from "../copy/en.ts"
 import { generateNewWord } from "../words/generateWord.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import type { RoomState } from "../hooks/useRoom.ts"
-import { closeRoom } from "../rooms/roomsApi.ts"
 import { Dice5 } from "lucide-react"
 import { iconSize } from "./iconSize.ts"
 import WordInput from "./WordInput.tsx"
@@ -100,17 +99,12 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
 
   function handleDone() {
     play("tap")
-    // Starting the game closes the room to new prompts. The game starts
-    // without waiting for the server: if closing fails, the host can still play.
-    if (room.status === "ready") {
-      closeRoom(room.room).catch((error: unknown) => console.warn("Could not close the room:", error))
-    }
     onSubmitWords()
   }
 
   return (
     <section className="screen" aria-labelledby="word-entry-title">
-      {/* The room comes first: players need the code before anyone types. */}
+      {/* Says why prompts go in here when the room couldn't be set up. */}
       <RoomPanel state={room} />
 
       <header className="screen__header">

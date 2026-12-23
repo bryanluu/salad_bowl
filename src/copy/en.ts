@@ -193,10 +193,18 @@ export const copy = {
   },
   // The host's screen while players add prompts from their phones.
   lobby: {
+    // Gives up on the room: the host's phone takes every prompt instead.
+    addHereButton: "Add prompts on this phone",
     // Before the server's first answer.
     checking: "Checking for prompts…",
     count: (count: number, limit: number) => `${count} of ${limit} prompts in`,
+    startButton: "Start game",
+    startFailed: "Couldn't reach the server to start the game. Try again, or add prompts on this phone instead.",
+    // Fewer prompts than the bowl holds: the game plays with the ones in.
+    startShortConfirm: (count: number, limit: number) => `Only ${count} of ${limit} prompts are in. Start anyway?`,
+    starting: "Starting…",
     title: "Waiting for prompts",
+    tooFew: (min: number) => `At least ${min} prompts needed to start, one per team.`,
     unreachable: "Can't reach the server right now. Still trying…",
   },
   wordEntry: {
