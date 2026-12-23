@@ -64,7 +64,7 @@ export const copy = {
       turnOverLabel: "Turn over!",
     },
     turnIndicator: (team: string) => `${team}'s turn`,
-    wordsLeft: (count: number) => `${count} prompts left`,
+    wordsLeft: (count: number) => `${plural(count, "prompt", "prompts")} left`,
   },
   gameSetup: {
     collectWordsFromPhonesLabel: "Collect prompts from devices?",

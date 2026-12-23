@@ -25,6 +25,14 @@ describe("word counters", () => {
   })
 })
 
+describe("prompts left in a turn", () => {
+  it("says prompt for one", () => {
+    expect(copy.gameplay.wordsLeft(2)).toBe("2 prompts left")
+    expect(copy.gameplay.wordsLeft(1)).toBe("1 prompt left")
+    expect(copy.gameplay.wordsLeft(0)).toBe("0 prompts left")
+  })
+})
+
 describe("duplicate message", () => {
   it("lists the prompts", () => {
     const message = copy.guest.errors["duplicate-words"]
