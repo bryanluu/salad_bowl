@@ -194,10 +194,12 @@ describe("sendPhoneWords", () => {
 })
 
 describe("closeRoom", () => {
-  it("sends the host token", async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ status: "closed" }))
+  it("sends the host token and returns every prompt in the room", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ status: "closed", words: ["Apple", "Banana"] }))
 
-    await closeRoom({ code: "ABCD", hostToken: "secret" })
+    const words = await closeRoom({ code: "ABCD", hostToken: "secret" })
+
+    expect(words).toEqual(["Apple", "Banana"])
 
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe("https://api.example/rooms/ABCD/close")
@@ -209,5 +211,11 @@ describe("closeRoom", () => {
     fetchMock.mockResolvedValue(jsonResponse({ error: "wrong-host-token" }, 403))
 
     await expect(closeRoom({ code: "ABCD", hostToken: "wrong" })).rejects.toThrow("status 403")
+  })
+
+  it("rejects an answer without the prompts", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ status: "closed" }))
+
+    await expect(closeRoom({ code: "ABCD", hostToken: "secret" })).rejects.toThrow("unexpected response")
   })
 })

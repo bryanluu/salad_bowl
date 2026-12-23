@@ -175,7 +175,10 @@ export async function sendPhoneWords(code: string, phoneId: string, words: strin
   throw new Error(`Sending prompts failed with status ${response.status}`)
 }
 
-export async function closeRoom(room: RoomCredentials): Promise<void> {
+// Locks the room and resolves to every prompt in it, from every phone: the
+// host's one fetch at game start. Closing an already closed room is fine, so
+// it's safe to retry.
+export async function closeRoom(room: RoomCredentials): Promise<string[]> {
   const response = await fetch(apiUrl(`${roomPath(room.code)}/close`), {
     method: "POST",
     headers: { Authorization: `Bearer ${room.hostToken}` },
@@ -184,4 +187,11 @@ export async function closeRoom(room: RoomCredentials): Promise<void> {
   if (!response.ok) {
     throw new Error(`Closing room ${room.code} failed with status ${response.status}`)
   }
+
+  const body: unknown = await response.json()
+  const { words } = (body ?? {}) as Record<string, unknown>
+  if (!isStringArray(words)) {
+    throw new Error(`Closing room ${room.code} returned an unexpected response`)
+  }
+  return words
 }
