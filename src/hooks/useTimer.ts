@@ -1,4 +1,13 @@
-import { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react"
+
+function subscribeToVisibility(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange)
+  return () => document.removeEventListener("visibilitychange", onChange)
+}
+
+function isPageVisible() {
+  return document.visibilityState === "visible"
+}
 
 export function useTimer(timeInSeconds: number, onExpiry: () => void = () => { }): {
   timeLeft: number,
@@ -14,6 +23,12 @@ export function useTimer(timeInSeconds: number, onExpiry: () => void = () => { }
   // a fresh effect dep on every start, so the interval is always re-armed.
   const [runId, setRunId] = useState(0)
   const onExpiryRef = useRef(onExpiry)
+  // A countdown only runs while the page shows: switching apps or locking
+  // the screen pauses it, and it carries on from the same second when the
+  // page is back. Phones differ otherwise (iPhones freeze hidden pages,
+  // Android keeps their timers going), and nobody can give clues to, or
+  // hold a button on, a hidden screen.
+  const pageVisible = useSyncExternalStore(subscribeToVisibility, isPageVisible)
 
   // Keep the ref current without making the tick effect depend on onExpiry's identity
   useEffect(function keepExpiryHandlerCurrent() {
@@ -31,7 +46,7 @@ export function useTimer(timeInSeconds: number, onExpiry: () => void = () => { }
   // pure (StrictMode double-invokes them), but this needs side effects
   // (clearInterval/onExpiry) on reaching zero.
   useEffect(function tickEverySecondWhileRunning() {
-    if (timeInSeconds <= 0 || runId === 0) return
+    if (timeInSeconds <= 0 || runId === 0 || !pageVisible) return
 
     let remaining = timeLeft
 
@@ -46,9 +61,10 @@ export function useTimer(timeInSeconds: number, onExpiry: () => void = () => { }
     }, 1000)
 
     return () => clearInterval(id)
-    // timeLeft is a start-of-interval snapshot only, not a dependency.
+    // timeLeft is a start-of-interval snapshot only, not a dependency: after
+    // a pause, the restarted interval picks up from it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId, timeInSeconds])
+  }, [runId, timeInSeconds, pageVisible])
 
   return { timeLeft, resetTimer, startTimer, stopTimer }
 }
