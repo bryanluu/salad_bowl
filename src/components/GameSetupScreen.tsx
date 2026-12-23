@@ -131,7 +131,9 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
       if (availability === "in-use") return
     }
     play("tap")
-    onSubmit(newConfig)
+    // A phones game is private, even if the host falls back to adding every
+    // prompt on this phone. The checkbox keeps its tick for the next game.
+    onSubmit(collectsFromPhones ? { ...newConfig, hideWordsDuringEntry: true } : newConfig)
   }
 
   // Enter in a team name input would implicitly submit the form, but
@@ -295,18 +297,22 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
           </div>
         )}
 
-        <div className="field-row">
-          <label className="field-row__label" htmlFor="hide-words-during-entry">
-            {copy.gameSetup.hideWordsDuringEntryLabel}
-          </label>
-          <input
-            id="hide-words-during-entry"
-            className="checkbox"
-            type="checkbox"
-            checked={newConfig.hideWordsDuringEntry}
-            onChange={(e) => editConfig("hideWordsDuringEntry", e.target.checked)}
-          />
-        </div>
+        {/* Phones always keep prompts private: each phone sees only its
+            own. Showing everyone's is a backlog idea for phones games. */}
+        {!collectsFromPhones && (
+          <div className="field-row">
+            <label className="field-row__label" htmlFor="hide-words-during-entry">
+              {copy.gameSetup.hideWordsDuringEntryLabel}
+            </label>
+            <input
+              id="hide-words-during-entry"
+              className="checkbox"
+              type="checkbox"
+              checked={newConfig.hideWordsDuringEntry}
+              onChange={(e) => editConfig("hideWordsDuringEntry", e.target.checked)}
+            />
+          </div>
+        )}
 
         <div className="field-row">
           <span className="field-row__label">{copy.gameSetup.timerLabel}</span>

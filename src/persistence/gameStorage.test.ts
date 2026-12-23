@@ -258,7 +258,7 @@ describe("SAVE_VERSION", () => {
       { version: SAVE_VERSION, fields: listSavedFields(buildSavedGame()) },
       "The saved fields changed: change SAVE_VERSION, then update this test",
     ).toEqual({
-      version: "2026-12-22-phone-limit",
+      version: "2026-12-23-full-bowl",
       fields: [
         "bowl[]: string",
         "config.collectWordsFromPhones: boolean",

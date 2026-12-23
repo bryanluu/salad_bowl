@@ -1,0 +1,305 @@
+import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { flushSync } from "react-dom"
+import { Dice5 } from "lucide-react"
+import type { Word } from "../types.ts"
+import { copy } from "../copy/en.ts"
+import { sendPhoneWords, type SendRefusal } from "../rooms/roomsApi.ts"
+import { phoneIdFor } from "../persistence/phoneIds.ts"
+import { generateNewWord } from "../words/generateWord.ts"
+import { iconSize } from "./iconSize.ts"
+import WordInput from "./WordInput.tsx"
+import WordList from "./WordList.tsx"
+
+// How long the list must stay unchanged before it's saved. None: each change
+// is sent right away, and the list's buttons lock until the server answers,
+// so "Saving…" always means a change is on its way. Tests can set a delay
+// to check what happens while one waits.
+const saveDelayMs = 0
+
+// How often a refused list is tried again, when another phone could clear
+// the refusal: by removing the duplicate, or freeing up space in the bowl.
+const recheckDelayMs = 3000
+
+// Same prompts in the same order: has the list changed since the last save?
+// Not `a === b`, which only checks whether they're the same array object:
+// ["Cats"] === ["Cats"] is false. Order counts so the server's copy matches
+// the screen after a reload: tap-to-edit re-adds a prompt at the end, and
+// that reorder gets saved too. The game itself shuffles the bowl anyway.
+function sameWords(a: readonly Word[], b: readonly Word[]): boolean {
+  return a.length === b.length && a.every((word, i) => word === b[i])
+}
+
+function problemMessage(problem: SendRefusal): string {
+  const { errors } = copy.join
+  switch (problem.reason) {
+    case "duplicate-words":
+      return errors["duplicate-words"](problem.words)
+    case "invalid-words":
+      return errors["invalid-words"](problem.words)
+    case "room-full":
+      return errors["room-full"](problem.spaceLeft)
+    case "too-many-words":
+      return errors["too-many-words"](problem.phoneWordLimit)
+    // The page switches to its closed or not-found state for these.
+    case "room-closed":
+    case "room-not-found":
+      return ""
+  }
+}
+
+type PromptFormProps = {
+  code: string
+  phoneWordLimit: number
+  limited: boolean
+  // What the server already has from this phone.
+  savedWords: Word[]
+  // Tests shorten these.
+  saveDelay?: number
+  recheckDelay?: number
+  // The room closed or disappeared while the guest was typing.
+  onRoomGone: (status: "closed" | "not-found") => void
+  // Told whenever a save starts waiting or finishes, so the host's Start
+  // game can wait for the host's own prompts.
+  onPendingChange?: (pending: boolean) => void
+  // The server took the list: the room's count has changed.
+  onSaved?: () => void
+  // Under the save status. A guest is told when prompts lock.
+  hint?: string
+}
+
+// One phone's prompts in a room: a guest's on the join page, or the host's
+// own in the lobby. The list saves itself: there's no Send button to forget.
+function PromptForm({
+  code, phoneWordLimit, limited, savedWords, onRoomGone, onPendingChange, onSaved, hint = copy.join.hint,
+  saveDelay = saveDelayMs, recheckDelay = recheckDelayMs,
+}: PromptFormProps) {
+  const [words, setWords] = useState<Word[]>(savedWords)
+  // What the server has now. When it differs from `words`, a save is due.
+  const [savedList, setSavedList] = useState<Word[]>(savedWords)
+  const [candidateWord, setCandidateWord] = useState("")
+  // The prompt being changed in the field. It keeps its place in the list
+  // (and on the server) until + puts the new version there, so editing
+  // alone sends nothing, and Cancel just shows it again.
+  const [editing, setEditing] = useState<Word | null>(null)
+  const [saving, setSaving] = useState(false)
+  // The server refused the list: nothing more is saved until it changes.
+  const [problem, setProblem] = useState<SendRefusal | null>(null)
+  // The server couldn't be reached: nothing more is saved until Retry or a change.
+  const [failed, setFailed] = useState(false)
+  // Numbers each save, so an answer that arrives after a newer save started
+  // is ignored instead of overwriting what the newer one says.
+  const latestSave = useRef(0)
+  // What had focus when the last save started (see giveFocusBackAfterSaving).
+  const focusedBeforeSave = useRef<Element | null>(null)
+  const wordInputRef = useRef<HTMLInputElement>(null)
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const generateButtonRef = useRef<HTMLButtonElement>(null)
+  // True while the prompt in the field came from Generate, so after adding
+  // it, focus goes back to Generate for the next one.
+  const addingGenerated = useRef(false)
+
+  // The list as shown: without the prompt that's in the field.
+  const shownWords = editing === null ? words : words.filter((w) => w !== editing)
+  const count = shownWords.length
+  const full = count >= phoneWordLimit
+  const unsaved = !sameWords(words, savedList)
+  // A save is waiting for the guest to pause, or is on its way.
+  const saveDue = unsaved && !problem && !failed
+  const pending = saveDue || saving
+
+  const reportPending = useEffectEvent((value: boolean) => onPendingChange?.(value))
+  useEffect(function reportPendingSaves() {
+    reportPending(pending)
+  }, [pending])
+
+  async function save(list: Word[]) {
+    const request = ++latestSave.current
+    focusedBeforeSave.current = document.activeElement
+    setSaving(true)
+    try {
+      const result = await sendPhoneWords(code, phoneIdFor(code), list)
+      if (request !== latestSave.current) return
+      if (result.ok) {
+        setSavedList(result.words)
+        // A recheck can succeed after a refusal, with no change on this phone.
+        setProblem(null)
+        onSaved?.()
+      } else if (result.reason === "room-closed") {
+        onRoomGone("closed")
+      } else if (result.reason === "room-not-found") {
+        onRoomGone("not-found")
+      } else {
+        setProblem(result)
+      }
+    } catch (error) {
+      console.warn("Could not save prompts:", error)
+      if (request === latestSave.current) setFailed(true)
+    } finally {
+      if (request === latestSave.current) setSaving(false)
+    }
+  }
+
+  // Reads the latest list and state without making the effects below re-run.
+  const saveIfDue = useEffectEvent(() => {
+    if (saveDue) save(words)
+  })
+
+  useEffect(function saveOnceEditsPause() {
+    if (!saveDue) return
+    const timer = setTimeout(saveIfDue, saveDelay)
+    return () => clearTimeout(timer)
+  }, [words, saveDue, saveDelay])
+
+  const recheck = useEffectEvent(() => save(words))
+
+  useEffect(function recheckWhileAnotherPhoneCouldClearTheRefusal() {
+    if (problem?.reason !== "duplicate-words" && problem?.reason !== "room-full") return
+    // Each answer sets a new problem (or clears it), which schedules the next try.
+    const timer = setTimeout(recheck, recheckDelay)
+    return () => clearTimeout(timer)
+  }, [problem, recheckDelay])
+
+  useEffect(function saveBeforeThePhoneSleeps() {
+    // A guest may lock the phone right after adding a prompt.
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden") saveIfDue()
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange)
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange)
+  }, [])
+
+  // The list's buttons lock while a save is on its way, and a locked button
+  // loses focus. Give it back once the save is done, if nothing else took it.
+  // save() notes what had focus, before the buttons lock.
+  useEffect(function giveFocusBackAfterSaving() {
+    if (saving) return
+    const element = focusedBeforeSave.current
+    focusedBeforeSave.current = null
+    const focusWasDropped = document.activeElement === null || document.activeElement === document.body
+    if (focusWasDropped && element instanceof HTMLElement && element.isConnected) element.focus()
+  }, [saving])
+
+  useEffect(function focusNextControlAfterCountChanges() {
+    if (count >= phoneWordLimit) return
+    if (addingGenerated.current) {
+      generateButtonRef.current?.focus()
+    } else {
+      wordInputRef.current?.focus()
+    }
+  }, [count, phoneWordLimit])
+
+  function changeWords(newWords: Word[]) {
+    setWords(newWords)
+    // The last problem was about the old list; the new one gets a fresh try.
+    setProblem(null)
+    setFailed(false)
+  }
+
+  function handleTyping(value: string) {
+    addingGenerated.current = false
+    setCandidateWord(value)
+  }
+
+  function handleGenerateWord() {
+    // + is disabled until the field has a prompt: render it first, then focus it.
+    flushSync(() => setCandidateWord(generateNewWord(words)))
+    addButtonRef.current?.focus()
+    addingGenerated.current = true
+  }
+
+  function handleAddWord() {
+    const word = candidateWord.trim()
+    setCandidateWord("")
+    if (editing !== null) {
+      setEditing(null)
+      // Unchanged: nothing to send.
+      if (word !== editing) changeWords(words.map((w) => (w === editing ? word : w)))
+      return
+    }
+    changeWords([...words, word])
+  }
+
+  function handleCancelEdit() {
+    setEditing(null)
+    setCandidateWord("")
+  }
+
+  function handleRemoveWord(word: Word) {
+    addingGenerated.current = false
+    changeWords(words.filter((w) => w !== word))
+  }
+
+  // Into the field to change. Whatever was typed there is replaced, and a
+  // prompt that was being edited goes back as it was.
+  function handleEditWord(word: Word) {
+    addingGenerated.current = false
+    setEditing(word)
+    setCandidateWord(word)
+  }
+
+  let status: string | null = null
+  if (problem) status = problemMessage(problem)
+  else if (failed) status = copy.join.status.failed
+  else if (saveDue || saving) status = copy.join.status.saving
+  else if (savedList.length > 0) status = copy.join.status.saved
+
+  return (
+    <>
+      {!full &&
+        <WordInput
+          value={candidateWord}
+          onChange={handleTyping}
+          onAdd={handleAddWord}
+          words={shownWords}
+          inputRef={wordInputRef}
+          addButtonRef={addButtonRef}
+          addDisabled={saving}
+          onCancel={editing === null ? undefined : handleCancelEdit}
+        />}
+
+      {editing !== null &&
+        <p className="prompt-form__editing">
+          {copy.join.editing(editing)}{" "}
+          <button className="prompt-form__cancel" type="button" onClick={handleCancelEdit}>
+            {copy.join.cancelEditButton}
+          </button>
+        </p>}
+
+      <WordList
+        words={shownWords}
+        onEdit={handleEditWord}
+        onRemove={handleRemoveWord}
+        disabled={saving}
+        flagged={problem?.reason === "duplicate-words" ? problem.words : []}
+      />
+
+      <p className="counter">
+        {limited ? copy.join.counter.limited(count, phoneWordLimit) : copy.join.counter.open(count, phoneWordLimit)}
+      </p>
+
+      {!full &&
+        <button
+          className="btn btn--secondary"
+          type="button"
+          ref={generateButtonRef}
+          onClick={handleGenerateWord}
+          disabled={saving}
+        >
+          {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
+        </button>}
+
+      <div className="join__save">
+        <p className={problem || failed ? "join__status join__status--problem" : "join__status"} role="status">
+          {status}
+        </p>
+        {failed &&
+          <button className="btn btn--primary" type="button" onClick={() => setFailed(false)}>
+            {copy.join.retryButton}
+          </button>}
+        <p className="screen__hint">{hint}</p>
+      </div>
+    </>
+  )
+}
+
+export default PromptForm

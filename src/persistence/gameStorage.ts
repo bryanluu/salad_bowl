@@ -18,7 +18,7 @@ import type { GameConfig, Round, Scores, Team, Word } from "../types.ts"
 // made on different days can't pick the same version by accident, the way
 // two branches could both bump a number from 2 to 3. Saves are only checked
 // for an exact match, never compared as older or newer.
-export const SAVE_VERSION = "2026-12-22-phone-limit"
+export const SAVE_VERSION = "2026-12-23-full-bowl"
 const STORAGE_KEY = "salad-bowl:game"
 
 // The point in a game we can safely resume from — captured at a curtain,
@@ -81,7 +81,8 @@ function isWonWords(value: unknown): value is Record<string, Word[]> {
   return Object.values(value).every(isStringArray)
 }
 
-function isConfig(value: unknown): value is GameConfig {
+// Also checks the lobby's save (lobbyStorage.ts).
+export function isConfig(value: unknown): value is GameConfig {
   if (typeof value !== "object" || value === null) return false
   const config = value as Record<string, unknown>
   return typeof config.totalPlayers === "number"

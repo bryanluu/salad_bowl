@@ -1,5 +1,5 @@
 import { faker } from "@faker-js/faker"
-import type { Word } from "../types.ts"
+import type { Word, WordSource } from "../types.ts"
 import { validateWord } from "../validation/validateWord.ts"
 
 // Define a type for the generatedWord object
@@ -47,4 +47,12 @@ export function generateNewWord(existing: readonly Word[]): Word {
     generated = generateWord()
   } while (!validateWord(generated, existing).ok)
   return generated
+}
+
+// Fills the rest of the bowl with generated prompts: for "Randomly generate
+// all prompts?", and for a phones game that starts before the bowl is full.
+export function fillWithGeneratedWords(source: WordSource): void {
+  while (source.count() < source.maxWords) {
+    source.addWord(generateNewWord(source.getWords()))
+  }
 }

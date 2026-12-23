@@ -89,7 +89,8 @@ export const copy = {
     numberOfTeamsLabel: "Number of teams",
     setupStatus: (assigned: number, total: number) => `${assigned} out of ${total} players assigned`,
     shuffleTeamOrderLabel: "Random order?",
-    startButton: "Start game",
+    // Starting the game itself comes later: in the lobby, or on word entry.
+    startButton: "Create game",
     // What each stepper changes, read out by screen readers in its buttons'
     // names, like "Increase total players".
     stepperNames: {
@@ -141,6 +142,9 @@ export const copy = {
     backLink: "Back to the game",
   },
   join: {
+    // Under the field while a saved prompt is being changed.
+    editing: (word: string) => `Editing “${word}”.`,
+    cancelEditButton: "Cancel",
     counter: {
       // Each phone can add up to `limit`.
       limited: (count: number, limit: number) => {
@@ -191,6 +195,44 @@ export const copy = {
       title: "Can't reach the game",
     },
   },
+  // The host's screen while players add prompts from their phones.
+  lobby: {
+    // Gives up on the room: every prompt is added on the host's phone instead.
+    addHereButton: "Fill the bowl on this phone",
+    addHereConfirm: "Prompts from other phones won't be used. Fill the bowl on this phone instead?",
+    addHereNote: "Prompts from other phones won't be used.",
+    // Before the server's first answer.
+    checking: "Checking for prompts…",
+    // The join code and the host's own prompts are never on screen together.
+    tabs: {
+      join: "Join code",
+      label: "Lobby",
+      own: "My prompts",
+    },
+    // A room from before a reload that has since expired.
+    closed: "This room is closed to new prompts. You can still start with the ones in.",
+    count: (count: number, limit: number) => `${count} of ${limit} prompts in`,
+    startButton: "Start game",
+    // The bowl isn't full yet: random prompts will fill the rest.
+    startAnywayButton: "Start game anyway",
+    startFailed: "Can't reach the server, so the prompts sent from phones can't be fetched. Try again, or fill the bowl on this phone.",
+    // The host's phone is a player too: its prompts go in like a guest's.
+    ownPrompts: {
+      gone: "This room has closed, so your prompts can't be added.",
+      hint: "Start game waits until yours are saved.",
+      loading: "Loading your prompts…",
+      retryButton: "Try again",
+      unreachable: "Couldn't load your prompts.",
+    },
+    // A prompt the host added is still on its way to the server.
+    savingOwn: "Saving your prompts…",
+    // Fewer prompts than the bowl holds: random ones fill the rest.
+    startShortConfirm: (count: number, limit: number) =>
+      `Only ${count} of ${limit} prompts are in. Fill the other ${limit - count} with random prompts and start?`,
+    starting: "Starting…",
+    title: "Waiting for prompts",
+    unreachable: "Can't reach the server right now. Still trying…",
+  },
   wordEntry: {
     addButton: "Add prompt",
     counter: (count: number, total: number) => `${count} of ${total} in the bowl`,
@@ -222,6 +264,8 @@ export const copy = {
       copyLinkLabel: "Copy join link",
       creating: "Setting up a room…",
       failed: "Couldn't set up a room, so add prompts on this phone.",
+      // The host chose to fill the bowl on this phone when the server was unreachable.
+      givenUp: "Filling the bowl on this phone: pass it around so everyone can add prompts.",
       help: "Scan or copy this code to add prompts",
       joinLinkLabel: "Join link",
       qrLabel: (code: string) => `QR code to join room ${code}`,

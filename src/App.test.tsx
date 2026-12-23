@@ -11,6 +11,7 @@ import {
 } from "./persistence/gameStorage.ts"
 import { renderWithSound } from "./test/renderWithSound.tsx"
 import { setFlag } from "./test/flags.ts"
+import { loadLobby, saveLobby } from "./persistence/lobbyStorage.ts"
 
 const STORAGE_KEY = "salad-bowl:game"
 const teamA: Team = { id: "team-a", name: "Red Team", players: 2 }
@@ -205,6 +206,7 @@ describe("App rooms", () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     fetchMock.mockReset()
   })
 
@@ -286,6 +288,139 @@ describe("App rooms", () => {
     const [, init] = fetchMock.mock.calls[0]
     // The default game: 4 players with 5 prompts each.
     expect(JSON.parse(init.body)).toEqual({ wordLimit: 20, phoneWordLimit: 5 })
+  })
+
+  it("shows the host the lobby while phones add prompts", async () => {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(
+      url.endsWith("/rooms")
+        ? new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 })
+        : new Response(JSON.stringify({ code: "ABCD", status: "open", wordLimit: 20, phoneWordLimit: 5, wordCount: 3 })),
+    ))
+    renderWithSound(<App />)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+
+    click(copy.gameSetup.startButton)
+
+    expect(screen.getByRole("heading", { name: copy.lobby.title })).toBeInTheDocument()
+    expect(await screen.findByText(copy.lobby.count(3, 20))).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText(copy.wordEntry.placeholder)).not.toBeInTheDocument()
+  })
+
+  // Answers like the server: a new room, its count, and its prompts on close.
+  function phonesServer(wordCount: number, words: string[]) {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(
+      url.endsWith("/rooms")
+        ? new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 })
+        : url.endsWith("/close")
+          ? new Response(JSON.stringify({ status: "closed", words }))
+          : new Response(JSON.stringify({ code: "ABCD", status: "open", wordLimit: 20, phoneWordLimit: 5, wordCount })),
+    ))
+  }
+
+  async function openLobby(wordCount: number) {
+    renderWithSound(<App />)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    click(copy.gameSetup.startButton)
+    await screen.findByText(copy.lobby.count(wordCount, 20))
+  }
+
+  it("fills a short bowl with random prompts and starts", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    phonesServer(3, ["Apple", "Banana", "Cherry"])
+    await openLobby(3)
+
+    click(copy.lobby.startAnywayButton)
+
+    expect(window.confirm).toHaveBeenCalledWith(copy.lobby.startShortConfirm(3, 20))
+    expect(await screen.findByText(copy.gameplay.roundCurtain.roundLabel(1))).toBeInTheDocument()
+    click(copy.gameplay.roundCurtain.beginButton)
+    // The whole bowl: the phones' 3, and 17 random ones.
+    expect(screen.getByText(copy.gameplay.wordsLeft(20))).toBeInTheDocument()
+  })
+
+  it("adds prompts on this phone when the host gives up on the room", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    phonesServer(3, [])
+    await openLobby(3)
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+
+    click(copy.lobby.startAnywayButton)
+    await screen.findByRole("alert")
+    click(copy.lobby.addHereButton)
+
+    expect(screen.getByText(copy.wordEntry.room.givenUp)).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(copy.wordEntry.placeholder)).toBeEnabled()
+    // The default game hides earlier prompts: player 1 of 4, with 5 each.
+    expect(screen.getByText(copy.wordEntry.turnCounter(0, 5, 0, 20))).toBeInTheDocument()
+  })
+
+  it("comes back to the lobby after a reload", async () => {
+    phonesServer(3, [])
+    const first = renderWithSound(<App />)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+    click(copy.gameSetup.startButton)
+    await screen.findByText(copy.lobby.count(3, 20))
+    expect(loadLobby()?.room).toEqual({ code: "ABCD", hostToken: "secret" })
+
+    first.unmount()
+    renderWithSound(<App />)
+
+    expect(screen.getByRole("heading", { name: copy.lobby.title })).toBeInTheDocument()
+    expect(screen.getByText("ABCD")).toBeInTheDocument()
+    expect(await screen.findByText(copy.lobby.count(3, 20))).toBeInTheDocument()
+    const creates = fetchMock.mock.calls.filter(([url]) => url === "https://api.example/rooms")
+    expect(creates).toHaveLength(1)
+  })
+
+  it("ignores a saved lobby while the phones flag is off", () => {
+    saveLobby({ room: { code: "ABCD", hostToken: "secret" }, config: { ...buildSavedGame().config, collectWordsFromPhones: true } })
+    setFlag("phones", false)
+
+    renderWithSound(<App />)
+
+    expect(screen.getByRole("button", { name: copy.start.button })).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("forgets the lobby once the game starts", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    phonesServer(3, ["Apple", "Banana", "Cherry"])
+    await openLobby(3)
+
+    click(copy.lobby.startAnywayButton)
+
+    await screen.findByText(copy.gameplay.roundCurtain.roundLabel(1))
+    expect(loadLobby()).toBeNull()
+  })
+
+  it("closes the room and forgets the lobby on Quit", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    phonesServer(3, [])
+    await openLobby(3)
+
+    click(copy.footer.quitLabel)
+
+    expect(screen.getByRole("button", { name: copy.start.button })).toBeInTheDocument()
+    expect(loadLobby()).toBeNull()
+    const closes = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/close"))
+    expect(closes).toHaveLength(1)
+  })
+
+  it("falls back to word entry when the room can't be set up", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
+    renderWithSound(<App />)
+    click(copy.start.button)
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+
+    click(copy.gameSetup.startButton)
+
+    expect(await screen.findByText(copy.wordEntry.room.failed)).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(copy.wordEntry.placeholder)).toBeEnabled()
   })
 
   it("lets a phone send up to the whole bowl when the limit is off", async () => {

@@ -3,6 +3,16 @@
 **Status:** Milestone 2 deliverable — written regardless of milestone 3 progress
 **Related:** [Salad Bowl project](https://app.notion.com/p/3abf662020b1816f833ce6a3a567da0f) · [Write the seam doc](https://app.notion.com/p/3b2f662020b1811a832ae5fd73a74e14)
 
+## Update: how milestone 3 landed (2026-12-23)
+
+The plan below was written before milestone 3. What changed once it was built:
+
+- **No `RemoteWordSource`.** When the host taps Start game in the lobby, one request (`POST /rooms/:code/close`) locks the room and returns every prompt. `App.handleStartFromPhones` puts them in a `LocalWordSource` of the usual size, then gameplay starts as usual. `GameplayScreen` and save/resume can't tell where the words came from, so the seam held without a second implementation, and the open question about `addWord`/`removeWord` on a remote source no longer applies.
+- **The bowl is always full.** If fewer prompts arrived than the bowl holds, the host confirms and random prompts fill the rest (`fillWithGeneratedWords`). Starting with a short bowl, and a minimum to start, were built and then parked for after the playtest.
+- **The lobby polls the count.** It reads `GET /rooms/:code` every 5 seconds while the page is visible (`useRoomCount`), only for the count, never the prompts (decided 2026-12-21). The prompts still arrive in one fetch.
+- **Backend:** a small Hono + SQLite server in `server/`, on Bryan's computer behind Tailscale Funnel. Rooms have 4–8 letter codes and expire after 24 hours. See the README's Server section.
+- **Host reload:** the lobby's room (code and host token) is saved under `salad-bowl:lobby` (`src/persistence/lobbyStorage.ts`), separate from the game save.
+
 ## Objective
 
 Capture what a cold read needs to pick milestone 3 (the async word-submission layer) back up in Vietnam without re-deriving decisions already made: the `WordSource` contract as it actually exists in code, a sketch of the room/word data model, and a concrete list of what's left.

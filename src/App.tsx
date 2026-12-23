@@ -1,10 +1,11 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import StartScreen from "./components/StartScreen.tsx"
 import WordEntryScreen from "./components/WordEntryScreen.tsx"
 import GameSetupScreen from "./components/GameSetupScreen.tsx"
 import GameplayScreen from "./components/GameplayScreen.tsx"
 import Footer from "./components/Footer.tsx"
 import JoinScreen from "./components/JoinScreen.tsx"
+import LobbyScreen from "./components/LobbyScreen.tsx"
 import { LocalWordSource } from "./wordSources/LocalWordSource.ts"
 import { copy } from "./copy/en.ts"
 import type {
@@ -18,10 +19,12 @@ import {
   type SavedGame,
   type GameplaySnapshot,
 } from "./persistence/gameStorage.ts"
-import { generateWord } from "./words/generateWord.ts"
+import { fillWithGeneratedWords } from "./words/generateWord.ts"
 import { useSoundEffects } from "./hooks/useSoundEffects.tsx"
 import { useRoom, type RoomState } from "./hooks/useRoom.ts"
 import { roomCodeFromUrl } from "./rooms/joinUrl.ts"
+import { closeRoom } from "./rooms/roomsApi.ts"
+import { clearLobby, loadLobby, saveLobby } from "./persistence/lobbyStorage.ts"
 import { flags, isFlagsPage } from "./flags.ts"
 import FlagsScreen from "./components/FlagsScreen.tsx"
 
@@ -37,6 +40,8 @@ type ScreenProps = {
   // Present only when there's a save to resume from.
   onResume?: () => void
   onSubmitWords: () => void
+  onStartFromPhones: (words: string[]) => void
+  onAddWordsHere: () => void
   // The snapshot a resumed gameplay screen should start from, or undefined
   // for a fresh game.
   initialState?: GameplaySnapshot
@@ -52,6 +57,8 @@ function renderScreen(screenId: ScreenId,
     onPlay,
     onResume,
     onSubmitWords,
+    onStartFromPhones,
+    onAddWordsHere,
     initialState,
   }: ScreenProps) {
   switch (screenId) {
@@ -60,6 +67,14 @@ function renderScreen(screenId: ScreenId,
     case "game-setup":
       return <GameSetupScreen config={config} onSubmit={onCommitConfig} />
     case "word-entry":
+      // Collecting from phones: the host waits in the lobby. If the room
+      // couldn't be set up, word entry on this phone is the fallback.
+      if (room.status === "creating" || room.status === "ready") {
+        return <LobbyScreen
+          room={room}
+          onStart={onStartFromPhones}
+          onAddHere={onAddWordsHere} />
+      }
       return <WordEntryScreen config={config} source={source} room={room} onSubmitWords={onSubmitWords} />
     case "gameplay":
       return <GameplayScreen
@@ -89,8 +104,10 @@ const defaultGameConfig: GameConfig = {
 
 function App() {
   const { play } = useSoundEffects()
-  const [activeScreen, setActiveScreen] = useState<ScreenId>("start")
-  const [gameConfig, setGameConfig] = useState<GameConfig>(defaultGameConfig)
+  // A lobby from before a reload: the host goes straight back to it.
+  const [restoredLobby] = useState(() => flags.phones ? loadLobby() : null)
+  const [activeScreen, setActiveScreen] = useState<ScreenId>(restoredLobby ? "word-entry" : "start")
+  const [gameConfig, setGameConfig] = useState<GameConfig>(restoredLobby?.config ?? defaultGameConfig)
   const [source, setSource] = useState(() => new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
   // The single save slot, re-read each time we land on the start screen: the
   // gameplay screen writes newer checkpoints than whatever we cached, so a
@@ -102,12 +119,21 @@ function App() {
   // game never begins from an old snapshot.
   const [resumeState, setResumeState] = useState<GameplaySnapshot | undefined>(undefined)
   // The room phones add prompts to, when the host asked for one.
-  const { room, openRoom, clearRoom } = useRoom()
+  const { room, openRoom, clearRoom, giveUpRoom } = useRoom(restoredLobby?.room)
   const started = (activeScreen !== "start")
   // Set when a guest opened the host's join link: this phone adds prompts
   // to that room instead of running a game.
   // With the phones flag off, a join link opens the start screen.
   const [joinCode] = useState(() => flags.phones ? roomCodeFromUrl() : null)
+
+  // Keeps the lobby saved while it shows, so a reload comes back to it.
+  // Starting, quitting, or giving up on the room leaves the lobby, and the
+  // save goes with it.
+  const inLobby = activeScreen === "word-entry" && room.status === "ready"
+  useEffect(function saveLobbyWhileItShows() {
+    if (inLobby) saveLobby({ room: room.room, config: gameConfig })
+    else clearLobby()
+  }, [inLobby, room, gameConfig])
 
   function resetSource() {
     setSource(() => new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
@@ -143,12 +169,7 @@ function App() {
     setGameConfig(newConfig)
     setSource(() => {
       const source = new LocalWordSource(newConfig.totalPlayers * newConfig.wordsPerPlayer)
-      if (newConfig.generateAllWords) {
-        while (source.count() < source.maxWords) {
-          const generated = generateWord()
-          source.addWord(generated)
-        }
-      }
+      if (newConfig.generateAllWords) fillWithGeneratedWords(source)
       return source
     })
     // With every prompt generated, there's nothing left for phones to add.
@@ -175,6 +196,30 @@ function App() {
   function handleSubmitWords() {
     setResumeState(undefined)
     switchScreen("gameplay")
+  }
+
+  // The lobby closed the room and fetched its prompts. A bowl that isn't
+  // full gets random prompts for the rest (the host agreed to that), so
+  // every game starts with a full bowl. Gameplay can't tell where the
+  // prompts came from (docs/seam.md).
+  function handleStartFromPhones(words: string[]) {
+    const source = new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer)
+    for (const word of words) source.addWord(word)
+    fillWithGeneratedWords(source)
+    clearRoom()
+    setResumeState(undefined)
+    setSource(source)
+    switchScreen("gameplay")
+  }
+
+  // The server can't be reached: give up on the room and fill the bowl on
+  // this phone, which already has an empty bowl of the full size.
+  function handleAddWordsHere() {
+    // Tell the guests' phones the bowl is closed, if the server is back.
+    if (room.status === "ready") {
+      closeRoom(room.room).catch((error: unknown) => console.warn("Could not close the room:", error))
+    }
+    giveUpRoom()
   }
 
   function handleResume() {
@@ -226,6 +271,11 @@ function App() {
       // A distinct, lower-key sound than the generic tap — leaving is a
       // different event from acting.
       play("quit")
+      // Nobody can come back to this lobby, so stop guests adding to it.
+      if (inLobby) {
+        closeRoom(room.room).catch((error: unknown) => console.warn("Could not close the room:", error))
+        clearRoom()
+      }
       // Gameplay just wrote newer checkpoints than the copy we cached; re-read
       // so the Resume button reflects the latest on the start screen.
       setSavedGame(loadGame())
@@ -265,6 +315,8 @@ function App() {
             config: gameConfig,
             onCommitConfig: handleSubmitConfig,
             onSubmitWords: handleSubmitWords,
+            onStartFromPhones: handleStartFromPhones,
+            onAddWordsHere: handleAddWordsHere,
             onPlay: handlePlayFromStart,
             onNewGame: startNewGame,
             onResume: savedGame ? handleResume : undefined,

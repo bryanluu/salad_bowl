@@ -7,101 +7,11 @@ import { copy } from "../copy/en.ts"
 import { generateNewWord } from "../words/generateWord.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import type { RoomState } from "../hooks/useRoom.ts"
-import { closeRoom } from "../rooms/roomsApi.ts"
-import { joinUrl } from "../rooms/joinUrl.ts"
-import { QRCodeSVG } from "qrcode.react"
-import { Check, Copy, Dice5 } from "lucide-react"
+import { Dice5 } from "lucide-react"
 import { iconSize } from "./iconSize.ts"
 import WordInput from "./WordInput.tsx"
 import WordList from "./WordList.tsx"
-
-// How long the button shows "Copied!" before going back to the copy icon.
-const copiedDisplayMs = 2000
-
-// The join link as text, for players who can't scan the QR code.
-function CopyLink({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(function resetCopiedAfterAWhile() {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), copiedDisplayMs)
-    return () => clearTimeout(timer)
-  }, [copied])
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-    } catch (error) {
-      // Some browsers refuse clipboard access. Select the link instead, so
-      // the host can copy it by hand.
-      console.warn("Could not copy the join link:", error)
-      inputRef.current?.select()
-    }
-  }
-
-  return (
-    <div className="copy-link">
-      <label className="sr-only" htmlFor="join-link">{copy.wordEntry.room.joinLinkLabel}</label>
-      <input
-        className="input copy-link__input"
-        id="join-link"
-        type="text"
-        value={url}
-        ref={inputRef}
-        readOnly
-        onFocus={(event) => event.currentTarget.select()}
-      />
-      <button
-        className="btn btn--secondary btn--icon"
-        type="button"
-        aria-label={copied ? copy.wordEntry.room.copiedLabel : copy.wordEntry.room.copyLinkLabel}
-        title={copied ? copy.wordEntry.room.copiedLabel : copy.wordEntry.room.copyLinkLabel}
-        onClick={handleCopy}
-      >
-        {copied ? <Check size={iconSize} aria-hidden="true" /> : <Copy size={iconSize} aria-hidden="true" />}
-      </button>
-    </div>
-  )
-}
-
-function RoomPanel({ state }: { state: RoomState }) {
-  if (state.status === "off") return null
-  if (state.status !== "ready") {
-    return (
-      <div className="room-panel" role="status">
-        <p className="room-panel__message">
-          {state.status === "creating" && copy.wordEntry.room.creating}
-          {state.status === "failed" && (
-            state.reason === "code-in-use" ? copy.wordEntry.room.codeTaken : copy.wordEntry.room.failed
-          )}
-        </p>
-      </div>
-    )
-  }
-
-  const url = joinUrl(state.room.code)
-  return (
-    <div className="room">
-      <div className="room-panel room-panel--ready" role="status">
-        <p className="room-panel__label">{copy.wordEntry.room.codeLabel}</p>
-        <p className="room-panel__code">{state.room.code}</p>
-        <div className="room-panel__qr">
-          <QRCodeSVG
-            value={url}
-            size={160}
-            marginSize={2}
-            title={copy.wordEntry.room.qrLabel(state.room.code)}
-            role="img"
-          />
-        </div>
-        <CopyLink url={url} />
-      </div>
-      <p className="room__hint">{copy.wordEntry.room.help}</p>
-    </div>
-  )
-}
+import RoomPanel from "./RoomPanel.tsx"
 
 function WordEntryScreen({ config, source, room, onSubmitWords }:
   { config: GameConfig, source: WordSource, room: RoomState, onSubmitWords: () => void }) {
@@ -189,17 +99,12 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
 
   function handleDone() {
     play("tap")
-    // Starting the game closes the room to new prompts. The game starts
-    // without waiting for the server: if closing fails, the host can still play.
-    if (room.status === "ready") {
-      closeRoom(room.room).catch((error: unknown) => console.warn("Could not close the room:", error))
-    }
     onSubmitWords()
   }
 
   return (
     <section className="screen" aria-labelledby="word-entry-title">
-      {/* The room comes first: players need the code before anyone types. */}
+      {/* Says why prompts go in here when the room couldn't be set up. */}
       <RoomPanel state={room} />
 
       <header className="screen__header">
@@ -219,8 +124,8 @@ function WordEntryScreen({ config, source, room, onSubmitWords }:
         />}
 
       {/* Guests' phones always show just their own prompts, whatever this
-          setting says. SB-47's lobby replaces this screen when collecting
-          from phones. */}
+          setting says. When collecting from phones, the host sees the lobby
+          instead, unless the room couldn't be set up. */}
       {hiding ?
         <>
           <p className="screen__hint">
