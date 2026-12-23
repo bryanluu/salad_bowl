@@ -36,6 +36,44 @@ describe("useTimer", () => {
     expect(result.current.timeLeft).toBe(0) // stays at zero, never goes negative
   })
 
+  describe("while the page is hidden", () => {
+    function setVisibility(state: DocumentVisibilityState) {
+      Object.defineProperty(document, "visibilityState", { value: state, configurable: true })
+      act(() => { document.dispatchEvent(new Event("visibilitychange")) })
+    }
+
+    afterEach(() => {
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true })
+    })
+
+    it("pauses, and carries on from the same second when the page is back", () => {
+      const onExpiry = vi.fn()
+      const { result } = renderHook(() => useTimer(5, onExpiry))
+      act(() => result.current.startTimer())
+      act(() => { vi.advanceTimersByTime(2000) })
+      expect(result.current.timeLeft).toBe(3)
+
+      setVisibility("hidden")
+      act(() => { vi.advanceTimersByTime(60000) })
+      expect(result.current.timeLeft).toBe(3)
+      expect(onExpiry).not.toHaveBeenCalled()
+
+      setVisibility("visible")
+      act(() => { vi.advanceTimersByTime(1000) })
+      expect(result.current.timeLeft).toBe(2)
+    })
+
+    it("doesn't start a stopped timer when the page comes back", () => {
+      const { result } = renderHook(() => useTimer(5, vi.fn()))
+
+      setVisibility("hidden")
+      setVisibility("visible")
+      act(() => { vi.advanceTimersByTime(3000) })
+
+      expect(result.current.timeLeft).toBe(5)
+    })
+  })
+
   it("fires onExpiry exactly once when the clock hits zero", () => {
     const onExpiry = vi.fn()
     const { result } = renderHook(() => useTimer(3, onExpiry))
