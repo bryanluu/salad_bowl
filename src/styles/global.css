@@ -531,6 +531,10 @@ footer .logo {
 .join-code .input {
   flex: 1;
   min-width: 0;
+  text-align: center;
+  /* letter-spacing adds space after the last letter too: indent by the
+     same, so the code sits in the true middle. */
+  text-indent: 0.2em;
 }
 
 .join-code .btn {
