@@ -12,6 +12,7 @@ import type {
   ScreenId,
   GameConfig,
   WordSource,
+  Word,
 } from "./types.ts"
 import {
   loadGame,
@@ -25,6 +26,7 @@ import { useRoom, type RoomState } from "./hooks/useRoom.ts"
 import { roomCodeFromUrl, startUrl } from "./rooms/joinUrl.ts"
 import { closeRoom } from "./rooms/roomsApi.ts"
 import { clearLobby, loadLobby, saveLobby } from "./persistence/lobbyStorage.ts"
+import { clearEntry, loadEntry, saveEntry, type SavedEntry } from "./persistence/entryStorage.ts"
 import { flags, isFlagsPage } from "./flags.ts"
 import FlagsScreen from "./components/FlagsScreen.tsx"
 
@@ -44,6 +46,10 @@ type ScreenProps = {
   // Present only when there's a save to resume from.
   onResume?: () => void
   onSubmitWords: () => void
+  // Prompt entry on this device, after each change, to save it.
+  onEntryChange: (words: Word[], turnWords: Word[]) => void
+  // The current player's prompts from before a reload; empty otherwise.
+  restoredTurnWords: Word[]
   onStartFromPhones: (words: string[]) => void
   onAddWordsHere: () => void
   // The snapshot a resumed gameplay screen should start from, or undefined
@@ -63,6 +69,8 @@ function renderScreen(screenId: ScreenId,
     onPlay,
     onResume,
     onSubmitWords,
+    onEntryChange,
+    restoredTurnWords,
     onStartFromPhones,
     onAddWordsHere,
     initialState,
@@ -81,7 +89,13 @@ function renderScreen(screenId: ScreenId,
           onStart={onStartFromPhones}
           onAddHere={onAddWordsHere} />
       }
-      return <WordEntryScreen config={config} source={source} room={room} onSubmitWords={onSubmitWords} />
+      return <WordEntryScreen
+        config={config}
+        source={source}
+        room={room}
+        onSubmitWords={onSubmitWords}
+        onChange={onEntryChange}
+        initialTurnWords={restoredTurnWords} />
     case "gameplay":
       return <GameplayScreen
         config={config}
@@ -109,13 +123,32 @@ const defaultGameConfig: GameConfig = {
   customRoomCode: "",
 }
 
+// Saved prompt entry, rebuilt into a word source. A prompt the source turns
+// down means the save doesn't fit its config: drop it rather than fix it.
+function restoreEntry(): { entry: SavedEntry, source: LocalWordSource } | null {
+  const entry = loadEntry()
+  if (!entry) return null
+  const source = new LocalWordSource(entry.config.totalPlayers * entry.config.wordsPerPlayer)
+  if (!entry.words.every((word) => source.addWord(word))) {
+    clearEntry()
+    return null
+  }
+  return { entry, source }
+}
+
 function App() {
   const { play } = useSoundEffects()
   // A lobby from before a reload: the host goes straight back to it.
   const [restoredLobby] = useState(() => flags.phones ? loadLobby() : null)
-  const [activeScreen, setActiveScreen] = useState<ScreenId>(restoredLobby ? "word-entry" : "start")
-  const [gameConfig, setGameConfig] = useState<GameConfig>(restoredLobby?.config ?? defaultGameConfig)
-  const [source, setSource] = useState(() => new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
+  // Or prompts typed on this device before a reload: back to typing them.
+  const [restoredEntry] = useState(() => restoredLobby ? null : restoreEntry())
+  const [activeScreen, setActiveScreen] = useState<ScreenId>(restoredLobby || restoredEntry ? "word-entry" : "start")
+  const [gameConfig, setGameConfig] = useState<GameConfig>(
+    restoredLobby?.config ?? restoredEntry?.entry.config ?? defaultGameConfig)
+  const [source, setSource] = useState(() =>
+    restoredEntry?.source ?? new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
+  // Only for the prompt entry a reload came back to: a new game starts empty.
+  const [restoredTurnWords, setRestoredTurnWords] = useState<Word[]>(restoredEntry?.entry.turnWords ?? [])
   // The single save slot, re-read each time we land on the start screen: the
   // gameplay screen writes newer checkpoints than whatever we cached, so a
   // stale copy would let the Resume button offer an outdated game. Drives
@@ -141,6 +174,18 @@ function App() {
     if (inLobby) saveLobby({ room: room.room, config: gameConfig })
     else clearLobby()
   }, [inLobby, room, gameConfig])
+
+  // Keeps prompt entry on this device saved while it shows (with a room,
+  // the prompts are on the server instead). Starting the game, quitting, or
+  // a room opening leaves it, and the save goes with it.
+  const typingHere = activeScreen === "word-entry" && (room.status === "off" || room.status === "failed")
+  useEffect(function clearEntryWhenItEnds() {
+    if (!typingHere) clearEntry()
+  }, [typingHere])
+
+  function handleEntryChange(words: Word[], turnWords: Word[]) {
+    if (typingHere) saveEntry({ config: gameConfig, words, turnWords })
+  }
 
   // Where a reload would lose work, block pull-to-refresh (see .app--hold in
   // global.css): mid-game, a turn's points; typing prompts on one device,
@@ -178,6 +223,7 @@ function App() {
   function handleSubmitConfig(newConfig: GameConfig) {
     // A non-resume route into gameplay: make sure no old snapshot lingers.
     setResumeState(undefined)
+    setRestoredTurnWords([])
     setGameConfig(newConfig)
     setSource(() => {
       const source = new LocalWordSource(newConfig.totalPlayers * newConfig.wordsPerPlayer)
@@ -350,6 +396,8 @@ function App() {
             onCommitConfig: handleSubmitConfig,
             onEditConfig: setGameConfig,
             onSubmitWords: handleSubmitWords,
+            onEntryChange: handleEntryChange,
+            restoredTurnWords,
             onStartFromPhones: handleStartFromPhones,
             onAddWordsHere: handleAddWordsHere,
             onPlay: handlePlayFromStart,

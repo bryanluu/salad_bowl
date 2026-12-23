@@ -252,6 +252,96 @@ describe("App rooms", () => {
     expect(creates).toHaveLength(1)
   })
 
+  describe("prompts typed on this device", () => {
+    function startTypingHere() {
+      click(copy.start.hostButton)
+      fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+      click(copy.gameSetup.startButton)
+    }
+
+    function addPrompt(word: string) {
+      fireEvent.change(screen.getByRole("textbox", { name: copy.wordEntry.inputLabel }), { target: { value: word } })
+      click(copy.wordEntry.addButton)
+    }
+
+    function counter() {
+      return document.getElementById("word-entry-counter")!.textContent
+    }
+
+    it("come back after a reload", () => {
+      const { unmount } = renderWithSound(<App />)
+      startTypingHere()
+      addPrompt("Apple")
+      addPrompt("Banana")
+      const before = counter()
+      unmount()
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("heading", { name: copy.wordEntry.title })).toBeInTheDocument()
+      expect(screen.getByText("Apple")).toBeInTheDocument()
+      expect(screen.getByText("Banana")).toBeInTheDocument()
+      expect(counter()).toBe(before)
+    })
+
+    it("stay hidden from the next player after a reload", () => {
+      const { unmount } = renderWithSound(<App />)
+      startTypingHere()
+      for (const word of ["Apple", "Banana", "Cherry", "Durian", "Elderberry"]) addPrompt(word)
+      click(copy.wordEntry.passButton)
+      addPrompt("Fig")
+      const before = counter()
+      unmount()
+
+      renderWithSound(<App />)
+
+      expect(screen.getByText("Fig")).toBeInTheDocument()
+      expect(screen.queryByText("Apple")).not.toBeInTheDocument()
+      expect(counter()).toBe(before)
+    })
+
+    it("are forgotten once this game is quit", () => {
+      vi.spyOn(window, "confirm").mockReturnValue(true)
+      const { unmount } = renderWithSound(<App />)
+      startTypingHere()
+      addPrompt("Apple")
+      click(copy.footer.quitLabel)
+      unmount()
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
+    })
+
+    it("are forgotten once the game starts", () => {
+      const { unmount } = renderWithSound(<App />)
+      click(copy.start.hostButton)
+      fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
+      fireEvent.click(screen.getByLabelText(copy.gameSetup.generateAllWordsLabel))
+      fireEvent.click(screen.getByLabelText(copy.gameSetup.hideWordsDuringEntryLabel))
+      click(copy.gameSetup.startButton)
+      expect(localStorage.getItem("salad-bowl:entry")).not.toBeNull()
+      click(copy.wordEntry.startButton)
+      unmount()
+
+      expect(localStorage.getItem("salad-bowl:entry")).toBeNull()
+    })
+
+    it("aren't saved in a phones game's lobby, where they're on the server", async () => {
+      fetchMock.mockImplementation((url: string) => Promise.resolve(
+        url.endsWith("/rooms")
+          ? new Response(JSON.stringify({ code: "PARTY", hostToken: "secret" }), { status: 201 })
+          : new Response(JSON.stringify({ count: 0 })),
+      ))
+      renderWithSound(<App />)
+      click(copy.start.hostButton)
+      click(copy.gameSetup.startButton)
+      expect(await screen.findByText("PARTY")).toBeInTheDocument()
+
+      expect(localStorage.getItem("salad-bowl:entry")).toBeNull()
+    })
+  })
+
   // .app--hold blocks pull-to-refresh where a reload would lose work.
   describe("pull-to-refresh", () => {
     const held = () => document.querySelector("main")!.classList.contains("app--hold")
