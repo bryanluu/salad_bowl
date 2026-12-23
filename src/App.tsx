@@ -63,7 +63,7 @@ function renderScreen(screenId: ScreenId,
   }: ScreenProps) {
   switch (screenId) {
     case "start":
-      return <StartScreen onStart={onPlay} onResume={onResume} />
+      return <StartScreen onStart={onPlay} onResume={onResume} canJoin={flags.phones} />
     case "game-setup":
       return <GameSetupScreen config={config} onSubmit={onCommitConfig} />
     case "word-entry":

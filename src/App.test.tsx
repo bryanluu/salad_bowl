@@ -71,7 +71,7 @@ describe("App save & resume", () => {
     renderWithSound(<App />)
 
     expect(screen.queryByRole("button", { name: copy.start.resumeButton })).toBeNull()
-    expect(screen.getByRole("button", { name: copy.start.button })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: copy.start.newGameButton })).toBeNull()
   })
 
@@ -82,7 +82,7 @@ describe("App save & resume", () => {
     expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
     // Play is relabelled so it can't be mistaken for resuming.
     expect(screen.getByRole("button", { name: copy.start.newGameButton })).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: copy.start.button })).toBeNull()
+    expect(screen.queryByRole("button", { name: copy.start.hostButton })).toBeNull()
     click(copy.start.resumeButton)
 
     expect(screen.getByRole("heading", { name: copy.gameplay.turnCurtain.turnOverLabel })).toBeInTheDocument()
@@ -219,7 +219,7 @@ describe("App rooms", () => {
         : new Response(JSON.stringify({ error: "room-not-found" }), { status: 404 }),
     ))
     renderWithSound(<StrictMode><App /></StrictMode>)
-    click(copy.start.button)
+    click(copy.start.hostButton)
     fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
     fireEvent.click(screen.getByLabelText(copy.gameSetup.customRoomCode.label))
     fireEvent.change(screen.getByLabelText(copy.gameSetup.customRoomCode.inputLabel), { target: { value: "PARTY" } })
@@ -243,7 +243,7 @@ describe("App rooms", () => {
       renderWithSound(<App />)
 
       expect(await screen.findByText(copy.join.roomLabel("PARTY"))).toBeInTheDocument()
-      expect(screen.queryByRole("button", { name: copy.start.button })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: copy.start.hostButton })).not.toBeInTheDocument()
       expect(screen.queryByRole("button", { name: copy.footer.quitLabel })).not.toBeInTheDocument()
     } finally {
       window.history.replaceState(null, "", "/")
@@ -256,7 +256,7 @@ describe("App rooms", () => {
       renderWithSound(<App />)
 
       expect(screen.getByRole("heading", { name: copy.flags.title })).toBeInTheDocument()
-      expect(screen.queryByRole("button", { name: copy.start.button })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: copy.start.hostButton })).not.toBeInTheDocument()
     } finally {
       window.history.replaceState(null, "", "/")
     }
@@ -270,6 +270,7 @@ describe("App rooms", () => {
 
       expect(screen.getByRole("button", { name: copy.start.button })).toBeInTheDocument()
       expect(screen.queryByText(copy.join.roomLabel("PARTY"))).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: copy.start.joinButton })).not.toBeInTheDocument()
       expect(fetchMock).not.toHaveBeenCalled()
     } finally {
       window.history.replaceState(null, "", "/")
@@ -279,7 +280,7 @@ describe("App rooms", () => {
   it("limits each phone to the prompts per player", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 }))
     renderWithSound(<App />)
-    click(copy.start.button)
+    click(copy.start.hostButton)
     fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
 
     click(copy.gameSetup.startButton)
@@ -297,7 +298,7 @@ describe("App rooms", () => {
         : new Response(JSON.stringify({ code: "ABCD", status: "open", wordLimit: 20, phoneWordLimit: 5, wordCount: 3 })),
     ))
     renderWithSound(<App />)
-    click(copy.start.button)
+    click(copy.start.hostButton)
     fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
 
     click(copy.gameSetup.startButton)
@@ -320,7 +321,7 @@ describe("App rooms", () => {
 
   async function openLobby(wordCount: number) {
     renderWithSound(<App />)
-    click(copy.start.button)
+    click(copy.start.hostButton)
     fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
     click(copy.gameSetup.startButton)
     await screen.findByText(copy.lobby.count(wordCount, 20))
@@ -360,7 +361,7 @@ describe("App rooms", () => {
   it("comes back to the lobby after a reload", async () => {
     phonesServer(3, [])
     const first = renderWithSound(<App />)
-    click(copy.start.button)
+    click(copy.start.hostButton)
     fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
     click(copy.gameSetup.startButton)
     await screen.findByText(copy.lobby.count(3, 20))
@@ -404,7 +405,7 @@ describe("App rooms", () => {
 
     click(copy.footer.quitLabel)
 
-    expect(screen.getByRole("button", { name: copy.start.button })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
     expect(loadLobby()).toBeNull()
     const closes = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/close"))
     expect(closes).toHaveLength(1)
@@ -414,7 +415,7 @@ describe("App rooms", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {})
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
     renderWithSound(<App />)
-    click(copy.start.button)
+    click(copy.start.hostButton)
     fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
 
     click(copy.gameSetup.startButton)
@@ -426,7 +427,7 @@ describe("App rooms", () => {
   it("lets a phone send up to the whole bowl when the limit is off", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 }))
     renderWithSound(<App />)
-    click(copy.start.button)
+    click(copy.start.hostButton)
     fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
     fireEvent.click(screen.getByLabelText(copy.gameSetup.limitWordsPerPhoneLabel(5)))
 

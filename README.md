@@ -146,7 +146,10 @@ from other phones aren't used.
 A reload during the lobby comes back to the same room.
 
 The join link opens the app at `?room=CODE`, which shows the **join page**
-instead of the start screen. A guest adds prompts there, and the list saves
+instead of the start screen. A guest who can't scan taps **Join game** on the
+start screen (beside **Host game**, which is Play while phones games are off)
+and types the code the host reads out; that opens the same link. A code that
+isn't found, or a closed room, offers the field again. A guest adds prompts there, and the list saves
 itself right after each change, replacing what that phone saved before,
 until the host starts the game. The list's buttons lock until the server
 answers, so one change can't race another.

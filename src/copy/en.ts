@@ -107,8 +107,17 @@ export const copy = {
     totalPlayersLabel: "Total players",
     wordsPerPlayerLabel: "Prompts / player",
   },
+  // Typing the code the host reads out, instead of scanning.
+  joinCode: {
+    button: "Join",
+    inputLabel: "Room code",
+    placeholder: "Room code",
+  },
   start: {
     button: "Play",
+    // With phones games on, Play becomes Host game, beside Join game.
+    hostButton: "Host game",
+    joinButton: "Join game",
     logoAlt: "Cartoon of a smiling salad bowl",
     // Replaces Play when a save exists, so it can't be mistaken for resuming.
     newGameButton: "New game",
@@ -162,7 +171,7 @@ export const copy = {
     closed: {
       // Also shown once the game is over, or the room expired: a phone
       // can't tell these apart.
-      message: "This bowl is closed: the game has started or already ended. For a new game, scan the host's new QR code.",
+      message: "This bowl is closed: the game has started or already ended. For a new game, scan the host's new QR code, or type its code.",
       title: "Prompts are locked",
     },
     errors: {
@@ -178,7 +187,7 @@ export const copy = {
     hint: "Prompts lock when the host starts the game.",
     loading: "Finding the game…",
     notFound: {
-      message: "Check the room code with the host, or scan the QR code again.",
+      message: "Check the room code with the host and type it again, or scan the QR code.",
       title: "Game not found",
     },
     retryButton: "Retry",

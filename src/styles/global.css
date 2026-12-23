@@ -521,6 +521,37 @@ footer .logo {
   width: 50%;
 }
 
+/* The room code a player types instead of scanning, with its Join button. */
+.join-code {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.join-code .input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  /* letter-spacing adds space after the last letter too: indent by the
+     same, so the code sits in the true middle. */
+  text-indent: 0.2em;
+}
+
+.join-code .btn {
+  width: auto;
+}
+
+/* The same column as the buttons it replaces, so the field and Join stack:
+   side by side, a code wouldn't fit on a small phone. */
+.game-start .join-code {
+  flex-direction: column;
+  width: 50%;
+}
+
+.game-start .join-code .btn {
+  width: 100%;
+}
+
 /* -------------------------------------------------------------------------
    Round curtain (round intro, shown before a round's turns begin)
    ------------------------------------------------------------------------- */
