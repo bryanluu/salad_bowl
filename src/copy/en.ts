@@ -149,9 +149,11 @@ export const copy = {
     hint: "Hidden features, for testing. Changes apply to this browser only, and reload the game.",
     labels: {
       phones: "Devices",
+      swipeCard: "Swipe card",
     },
     descriptions: {
       phones: "Collect prompts from guests' devices, with a room code and QR code.",
+      swipeCard: "Swipe the prompt card itself to score or skip, instead of the slider.",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,
