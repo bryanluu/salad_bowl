@@ -211,6 +211,17 @@ describe("LobbyScreen", () => {
     expect(onStart).not.toHaveBeenCalled()
   })
 
+  it("loads the host's own prompts before their tab opens", async () => {
+    serverWith(3)
+    renderLobby()
+
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/words"))).toBe(true))
+    // Ready, but hidden behind the Join code tab.
+    expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeVisible()
+    openOwnPrompts()
+    expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toBeVisible()
+  })
+
   it("sends the host's own prompts to the room like a guest's", async () => {
     serverWith(3)
     renderLobby()

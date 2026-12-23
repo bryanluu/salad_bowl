@@ -85,14 +85,10 @@ const tabs: Tab[] = ["join", "own"]
 // https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
 function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" } } & Omit<OwnPromptsProps, "code">) {
   const [tab, setTab] = useState<Tab>("join")
-  // The host's prompts load the first time their tab opens, then stay
-  // mounted (only hidden), so switching tabs can't drop a save on its way.
-  const [ownOpened, setOwnOpened] = useState(false)
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ join: null, own: null })
 
   function select(next: Tab) {
     setTab(next)
-    if (next === "own") setOwnOpened(true)
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
@@ -140,7 +136,10 @@ function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" 
         aria-labelledby="lobby-tab-own"
         hidden={tab !== "own"}
       >
-        {ownOpened && <OwnPrompts code={room.room.code} {...ownProps} />}
+        {/* Loads with the lobby, so the tab is ready when the host opens
+            it, and stays mounted while hidden, so switching tabs can't drop
+            a save on its way. */}
+        <OwnPrompts code={room.room.code} {...ownProps} />
       </div>
     </div>
   )
