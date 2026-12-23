@@ -80,7 +80,11 @@ function renderScreen(screenId: ScreenId,
     case "start":
       return <StartScreen onStart={onPlay} onResume={onResume} canJoin={flags.phones} />
     case "game-setup":
-      return <GameSetupScreen config={config} onSubmit={onCommitConfig} onChange={onEditConfig} />
+      return <GameSetupScreen
+        config={config}
+        onSubmit={onCommitConfig}
+        onChange={onEditConfig}
+        defaults={defaultGameConfig} />
     case "word-entry":
       // Collecting from phones: the host waits in the lobby. If the room
       // couldn't be set up, word entry on this phone is the fallback.

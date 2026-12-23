@@ -61,6 +61,48 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
+describe("GameSetupScreen reset", () => {
+  const defaults: GameConfig = { ...config, shuffleTeamOrder: true }
+
+  function renderWithDefaults() {
+    const onSubmit = vi.fn()
+    renderWithSound(<GameSetupScreen config={config} onSubmit={onSubmit} defaults={defaults} />)
+    return onSubmit
+  }
+
+  function shuffle() {
+    return screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel) as HTMLInputElement
+  }
+
+  it("goes back to the defaults once confirmed", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    const onSubmit = renderWithDefaults()
+    expect(shuffle().checked).toBe(false)
+
+    fireEvent.click(screen.getByRole("button", { name: copy.gameSetup.resetButton }))
+
+    expect(window.confirm).toHaveBeenCalledWith(copy.gameSetup.resetConfirm)
+    expect(shuffle().checked).toBe(true)
+    fireEvent.click(startButton())
+    expect(onSubmit).toHaveBeenCalledWith(defaults)
+  })
+
+  it("keeps the settings when it isn't confirmed", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false)
+    renderWithDefaults()
+
+    fireEvent.click(screen.getByRole("button", { name: copy.gameSetup.resetButton }))
+
+    expect(shuffle().checked).toBe(false)
+  })
+
+  it("isn't offered without defaults", () => {
+    renderSetup()
+
+    expect(screen.queryByRole("button", { name: copy.gameSetup.resetButton })).not.toBeInTheDocument()
+  })
+})
+
 describe("GameSetupScreen with the phones flag off", () => {
   it("hides every phone option", () => {
     setFlag("phones", false)

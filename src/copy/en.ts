@@ -95,6 +95,10 @@ export const copy = {
     shuffleTeamOrderLabel: "Random order?",
     // Starting the game itself comes later: in the lobby, or on word entry.
     startButton: "Create game",
+    // Settings are kept through a reload, so this is the way back to the
+    // defaults.
+    resetButton: "Reset to defaults",
+    resetConfirm: "Reset every setting to its default?",
     // What each stepper changes, read out by screen readers in its buttons'
     // names, like "Increase total players".
     stepperNames: {
