@@ -128,7 +128,7 @@ checks.
 
 `server/` is a small [Hono](https://hono.dev) app that stores **rooms** in
 SQLite, using Node's built-in [`node:sqlite`](https://nodejs.org/api/sqlite.html).
-With **Collect prompts from phones?** ticked in game setup (it is by default), tapping
+With **Collect prompts from devices?** ticked in game setup (it is by default), tapping
 **Create game** creates a room, and the host's phone shows the **lobby** instead
 of word entry: the room's code, a QR code, a copyable join link, and how many
 prompts are in so far. The count checks the server every 5 seconds while the
@@ -141,8 +141,8 @@ Tapping **Start game** in the lobby closes the room and fetches every prompt
 in it, in one request. If the bowl isn't full yet, the host is asked first,
 and random prompts fill the rest, so every game starts with a full bowl. If
 Start game can't reach the server, the host can try again, or **Fill the bowl
-on this phone**: everyone adds prompts on the host's phone, and prompts sent
-from other phones aren't used.
+on this device**: everyone adds prompts on the host's device, and prompts sent
+from other devices aren't used.
 A reload during the lobby comes back to the same room.
 
 The join link opens the app at `?room=CODE`, which shows the **guest page**
@@ -153,8 +153,8 @@ isn't found, or a closed room, offers the field again. A guest adds prompts ther
 itself right after each change, replacing what that phone saved before,
 until the host starts the game. The list's buttons lock until the server
 answers, so one change can't race another.
-By default each phone can send the prompts per player; unticking **Limit each
-phone to N prompts?** in setup lets people share a phone, up to the space left
+By default each device can send the prompts per player; unticking **Limit each
+device to N prompts?** in setup lets people share a device, up to the space left
 in the bowl.
 
 It is a separate npm package with its own dependencies and tests. Node runs
