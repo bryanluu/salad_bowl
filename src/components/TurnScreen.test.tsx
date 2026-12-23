@@ -268,6 +268,17 @@ describe("TurnScreen", () => {
       expect(document.querySelector(".word-card--next")).toBeNull()
     })
 
+    it("shows the first card with the screen, and brings the next from the deck", () => {
+      const { stage } = renderSwipeCard()
+      // The first card (also after a reload) doesn't arrive, so the blurred
+      // next card can't show through while the screen appears.
+      expect(card()).not.toHaveClass("word-card--arrive")
+
+      swipe(stage, 100, 200)
+
+      expect(card()).toHaveClass("word-card--arrive")
+    })
+
     it("clears the thrown card once it has flown", () => {
       vi.useFakeTimers()
       const { stage } = renderSwipeCard()

@@ -286,7 +286,10 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
   ) : ""}`
 
   const wordCard = (
-    <div className={swipeCard ? `${cardClassName} word-card--current word-card--arrive` : cardClassName} ref={wordCardRef} key={cardKey}>
+    // Only a card that replaces a thrown one arrives from the deck. The
+    // turn's first card (key 0, also after a reload) appears with the rest
+    // of the screen, so the blurred next card doesn't show through first.
+    <div className={swipeCard ? `${cardClassName} word-card--current${cardKey > 0 ? " word-card--arrive" : ""}` : cardClassName} ref={wordCardRef} key={cardKey}>
       {/* role="status" (implies aria-live="polite" + aria-atomic) so a
           screen reader announces the new prompt whenever it changes on
           skip/win, without announcing anything on the color-only
