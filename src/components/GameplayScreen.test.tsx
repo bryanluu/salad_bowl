@@ -35,6 +35,7 @@ function buildConfig(timerSeconds: number): GameConfig {
     generateAllWords: false,
     collectWordsFromPhones: false,
     limitWordsPerPhone: true,
+    minWordsPerTeam: 1,
     useCustomRoomCode: false,
     customRoomCode: "",
   }

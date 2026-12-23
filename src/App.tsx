@@ -71,7 +71,8 @@ function renderScreen(screenId: ScreenId,
       if (room.status === "creating" || room.status === "ready") {
         return <LobbyScreen
           room={room}
-          minWords={config.teams.length}
+          minWordsPerTeam={config.minWordsPerTeam}
+          teamCount={config.teams.length}
           onStart={onStartFromPhones}
           onAddHere={onAddWordsHere} />
       }
@@ -98,6 +99,7 @@ const defaultGameConfig: GameConfig = {
   generateAllWords: false,
   collectWordsFromPhones: false,
   limitWordsPerPhone: true,
+  minWordsPerTeam: 1,
   useCustomRoomCode: false,
   customRoomCode: "",
 }

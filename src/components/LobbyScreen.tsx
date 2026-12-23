@@ -7,8 +7,10 @@ import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import RoomPanel from "./RoomPanel.tsx"
 
 type StartProps = {
-  // Fewest prompts the game can start with: one per team.
-  minWords: number
+  // Fewest prompts the game can start with, for each team. The bowl is
+  // shared, so the game needs teams × this many in all.
+  minWordsPerTeam: number
+  teamCount: number
   // The room is closed and these are every prompt in it.
   onStart: (words: string[]) => void
   // Give up on the room and add prompts on this phone instead.
@@ -17,7 +19,8 @@ type StartProps = {
 
 // How many prompts are in so far, and Start game. Mounted only once the
 // room exists, so it polls only then, and stops when the lobby goes away.
-function StartPanel({ room, minWords, onStart, onAddHere }: StartProps & { room: RoomCredentials }) {
+function StartPanel({ room, minWordsPerTeam, teamCount, onStart, onAddHere }: StartProps & { room: RoomCredentials }) {
+  const minWords = minWordsPerTeam * teamCount
   const { play } = useSoundEffects()
   const { room: info, failed } = useRoomCount(room.code)
   const [starting, setStarting] = useState(false)
@@ -64,7 +67,7 @@ function StartPanel({ room, minWords, onStart, onAddHere }: StartProps & { room:
         {failed && !startFailed && <p className="lobby__error">{copy.lobby.unreachable}</p>}
       </div>
 
-      {tooFew && <p className="screen__hint" id="lobby-too-few">{copy.lobby.tooFew(minWords)}</p>}
+      {tooFew && <p className="screen__hint" id="lobby-too-few">{copy.lobby.tooFew(minWords, minWordsPerTeam)}</p>}
       {startFailed && <p className="lobby__error" id="lobby-start-failed" role="alert">{copy.lobby.startFailed}</p>}
 
       <button

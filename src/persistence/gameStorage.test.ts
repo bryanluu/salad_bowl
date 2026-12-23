@@ -27,6 +27,7 @@ function buildSavedGame(overrides: Partial<SavedGame> = {}): SavedGame {
       generateAllWords: false,
       collectWordsFromPhones: false,
       limitWordsPerPhone: true,
+      minWordsPerTeam: 1,
       useCustomRoomCode: false,
       customRoomCode: "",
     },
@@ -258,7 +259,7 @@ describe("SAVE_VERSION", () => {
       { version: SAVE_VERSION, fields: listSavedFields(buildSavedGame()) },
       "The saved fields changed: change SAVE_VERSION, then update this test",
     ).toEqual({
-      version: "2026-12-22-phone-limit",
+      version: "2026-12-23-min-per-team",
       fields: [
         "bowl[]: string",
         "config.collectWordsFromPhones: boolean",
@@ -266,6 +267,7 @@ describe("SAVE_VERSION", () => {
         "config.generateAllWords: boolean",
         "config.hideWordsDuringEntry: boolean",
         "config.limitWordsPerPhone: boolean",
+        "config.minWordsPerTeam: number",
         "config.shuffleTeamOrder: boolean",
         "config.teams[].id: string",
         "config.teams[].name: string",

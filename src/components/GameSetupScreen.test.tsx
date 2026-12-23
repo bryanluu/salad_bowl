@@ -23,6 +23,7 @@ const config: GameConfig = {
   generateAllWords: false,
   collectWordsFromPhones: false,
   limitWordsPerPhone: true,
+  minWordsPerTeam: 1,
   useCustomRoomCode: false,
   customRoomCode: "",
 }
@@ -100,6 +101,59 @@ describe("GameSetupScreen per-phone limit", () => {
     fireEvent.click(startButton())
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ limitWordsPerPhone: false }))
+  })
+})
+
+describe("GameSetupScreen minimum prompts per team", () => {
+  const names = copy.gameSetup.stepperNames
+  const increase = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name: copy.stepper.increaseLabel(name) }))
+  const decrease = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name: copy.stepper.decreaseLabel(name) }))
+
+  it("only shows when collecting prompts from phones", () => {
+    renderSetup()
+    expect(screen.queryByText(copy.gameSetup.minWordsPerTeamLabel)).not.toBeInTheDocument()
+
+    tick(copy.gameSetup.collectWordsFromPhonesLabel)
+
+    expect(screen.getByText(copy.gameSetup.minWordsPerTeamLabel)).toBeInTheDocument()
+    // The default: one for each of the 2 teams.
+    expect(screen.getByText(copy.gameSetup.minWordsPerTeamHelp(2))).toBeInTheDocument()
+  })
+
+  it("can be raised", () => {
+    const onSubmit = renderSetup()
+    tick(copy.gameSetup.collectWordsFromPhonesLabel)
+
+    increase(names.minWordsPerTeam)
+
+    expect(screen.getByText(copy.gameSetup.minWordsPerTeamHelp(4))).toBeInTheDocument()
+    fireEvent.click(startButton())
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ minWordsPerTeam: 2 }))
+  })
+
+  it("goes up to each team's share of a full bowl", () => {
+    renderSetup()
+    tick(copy.gameSetup.collectWordsFromPhonesLabel)
+
+    // 4 players × 5 prompts, between 2 teams: up to 10 each.
+    for (let i = 0; i < 12; i++) increase(names.minWordsPerTeam)
+
+    expect(screen.getByText(copy.gameSetup.minWordsPerTeamHelp(20))).toBeInTheDocument()
+  })
+
+  it("comes down with a smaller bowl", () => {
+    const onSubmit = renderSetup()
+    tick(copy.gameSetup.collectWordsFromPhonesLabel)
+    for (let i = 0; i < 9; i++) increase(names.minWordsPerTeam)
+
+    // 4 players × 1 prompt, between 2 teams: up to 2 each.
+    for (let i = 0; i < 4; i++) decrease(names.wordsPerPlayer)
+
+    expect(screen.getByText(copy.gameSetup.minWordsPerTeamHelp(4))).toBeInTheDocument()
+    fireEvent.click(startButton())
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ minWordsPerTeam: 2 }))
   })
 })
 

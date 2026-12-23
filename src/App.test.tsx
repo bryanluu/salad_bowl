@@ -31,6 +31,7 @@ function buildSavedGame(overrides: Partial<SavedGame> = {}): SavedGame {
       generateAllWords: false,
       collectWordsFromPhones: false,
       limitWordsPerPhone: true,
+      minWordsPerTeam: 1,
       useCustomRoomCode: false,
       customRoomCode: "",
     },
