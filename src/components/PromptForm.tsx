@@ -10,9 +10,11 @@ import { iconSize } from "./iconSize.ts"
 import WordInput from "./WordInput.tsx"
 import WordList from "./WordList.tsx"
 
-// How long the list must stay unchanged before it's saved, so adding a few
-// prompts quickly sends one request, not one per prompt.
-const saveDelayMs = 1000
+// How long the list must stay unchanged before it's saved. None: each change
+// is sent right away, and the list's buttons lock until the server answers,
+// so "Saving…" always means a change is on its way. Tests can set a delay
+// to check what happens while one waits.
+const saveDelayMs = 0
 
 // How often a refused list is tried again, when another phone could clear
 // the refusal: by removing the duplicate, or freeing up space in the bowl.

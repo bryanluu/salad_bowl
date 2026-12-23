@@ -147,9 +147,9 @@ A reload during the lobby comes back to the same room.
 
 The join link opens the app at `?room=CODE`, which shows the **join page**
 instead of the start screen. A guest adds prompts there, and the list saves
-itself a second after each change (or right away when the phone is put
-away), replacing what that phone saved before, until the host starts the
-game.
+itself right after each change, replacing what that phone saved before,
+until the host starts the game. The list's buttons lock until the server
+answers, so one change can't race another.
 By default each phone can send the prompts per player; unticking **Limit each
 phone to N prompts?** in setup lets people share a phone, up to the space left
 in the bowl.
