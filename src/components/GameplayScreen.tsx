@@ -9,7 +9,7 @@ import TurnScreen from "./TurnScreen.tsx"
 import TurnCurtain from "./TurnCurtain.tsx"
 import ScoreboardScreen from "./ScoreboardScreen.tsx"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
-import { SAVE_VERSION, saveGame, clearGame } from "../persistence/gameStorage.ts"
+import { SAVE_VERSION, saveGame } from "../persistence/gameStorage.ts"
 import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
 
 type Bowl = Word[]
@@ -138,8 +138,10 @@ function GameplayScreen({
   // a visibilitychange/pagehide listener, because a mid-turn state must never
   // overwrite the pre-turn checkpoint. Tapping "Go" flips `turnEnded` false,
   // which also fails the second clause (a word is then in play), so "Go"
-  // never rewrites the save; the same holds for wins mid-turn. Clearing runs
-  // when the final round ends so a finished game can't be resumed.
+  // never rewrites the save; the same holds for wins mid-turn. Once the game
+  // is over (an empty bowl), the last round's recap and the final scores are
+  // saved too, so a reload comes back to them; App clears the save when the
+  // final scores are left.
   //
   // Idempotent: the deps are the underlying state, so StrictMode's effect
   // double-run and any re-render during a curtain write the identical bytes
@@ -147,12 +149,8 @@ function GameplayScreen({
   useEffect(function persistCheckpoint() {
     // Local, not the component-scope `gameEnded`, so it isn't a (redundant)
     // dependency — it's derived from `bowl`/`currentWord`, both already deps.
-    if (bowl.length === 0 && currentWord === undefined) {
-      clearGame()
-      return
-    }
-
     const atCheckpoint =
+      (bowl.length === 0 && currentWord === undefined) ||
       turnEnded ||
       (bowl.length > 0 && currentWord === undefined && !roundJustEnded)
     if (!atCheckpoint) return

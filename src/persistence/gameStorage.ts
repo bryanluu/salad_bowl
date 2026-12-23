@@ -143,6 +143,13 @@ function isSavedGame(value: unknown): value is SavedGame {
   return isConsistent(game as SavedGame)
 }
 
+// A game whose last round is over: its save is the final scores, kept until
+// they're left. Only round 3 ends with an empty bowl; earlier rounds refill
+// it at once.
+export function isFinished(game: SavedGame): boolean {
+  return game.round === 3 && game.bowl.length === 0 && game.currentWord === null
+}
+
 export function saveGame(game: SavedGame): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(game))

@@ -7,7 +7,7 @@ import type { Team } from "./types.ts"
 import {
   SAVE_VERSION,
   saveGame,
-  clearGame,
+  loadGame,
   type SavedGame,
 } from "./persistence/gameStorage.ts"
 import { renderWithSound } from "./test/renderWithSound.tsx"
@@ -165,19 +165,58 @@ describe("App save & resume", () => {
     expect(screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel)).not.toBeChecked()
   })
 
-  it("leaves a finished game without asking", () => {
-    saveGame(buildSavedGame())
+  // The last round: every prompt won, on the final scores.
+  const finishedGame = () => buildSavedGame({
+    round: 3,
+    bowl: [],
+    currentWord: null,
+    turnEnded: false,
+    roundJustEnded: true,
+    scores: [
+      { id: "team-a", name: "Red Team", rounds: [1, 1, 1] },
+      { id: "team-b", name: "Blue Team", rounds: [0, 1, 0] },
+    ],
+  })
+
+  it("comes straight back to the final scores after a reload", () => {
+    saveGame(finishedGame())
+
     renderWithSound(<App />)
-    click(copy.start.resumeButton)
-    // The last round clears the save, which is how App tells the final
-    // scores from a game that's still going.
-    clearGame()
+
+    expect(screen.getByRole("heading", { name: copy.gameplay.scoreboard.title(3) })).toBeInTheDocument()
+  })
+
+  it("leaves a finished game without asking, and forgets it", () => {
+    saveGame(finishedGame())
+    renderWithSound(<App />)
 
     click(copy.footer.quitLabel)
 
     expect(window.confirm).not.toHaveBeenCalled()
     expect(screen.getByRole("heading", { name: copy.start.title })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: copy.start.resumeButton })).not.toBeInTheDocument()
+    expect(loadGame()).toBeNull()
+  })
+
+  it("forgets a finished game from its Home button", () => {
+    saveGame(finishedGame())
+    renderWithSound(<App />)
+
+    click(copy.gameplay.scoreboard.button.home)
+
+    expect(screen.getByRole("heading", { name: copy.start.title })).toBeInTheDocument()
+    expect(loadGame()).toBeNull()
+  })
+
+  it("forgets a finished game for a rematch, keeping its settings", () => {
+    saveGame(finishedGame())
+    renderWithSound(<App />)
+
+    click(copy.gameplay.scoreboard.button.newGame)
+
+    expect(loadGame()).toBeNull()
+    // The finished game's teams, not the defaults'.
+    expect(screen.getByDisplayValue(teamA.name)).toBeInTheDocument()
   })
 
   it("quitting during gameplay promises a resume", () => {

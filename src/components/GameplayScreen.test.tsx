@@ -4,7 +4,7 @@ import GameplayScreen from "./GameplayScreen.tsx"
 import { copy } from "../copy/en.ts"
 import type { GameConfig, Round, Team, Word, WordSource } from "../types.ts"
 import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
-import { loadGame } from "../persistence/gameStorage.ts"
+import { isFinished, loadGame } from "../persistence/gameStorage.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
 import { sounds } from "../sounds.ts"
 
@@ -413,7 +413,8 @@ describe("GameplayScreen", () => {
       expect(JSON.stringify(loadGame())).toBe(before)
     })
 
-    it("clears the save after the final round", () => {
+    // App clears it once the final scores are left.
+    it("saves the final scores, so a reload comes back to them", () => {
       renderWithSound(<GameplayScreen
         config={buildConfig(30)}
         source={buildSource(["Apple"])}
@@ -427,7 +428,10 @@ describe("GameplayScreen", () => {
         if (round < 3) continueScoreboard()
       }
 
-      expect(loadGame()).toBeNull()
+      const saved = loadGame()!
+      expect(isFinished(saved)).toBe(true)
+      expect(saved.turnEnded).toBe(false) // past the recap, on the scores
+      expect(saved.roundJustEnded).toBe(true)
     })
   })
 
