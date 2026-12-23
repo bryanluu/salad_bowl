@@ -935,13 +935,17 @@ button.footer__logo {
   pointer-events: none;
 }
 
+/* Blurred with a text shadow rather than `filter: blur()`: iPhone browsers
+   (all WebKit) can be slow to draw filters, and froze mid-swipe with one. */
 .word-card--next .word-card__word {
-  filter: blur(10px);
+  color: transparent;
+  text-shadow: 0 0 12px var(--color-text);
   user-select: none;
 }
 
 /* The new prompt comes forward from the next card's place, and its text
-   comes into focus. */
+   fades in. Only transform and opacity animate, which phones hand to the
+   GPU. */
 .word-card--arrive {
   animation: card-arrive 220ms ease-out;
 }
@@ -970,7 +974,7 @@ button.footer__logo {
 
 @keyframes word-clear {
   from {
-    filter: blur(10px);
+    opacity: 0;
   }
 }
 
