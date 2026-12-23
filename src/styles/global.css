@@ -16,11 +16,11 @@
   border: 0;
 }
 
-/* No pull-to-refresh or rubber-banding while a reload would lose work (App
-   adds .app--hold mid-game and while typing prompts on one device). Other
-   screens keep it, as an easy reset. */
-html:has(.app--hold),
-body:has(.app--hold) {
+/* No pull-to-refresh or rubber-banding on the turn screen, where swiping is
+   how you play: a swipe that drifts down could otherwise reload the page
+   mid-turn. Every other screen keeps it, as an easy reset. */
+html:has(.turn-stage),
+body:has(.turn-stage) {
   overscroll-behavior: none;
 }
 

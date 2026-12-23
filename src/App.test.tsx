@@ -342,44 +342,6 @@ describe("App rooms", () => {
     })
   })
 
-  // .app--hold blocks pull-to-refresh where a reload would lose work.
-  describe("pull-to-refresh", () => {
-    const held = () => document.querySelector("main")!.classList.contains("app--hold")
-
-    it("is allowed on the start screen, setup and the lobby", async () => {
-      fetchMock.mockImplementation((url: string) => Promise.resolve(
-        url.endsWith("/rooms")
-          ? new Response(JSON.stringify({ code: "PARTY", hostToken: "secret" }), { status: 201 })
-          : new Response(JSON.stringify({ count: 0 })),
-      ))
-      renderWithSound(<App />)
-      expect(held()).toBe(false)
-
-      click(copy.start.hostButton)
-      expect(held()).toBe(false)
-
-      click(copy.gameSetup.startButton)
-      expect(await screen.findByText("PARTY")).toBeInTheDocument()
-      expect(held()).toBe(false)
-    })
-
-    it("is blocked while typing prompts on one device", () => {
-      renderWithSound(<App />)
-      click(copy.start.hostButton)
-      fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))
-      click(copy.gameSetup.startButton)
-      expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toBeInTheDocument()
-      expect(held()).toBe(true)
-    })
-
-    it("is blocked when resuming a game", () => {
-      saveGame(buildSavedGame())
-      renderWithSound(<App />)
-      click(copy.start.resumeButton)
-      expect(held()).toBe(true)
-    })
-  })
-
   it("opens the guest page from a join link, with no game to quit", async () => {
     fetchMock.mockImplementation((url: string) => Promise.resolve(new Response(JSON.stringify(
       url.endsWith("/words")
