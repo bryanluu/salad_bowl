@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, screen, waitFor } from "@testing-library/react"
-import JoinScreen from "./JoinScreen.tsx"
+import GuestScreen from "./GuestScreen.tsx"
 import { copy } from "../copy/en.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
 
@@ -47,8 +47,8 @@ afterEach(() => {
 
 // Saves go out as soon as the list changes, instead of after a pause.
 async function renderOpenRoom() {
-  renderWithSound(<JoinScreen code="PARTY" saveDelay={0} />)
-  await screen.findByRole("heading", { name: copy.join.title })
+  renderWithSound(<GuestScreen code="PARTY" saveDelay={0} />)
+  await screen.findByRole("heading", { name: copy.guest.title })
 }
 
 function addPrompt(word: string) {
@@ -60,12 +60,12 @@ function savesSoFar() {
   return fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT").length
 }
 
-describe("JoinScreen", () => {
+describe("GuestScreen", () => {
   it("shows the room and counts against the phone's limit", async () => {
     await renderOpenRoom()
 
-    expect(screen.getByText(copy.join.roomLabel("PARTY"))).toBeInTheDocument()
-    expect(screen.getByText(copy.join.counter.limited(0, 3))).toBeInTheDocument()
+    expect(screen.getByText(copy.guest.roomLabel("PARTY"))).toBeInTheDocument()
+    expect(screen.getByText(copy.guest.counter.limited(0, 3))).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /send/i })).not.toBeInTheDocument()
   })
 
@@ -74,26 +74,26 @@ describe("JoinScreen", () => {
     phoneWords.set("another-phone", ["Cats", "Dogs", "Mice"])
     await renderOpenRoom()
 
-    expect(screen.getByText(copy.join.counter.open(0, 17))).toBeInTheDocument()
+    expect(screen.getByText(copy.guest.counter.open(0, 17))).toBeInTheDocument()
   })
 
   it("saves the list by itself after each change", async () => {
     await renderOpenRoom()
 
     addPrompt("Cats")
-    expect(screen.getByText(copy.join.status.saving)).toBeInTheDocument()
-    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(screen.getByText(copy.guest.status.saving)).toBeInTheDocument()
+    expect(await screen.findByText(copy.guest.status.saved)).toBeInTheDocument()
     expect([...phoneWords.values()]).toEqual([["Cats"]])
 
     addPrompt("Dogs")
     await waitFor(() => expect([...phoneWords.values()]).toEqual([["Cats", "Dogs"]]))
-    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(await screen.findByText(copy.guest.status.saved)).toBeInTheDocument()
   })
 
   it("saves a removal too", async () => {
     await renderOpenRoom()
     addPrompt("Cats")
-    await screen.findByText(copy.join.status.saved)
+    await screen.findByText(copy.guest.status.saved)
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.removeLabel }))
 
@@ -101,21 +101,21 @@ describe("JoinScreen", () => {
   })
 
   it("saves once for prompts added quickly", async () => {
-    renderWithSound(<JoinScreen code="PARTY" saveDelay={50} />)
-    await screen.findByRole("heading", { name: copy.join.title })
+    renderWithSound(<GuestScreen code="PARTY" saveDelay={50} />)
+    await screen.findByRole("heading", { name: copy.guest.title })
 
     addPrompt("Cats")
     addPrompt("Dogs")
     addPrompt("Mice")
 
-    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(await screen.findByText(copy.guest.status.saved)).toBeInTheDocument()
     expect(savesSoFar()).toBe(1)
     expect([...phoneWords.values()]).toEqual([["Cats", "Dogs", "Mice"]])
   })
 
   it("saves right away when the phone is put away", async () => {
-    renderWithSound(<JoinScreen code="PARTY" saveDelay={60_000} />)
-    await screen.findByRole("heading", { name: copy.join.title })
+    renderWithSound(<GuestScreen code="PARTY" saveDelay={60_000} />)
+    await screen.findByRole("heading", { name: copy.guest.title })
     addPrompt("Cats")
 
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
@@ -129,20 +129,20 @@ describe("JoinScreen", () => {
     await renderOpenRoom()
 
     expect(savesSoFar()).toBe(0)
-    expect(screen.queryByText(copy.join.status.saving)).not.toBeInTheDocument()
+    expect(screen.queryByText(copy.guest.status.saving)).not.toBeInTheDocument()
   })
 
   it("brings back what this phone saved before", async () => {
     await renderOpenRoom()
     addPrompt("Cats")
-    await screen.findByText(copy.join.status.saved)
+    await screen.findByText(copy.guest.status.saved)
 
     // A reload: a new page, with the same localStorage.
     document.body.innerHTML = ""
     await renderOpenRoom()
 
     expect(await screen.findByText("Cats")).toBeInTheDocument()
-    expect(screen.getByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(screen.getByText(copy.guest.status.saved)).toBeInTheDocument()
   })
 
   it("hides the input once the phone's limit is reached", async () => {
@@ -153,7 +153,7 @@ describe("JoinScreen", () => {
 
     expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: copy.wordEntry.generateButton })).not.toBeInTheDocument()
-    expect(screen.getByText(copy.join.counter.limited(3, 3))).toBeInTheDocument()
+    expect(screen.getByText(copy.guest.counter.limited(3, 3))).toBeInTheDocument()
   })
 
   it("moves to + after generating, then back to Generate after adding", async () => {
@@ -173,34 +173,34 @@ describe("JoinScreen", () => {
     nextSendAnswer = { status: 409, body: { error: "duplicate-words", words: ["Cats"] } }
     addPrompt("Cats")
 
-    expect(await screen.findByText(copy.join.errors["duplicate-words"](["Cats"]))).toBeInTheDocument()
+    expect(await screen.findByText(copy.guest.errors["duplicate-words"](["Cats"]))).toBeInTheDocument()
     expect(screen.getByRole("listitem")).toHaveClass("word-list__item--flagged")
     expect(savesSoFar()).toBe(1)
   })
 
   it("saves by itself once the other phone removes the duplicate", async () => {
-    renderWithSound(<JoinScreen code="PARTY" saveDelay={0} recheckDelay={20} />)
-    await screen.findByRole("heading", { name: copy.join.title })
+    renderWithSound(<GuestScreen code="PARTY" saveDelay={0} recheckDelay={20} />)
+    await screen.findByRole("heading", { name: copy.guest.title })
     phoneWords.set("another-phone", ["Cats"])
     nextSendAnswer = { status: 409, body: { error: "duplicate-words", words: ["Cats"] } }
     addPrompt("Cats")
-    await screen.findByText(copy.join.errors["duplicate-words"](["Cats"]))
+    await screen.findByText(copy.guest.errors["duplicate-words"](["Cats"]))
 
     // The other phone removes it.
     phoneWords.delete("another-phone")
     nextSendAnswer = null
 
-    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(await screen.findByText(copy.guest.status.saved)).toBeInTheDocument()
     expect(screen.getByRole("listitem")).not.toHaveClass("word-list__item--flagged")
     expect([...phoneWords.values()]).toEqual([["Cats"]])
   })
 
   it("doesn't recheck a refusal only this phone can fix", async () => {
-    renderWithSound(<JoinScreen code="PARTY" saveDelay={0} recheckDelay={20} />)
-    await screen.findByRole("heading", { name: copy.join.title })
+    renderWithSound(<GuestScreen code="PARTY" saveDelay={0} recheckDelay={20} />)
+    await screen.findByRole("heading", { name: copy.guest.title })
     nextSendAnswer = { status: 400, body: { error: "too-many-words", phoneWordLimit: 3 } }
     addPrompt("Cats")
-    await screen.findByText(copy.join.errors["too-many-words"](3))
+    await screen.findByText(copy.guest.errors["too-many-words"](3))
 
     await new Promise((resolve) => setTimeout(resolve, 100))
 
@@ -211,17 +211,17 @@ describe("JoinScreen", () => {
     await renderOpenRoom()
     nextSendAnswer = { status: 409, body: { error: "duplicate-words", words: ["Cats"] } }
     addPrompt("Cats")
-    await screen.findByText(copy.join.errors["duplicate-words"](["Cats"]))
+    await screen.findByText(copy.guest.errors["duplicate-words"](["Cats"]))
     nextSendAnswer = null
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
     expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toHaveValue("Cats")
     // Still says what to fix, until it's fixed.
-    expect(screen.getByText(copy.join.errors["duplicate-words"](["Cats"]))).toBeInTheDocument()
+    expect(screen.getByText(copy.guest.errors["duplicate-words"](["Cats"]))).toBeInTheDocument()
     addPrompt("Kittens")
 
     await waitFor(() => expect([...phoneWords.values()]).toEqual([["Kittens"]]))
-    expect(screen.queryByText(copy.join.errors["duplicate-words"](["Cats"]))).not.toBeInTheDocument()
+    expect(screen.queryByText(copy.guest.errors["duplicate-words"](["Cats"]))).not.toBeInTheDocument()
   })
 
   it("puts an edited prompt back in its place", async () => {
@@ -242,11 +242,11 @@ describe("JoinScreen", () => {
     addPrompt("Cats")
     addPrompt("Dogs")
     await waitFor(() => expect([...phoneWords.values()]).toEqual([["Cats", "Dogs"]]))
-    await screen.findByText(copy.join.status.saved)
+    await screen.findByText(copy.guest.status.saved)
     const saves = savesSoFar()
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
-    expect(screen.getByText(copy.join.editing("Cats"))).toBeInTheDocument()
+    expect(screen.getByText(copy.guest.editing("Cats"))).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
 
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Cats", "Dogs"])
@@ -257,13 +257,13 @@ describe("JoinScreen", () => {
   it("cancels an edit with Cancel or Escape, sending nothing", async () => {
     await renderOpenRoom()
     addPrompt("Cats")
-    await screen.findByText(copy.join.status.saved)
+    await screen.findByText(copy.guest.status.saved)
     const saves = savesSoFar()
     const input = screen.getByLabelText(copy.wordEntry.inputLabel)
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
     fireEvent.change(input, { target: { value: "Kitt" } })
-    fireEvent.click(screen.getByRole("button", { name: copy.join.cancelEditButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.guest.cancelEditButton }))
     expect(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") })).toBeInTheDocument()
     expect(input).toHaveValue("")
 
@@ -280,7 +280,7 @@ describe("JoinScreen", () => {
     nextSendAnswer = { status: 409, body: { error: "room-full", spaceLeft: 0 } }
     addPrompt("Cats")
 
-    expect(await screen.findByText(copy.join.errors["room-full"](0))).toBeInTheDocument()
+    expect(await screen.findByText(copy.guest.errors["room-full"](0))).toBeInTheDocument()
   })
 
   it("offers Retry when saving fails, and keeps the list", async () => {
@@ -288,12 +288,12 @@ describe("JoinScreen", () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"))
     addPrompt("Cats")
 
-    expect(await screen.findByText(copy.join.status.failed)).toBeInTheDocument()
+    expect(await screen.findByText(copy.guest.status.failed)).toBeInTheDocument()
     expect(screen.getByText("Cats")).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: copy.join.retryButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.guest.retryButton }))
 
-    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(await screen.findByText(copy.guest.status.saved)).toBeInTheDocument()
     expect([...phoneWords.values()]).toEqual([["Cats"]])
   })
 
@@ -315,7 +315,7 @@ describe("JoinScreen", () => {
 
     releaseSave()
 
-    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(await screen.findByText(copy.guest.status.saved)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: copy.wordEntry.addButton })).toBeEnabled()
     expect(screen.getByRole("button", { name: copy.wordEntry.removeLabel })).toBeEnabled()
   })
@@ -326,21 +326,21 @@ describe("JoinScreen", () => {
 
     addPrompt("Cats")
 
-    expect(await screen.findByRole("heading", { name: copy.join.closed.title })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: copy.guest.closed.title })).toBeInTheDocument()
   })
 
   it("says when the room is already closed", async () => {
     room = { status: "closed", wordLimit: 20, phoneWordLimit: 3 }
-    renderWithSound(<JoinScreen code="PARTY" />)
+    renderWithSound(<GuestScreen code="PARTY" />)
 
-    expect(await screen.findByRole("heading", { name: copy.join.closed.title })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: copy.guest.closed.title })).toBeInTheDocument()
   })
 
   it("offers another code when the room is closed", async () => {
     room = { status: "closed", wordLimit: 20, phoneWordLimit: 3 }
     const onJoin = vi.fn()
-    renderWithSound(<JoinScreen code="PARTY" onJoin={onJoin} />)
-    await screen.findByRole("heading", { name: copy.join.closed.title })
+    renderWithSound(<GuestScreen code="PARTY" onJoin={onJoin} />)
+    await screen.findByRole("heading", { name: copy.guest.closed.title })
 
     fireEvent.change(screen.getByLabelText(copy.joinCode.inputLabel), { target: { value: "kbmg" } })
     fireEvent.click(screen.getByRole("button", { name: copy.joinCode.button }))
@@ -350,34 +350,34 @@ describe("JoinScreen", () => {
 
   it("offers another code when there's no such room", async () => {
     room = null
-    renderWithSound(<JoinScreen code="PARTY" />)
+    renderWithSound(<GuestScreen code="PARTY" />)
 
-    await screen.findByRole("heading", { name: copy.join.notFound.title })
+    await screen.findByRole("heading", { name: copy.guest.notFound.title })
 
     expect(screen.getByLabelText(copy.joinCode.inputLabel)).toBeInTheDocument()
   })
 
   it("says when there's no such room", async () => {
     room = null
-    renderWithSound(<JoinScreen code="PARTY" />)
+    renderWithSound(<GuestScreen code="PARTY" />)
 
-    expect(await screen.findByRole("heading", { name: copy.join.notFound.title })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: copy.guest.notFound.title })).toBeInTheDocument()
   })
 
   it("doesn't ask the server about a code that can't exist", () => {
-    renderWithSound(<JoinScreen code="NO-1" />)
+    renderWithSound(<GuestScreen code="NO-1" />)
 
-    expect(screen.getByRole("heading", { name: copy.join.notFound.title })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: copy.guest.notFound.title })).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it("can try again when the server can't be reached", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"))
-    renderWithSound(<JoinScreen code="PARTY" />)
-    await screen.findByRole("heading", { name: copy.join.unreachable.title })
+    renderWithSound(<GuestScreen code="PARTY" />)
+    await screen.findByRole("heading", { name: copy.guest.unreachable.title })
 
-    fireEvent.click(screen.getByRole("button", { name: copy.join.unreachable.retryButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.guest.unreachable.retryButton }))
 
-    expect(await screen.findByRole("heading", { name: copy.join.title })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: copy.guest.title })).toBeInTheDocument()
   })
 })

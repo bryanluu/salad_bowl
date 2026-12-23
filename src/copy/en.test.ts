@@ -7,7 +7,7 @@ describe("word counters", () => {
   })
 
   it("shows a phone's limit as a maximum", () => {
-    const { limited } = copy.join.counter
+    const { limited } = copy.guest.counter
     expect(limited(0, 5)).toBe("Up to 5 prompts")
     expect(limited(0, 1)).toBe("Up to 1 prompt")
     expect(limited(3, 5)).toBe("3 added · max 5")
@@ -15,7 +15,7 @@ describe("word counters", () => {
   })
 
   it("counts down the bowl's space without a limit", () => {
-    const { open } = copy.join.counter
+    const { open } = copy.guest.counter
     expect(open(0, 17)).toBe("Room for 17 prompts")
     expect(open(0, 1)).toBe("Room for 1 prompt")
     expect(open(3, 17)).toBe("3 added · 14 spots left")
@@ -27,7 +27,7 @@ describe("word counters", () => {
 
 describe("duplicate message", () => {
   it("lists the prompts", () => {
-    const message = copy.join.errors["duplicate-words"]
+    const message = copy.guest.errors["duplicate-words"]
     expect(message(["Cats"])).toBe('Someone already tossed in "Cats". Swap it for something else.')
     expect(message(["Cats", "Dogs", "Mice"])).toBe('Someone already tossed in "Cats", "Dogs" and "Mice". Swap them for something else.')
   })

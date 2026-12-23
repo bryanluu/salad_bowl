@@ -232,7 +232,7 @@ describe("App rooms", () => {
     expect(creates).toHaveLength(1)
   })
 
-  it("opens the join page from a join link, with no game to quit", async () => {
+  it("opens the guest page from a join link, with no game to quit", async () => {
     fetchMock.mockImplementation((url: string) => Promise.resolve(new Response(JSON.stringify(
       url.endsWith("/words")
         ? { words: [] }
@@ -242,7 +242,7 @@ describe("App rooms", () => {
     try {
       renderWithSound(<App />)
 
-      expect(await screen.findByText(copy.join.roomLabel("PARTY"))).toBeInTheDocument()
+      expect(await screen.findByText(copy.guest.roomLabel("PARTY"))).toBeInTheDocument()
       expect(screen.queryByRole("button", { name: copy.start.hostButton })).not.toBeInTheDocument()
       expect(screen.queryByRole("button", { name: copy.footer.quitLabel })).not.toBeInTheDocument()
     } finally {
@@ -269,7 +269,7 @@ describe("App rooms", () => {
       renderWithSound(<App />)
 
       expect(screen.getByRole("button", { name: copy.start.button })).toBeInTheDocument()
-      expect(screen.queryByText(copy.join.roomLabel("PARTY"))).not.toBeInTheDocument()
+      expect(screen.queryByText(copy.guest.roomLabel("PARTY"))).not.toBeInTheDocument()
       expect(screen.queryByRole("button", { name: copy.start.joinButton })).not.toBeInTheDocument()
       expect(fetchMock).not.toHaveBeenCalled()
     } finally {

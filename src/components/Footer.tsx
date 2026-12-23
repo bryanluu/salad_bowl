@@ -2,7 +2,7 @@ import { copy } from "../copy/en.ts"
 import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
-// Without onQuit there's no Quit link: the join page has no game to quit.
+// Without onQuit there's no Quit link: the guest page has no game to quit.
 function Footer({ showLogo, onQuit }: { showLogo: boolean, onQuit?: () => void }) {
   const { soundOn, setSoundOn } = useSoundEffects()
   const currentYear = new Date().getFullYear()

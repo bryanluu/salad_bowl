@@ -233,7 +233,7 @@ describe("LobbyScreen", () => {
     const [url, init] = putCalls()[0]
     expect(url).toMatch(/^https:\/\/api\.example\/rooms\/ABCD\/phones\/.+\/words$/)
     expect(JSON.parse(init.body)).toEqual({ words: ["Pineapple"] })
-    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(await screen.findByText(copy.guest.status.saved)).toBeInTheDocument()
   })
 
   it("waits for the host's own prompts to save before starting", async () => {

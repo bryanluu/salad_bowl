@@ -20,7 +20,7 @@ export type Flags = Record<FlagName, boolean>
 
 // What each flag hides, and its ticket:
 //   phones  the whole phones suite (SB-67): setup's phone options, rooms,
-//           the join page, and the host's lobby and fetch (SB-47)
+//           the guest page, and the host's lobby and fetch (SB-47)
 export const buildDefaults: Flags = {
   phones: import.meta.env.VITE_FLAG_PHONES === "on",
 }

@@ -30,7 +30,7 @@ function sameWords(a: readonly Word[], b: readonly Word[]): boolean {
 }
 
 function problemMessage(problem: SendRefusal): string {
-  const { errors } = copy.join
+  const { errors } = copy.guest
   switch (problem.reason) {
     case "duplicate-words":
       return errors["duplicate-words"](problem.words)
@@ -67,10 +67,10 @@ type PromptFormProps = {
   hint?: string
 }
 
-// One phone's prompts in a room: a guest's on the join page, or the host's
+// One phone's prompts in a room: a guest's on the guest page, or the host's
 // own in the lobby. The list saves itself: there's no Send button to forget.
 function PromptForm({
-  code, phoneWordLimit, limited, savedWords, onRoomGone, onPendingChange, onSaved, hint = copy.join.hint,
+  code, phoneWordLimit, limited, savedWords, onRoomGone, onPendingChange, onSaved, hint = copy.guest.hint,
   saveDelay = saveDelayMs, recheckDelay = recheckDelayMs,
 }: PromptFormProps) {
   const [words, setWords] = useState<Word[]>(savedWords)
@@ -239,9 +239,9 @@ function PromptForm({
 
   let status: string | null = null
   if (problem) status = problemMessage(problem)
-  else if (failed) status = copy.join.status.failed
-  else if (saveDue || saving) status = copy.join.status.saving
-  else if (savedList.length > 0) status = copy.join.status.saved
+  else if (failed) status = copy.guest.status.failed
+  else if (saveDue || saving) status = copy.guest.status.saving
+  else if (savedList.length > 0) status = copy.guest.status.saved
 
   return (
     <>
@@ -259,9 +259,9 @@ function PromptForm({
 
       {editing !== null &&
         <p className="prompt-form__editing">
-          {copy.join.editing(editing)}{" "}
+          {copy.guest.editing(editing)}{" "}
           <button className="prompt-form__cancel" type="button" onClick={handleCancelEdit}>
-            {copy.join.cancelEditButton}
+            {copy.guest.cancelEditButton}
           </button>
         </p>}
 
@@ -274,7 +274,7 @@ function PromptForm({
       />
 
       <p className="counter">
-        {limited ? copy.join.counter.limited(count, phoneWordLimit) : copy.join.counter.open(count, phoneWordLimit)}
+        {limited ? copy.guest.counter.limited(count, phoneWordLimit) : copy.guest.counter.open(count, phoneWordLimit)}
       </p>
 
       {!full &&
@@ -288,13 +288,13 @@ function PromptForm({
           {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
         </button>}
 
-      <div className="join__save">
-        <p className={problem || failed ? "join__status join__status--problem" : "join__status"} role="status">
+      <div className="guest__save">
+        <p className={problem || failed ? "guest__status guest__status--problem" : "guest__status"} role="status">
           {status}
         </p>
         {failed &&
           <button className="btn btn--primary" type="button" onClick={() => setFailed(false)}>
-            {copy.join.retryButton}
+            {copy.guest.retryButton}
           </button>}
         <p className="screen__hint">{hint}</p>
       </div>

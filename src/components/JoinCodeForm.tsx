@@ -4,7 +4,7 @@ import { joinUrl } from "../rooms/joinUrl.ts"
 import { validateRoomCode } from "../validation/validateRoomCode.ts"
 
 type JoinCodeFormProps = {
-  // Opens the join page for the code. By default it loads the same link the
+  // Opens the guest page for the code. By default it loads the same link the
   // QR code holds, so Back returns here.
   onJoin?: (code: string) => void
   autoFocus?: boolean
@@ -15,7 +15,7 @@ function openJoinPage(code: string) {
 }
 
 // A field for the room code the host reads out, for players who can't scan.
-// The join page then says whether the game exists and is still open.
+// The guest page then says whether the game exists and is still open.
 function JoinCodeForm({ onJoin = openJoinPage, autoFocus = false }: JoinCodeFormProps) {
   const [code, setCode] = useState("")
   const valid = validateRoomCode(code).ok

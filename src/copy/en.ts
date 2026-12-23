@@ -150,7 +150,8 @@ export const copy = {
     reloading: "Saved. Reloading…",
     backLink: "Back to the game",
   },
-  join: {
+  // The page a guest's phone opens from the host's QR code, join link or code.
+  guest: {
     // Under the field while a saved prompt is being changed.
     editing: (word: string) => `Editing “${word}”.`,
     cancelEditButton: "Cancel",

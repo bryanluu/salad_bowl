@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { copy } from "../copy/en.ts"
-import { loadPhone, type JoinState } from "../rooms/loadPhone.ts"
+import { loadPhone, type GuestState } from "../rooms/loadPhone.ts"
 import { closeRoom, type RoomCredentials } from "../rooms/roomsApi.ts"
 import type { RoomState } from "../hooks/useRoom.ts"
 import { useRoomCount, type RoomCount } from "../hooks/useRoomCount.ts"
@@ -10,7 +10,7 @@ import PromptForm from "./PromptForm.tsx"
 
 // The host's own prompts, sent to the room like any guest's phone, so the
 // same limits and duplicate checks apply. Loads what this phone already
-// sent, then shows the join page's form.
+// sent, then shows the guest page's form.
 type OwnPromptsProps = {
   code: string
   onPendingChange: (pending: boolean) => void
@@ -18,7 +18,7 @@ type OwnPromptsProps = {
 }
 
 function OwnPrompts({ code, onPendingChange, onSaved }: OwnPromptsProps) {
-  const [state, setState] = useState<JoinState>({ status: "loading" })
+  const [state, setState] = useState<GuestState>({ status: "loading" })
   // Bumped by "Try again" to load once more.
   const [attempt, setAttempt] = useState(0)
 
