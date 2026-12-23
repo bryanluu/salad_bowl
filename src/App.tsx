@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import StartScreen from "./components/StartScreen.tsx"
 import WordEntryScreen from "./components/WordEntryScreen.tsx"
 import GameSetupScreen from "./components/GameSetupScreen.tsx"
@@ -17,6 +17,8 @@ import type {
 import {
   loadGame,
   isFinished,
+  setPlaying,
+  wasPlaying,
   clearGame,
   type SavedGame,
   type GameplaySnapshot,
@@ -205,6 +207,13 @@ function App() {
   // cleared to undefined on every non-resume route into gameplay so a new
   // game never begins from an old snapshot.
   const [resumeState, setResumeState] = useState<GameplaySnapshot | undefined>(restoredFinal?.snapshot)
+  // A game was on screen when the page reloaded (or closed), and it can still
+  // be resumed: offer to pick it up straight away.
+  const [reloadedMidGame] = useState(() => {
+    if (restoredLobby || restoredEntry || restoredSetup || restoredFinal || !wasPlaying()) return false
+    const saved = loadGame()
+    return saved !== null && !isFinished(saved)
+  })
   // The room phones add prompts to, when the host asked for one.
   const { room, openRoom, clearRoom, giveUpRoom } = useRoom(restoredLobby?.room)
   const started = (activeScreen !== "start")
@@ -221,6 +230,23 @@ function App() {
     if (inLobby) saveLobby({ room: room.room, config: gameConfig })
     else clearLobby()
   }, [inLobby, room, gameConfig])
+
+  // Remembers whether gameplay is on screen, for reloadedMidGame above.
+  useEffect(function rememberPlaying() {
+    setPlaying(activeScreen === "gameplay")
+  }, [activeScreen])
+
+  // Asks once, after the first render; the ref keeps StrictMode's second
+  // effect run from asking again.
+  const askedAfterReload = useRef(false)
+  const resumeAfterReload = useEffectEvent(() => {
+    if (window.confirm(copy.start.reloadConfirm)) handleResume()
+  })
+  useEffect(function offerResumeAfterReload() {
+    if (!reloadedMidGame || askedAfterReload.current) return
+    askedAfterReload.current = true
+    resumeAfterReload()
+  }, [reloadedMidGame])
 
   // Keeps setup's settings saved while it shows, and only then: leaving
   // setup (Create game, or home) clears it.

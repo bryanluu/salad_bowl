@@ -229,6 +229,49 @@ describe("App save & resume", () => {
     expect(screen.getByDisplayValue(teamA.name)).toBeInTheDocument()
   })
 
+  describe("after a reload mid-game", () => {
+    // Plays until the reload: resume a saved game, then drop the page.
+    function reloadDuringGame() {
+      saveGame(buildSavedGame())
+      const { unmount } = renderWithSound(<App />)
+      click(copy.start.resumeButton)
+      unmount()
+      vi.mocked(window.confirm).mockClear()
+    }
+
+    it("asks to pick the game up, and does", () => {
+      reloadDuringGame()
+
+      renderWithSound(<App />)
+
+      expect(window.confirm).toHaveBeenCalledWith(copy.start.reloadConfirm)
+      expect(screen.getByText(copy.gameplay.turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
+    })
+
+    it("stays on the start screen, with Resume, when declined", () => {
+      reloadDuringGame()
+      vi.mocked(window.confirm).mockReturnValue(false)
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
+    })
+
+    it("doesn't ask after the game was quit", () => {
+      saveGame(buildSavedGame())
+      const { unmount } = renderWithSound(<App />)
+      click(copy.start.resumeButton)
+      click(copy.footer.quitLabel)
+      unmount()
+      vi.mocked(window.confirm).mockClear()
+
+      renderWithSound(<App />)
+
+      expect(window.confirm).not.toHaveBeenCalled()
+      expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
+    })
+  })
+
   it("quitting during gameplay promises a resume", () => {
     saveGame(buildSavedGame())
     renderWithSound(<App />)

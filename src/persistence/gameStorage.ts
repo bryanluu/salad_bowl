@@ -143,6 +143,29 @@ function isSavedGame(value: unknown): value is SavedGame {
   return isConsistent(game as SavedGame)
 }
 
+// Set while gameplay is on screen, and cleared whenever it's left on purpose
+// (Quit, the logo, Home, finishing). Still set on load means the page
+// reloaded or closed mid-game, rather than the game being quit; a quit keeps
+// the save too, so the save alone can't tell them apart.
+const PLAYING_KEY = "salad-bowl:playing"
+
+export function setPlaying(playing: boolean): void {
+  try {
+    if (playing) localStorage.setItem(PLAYING_KEY, "1")
+    else localStorage.removeItem(PLAYING_KEY)
+  } catch {
+    // Best-effort: without it, a reload just shows the start screen's Resume.
+  }
+}
+
+export function wasPlaying(): boolean {
+  try {
+    return localStorage.getItem(PLAYING_KEY) !== null
+  } catch {
+    return false
+  }
+}
+
 // A game whose last round is over: its save is the final scores, kept until
 // they're left. Only round 3 ends with an empty bowl; earlier rounds refill
 // it at once.
