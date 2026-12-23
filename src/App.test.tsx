@@ -351,6 +351,7 @@ describe("App rooms", () => {
     await screen.findByRole("alert")
     click(copy.lobby.addHereButton)
 
+    expect(screen.getByText(copy.wordEntry.room.givenUp)).toBeInTheDocument()
     expect(screen.getByPlaceholderText(copy.wordEntry.placeholder)).toBeEnabled()
     // The default game hides earlier prompts: player 1 of 4, with 5 each.
     expect(screen.getByText(copy.wordEntry.turnCounter(0, 5, 0, 20))).toBeInTheDocument()

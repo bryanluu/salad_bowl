@@ -119,7 +119,7 @@ function App() {
   // game never begins from an old snapshot.
   const [resumeState, setResumeState] = useState<GameplaySnapshot | undefined>(undefined)
   // The room phones add prompts to, when the host asked for one.
-  const { room, openRoom, clearRoom } = useRoom(restoredLobby?.room)
+  const { room, openRoom, clearRoom, giveUpRoom } = useRoom(restoredLobby?.room)
   const started = (activeScreen !== "start")
   // Set when a guest opened the host's join link: this phone adds prompts
   // to that room instead of running a game.
@@ -212,14 +212,14 @@ function App() {
     switchScreen("gameplay")
   }
 
-  // The server can't be reached: give up on the room and add every prompt
-  // on this phone, which already has an empty bowl of the full size.
+  // The server can't be reached: give up on the room and fill the bowl on
+  // this phone, which already has an empty bowl of the full size.
   function handleAddWordsHere() {
     // Tell the guests' phones the bowl is closed, if the server is back.
     if (room.status === "ready") {
       closeRoom(room.room).catch((error: unknown) => console.warn("Could not close the room:", error))
     }
-    clearRoom()
+    giveUpRoom()
   }
 
   function handleResume() {

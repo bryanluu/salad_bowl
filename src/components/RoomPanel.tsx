@@ -66,7 +66,9 @@ function RoomPanel({ state }: { state: RoomState }) {
         <p className="room-panel__message">
           {state.status === "creating" && copy.wordEntry.room.creating}
           {state.status === "failed" && (
-            state.reason === "code-in-use" ? copy.wordEntry.room.codeTaken : copy.wordEntry.room.failed
+            state.reason === "code-in-use" ? copy.wordEntry.room.codeTaken
+              : state.reason === "given-up" ? copy.wordEntry.room.givenUp
+                : copy.wordEntry.room.failed
           )}
         </p>
       </div>

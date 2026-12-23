@@ -673,6 +673,11 @@ footer .logo {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
+/* Under a button, saying what it gives up. */
+.lobby__note {
+  text-align: center;
+}
+
 .lobby__error {
   font-size: var(--fs-xs);
   color: var(--color-danger);

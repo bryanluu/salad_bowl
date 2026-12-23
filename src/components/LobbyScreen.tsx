@@ -225,10 +225,20 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
         {starting ? copy.lobby.starting : short ? copy.lobby.startAnywayButton : copy.lobby.startButton}
       </button>
 
-      {(failed || startFailed) && !starting &&
-        <button className="btn btn--secondary" type="button" onClick={onAddHere}>
+      {/* Only once Start game has failed, or when no count has ever come
+          back (Start game can't be tapped then). A failed check after that
+          is often a passing blip, and it keeps trying by itself. */}
+      {(startFailed || (failed && info === null)) && !starting && <>
+        <button
+          className="btn btn--secondary"
+          type="button"
+          aria-describedby="lobby-add-here-note"
+          onClick={() => { if (window.confirm(copy.lobby.addHereConfirm)) onAddHere() }}
+        >
           {copy.lobby.addHereButton}
-        </button>}
+        </button>
+        <p className="screen__hint lobby__note" id="lobby-add-here-note">{copy.lobby.addHereNote}</p>
+      </>}
     </>
   )
 }

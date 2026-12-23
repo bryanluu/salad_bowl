@@ -194,8 +194,10 @@ export const copy = {
   },
   // The host's screen while players add prompts from their phones.
   lobby: {
-    // Gives up on the room: the host's phone takes every prompt instead.
-    addHereButton: "Add prompts on this phone",
+    // Gives up on the room: every prompt is added on the host's phone instead.
+    addHereButton: "Fill the bowl on this phone",
+    addHereConfirm: "Prompts from other phones won't be used. Fill the bowl on this phone instead?",
+    addHereNote: "Prompts from other phones won't be used.",
     // Before the server's first answer.
     checking: "Checking for prompts…",
     // The join code and the host's own prompts are never on screen together.
@@ -210,7 +212,7 @@ export const copy = {
     startButton: "Start game",
     // The bowl isn't full yet: random prompts will fill the rest.
     startAnywayButton: "Start game anyway",
-    startFailed: "Couldn't reach the server to start the game. Try again, or add prompts on this phone instead.",
+    startFailed: "Can't reach the server, so the prompts sent from phones can't be fetched. Try again, or fill the bowl on this phone.",
     // The host's phone is a player too: its prompts go in like a guest's.
     ownPrompts: {
       gone: "This room has closed, so your prompts can't be added.",
@@ -259,6 +261,8 @@ export const copy = {
       copyLinkLabel: "Copy join link",
       creating: "Setting up a room…",
       failed: "Couldn't set up a room, so add prompts on this phone.",
+      // The host chose to fill the bowl on this phone when the server was unreachable.
+      givenUp: "Filling the bowl on this phone: pass it around so everyone can add prompts.",
       help: "Scan or copy this code to add prompts",
       joinLinkLabel: "Join link",
       qrLabel: (code: string) => `QR code to join room ${code}`,

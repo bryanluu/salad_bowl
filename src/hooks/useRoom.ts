@@ -5,7 +5,8 @@ export type RoomState =
   | { status: "off" }
   | { status: "creating" }
   | { status: "ready"; room: RoomCredentials }
-  | { status: "failed"; reason: "code-in-use" | "unreachable" }
+  // "given-up": the host chose to fill the bowl on this phone instead.
+  | { status: "failed"; reason: "code-in-use" | "unreachable" | "given-up" }
 
 // Holds the room for the current game. openRoom is called from an event
 // handler (the host tapping Start game), so each tap creates exactly one room.
@@ -36,5 +37,11 @@ export function useRoom(restored?: RoomCredentials) {
     setRoom({ status: "off" })
   }
 
-  return { room, openRoom, clearRoom }
+  // Leaves the room for good, and says so on word entry.
+  function giveUpRoom() {
+    latestRequest.current++
+    setRoom({ status: "failed", reason: "given-up" })
+  }
+
+  return { room, openRoom, clearRoom, giveUpRoom }
 }

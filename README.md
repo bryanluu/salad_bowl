@@ -140,8 +140,9 @@ guest scanning the code can't see the host's prompts.
 Tapping **Start game** in the lobby closes the room and fetches every prompt
 in it, in one request. If the bowl isn't full yet, the host is asked first,
 and random prompts fill the rest, so every game starts with a full bowl. If
-the server can't be reached, the host can add every prompt on their own phone
-instead.
+Start game can't reach the server, the host can try again, or **Fill the bowl
+on this phone**: everyone adds prompts on the host's phone, and prompts sent
+from other phones aren't used.
 A reload during the lobby comes back to the same room.
 
 The join link opens the app at `?room=CODE`, which shows the **join page**

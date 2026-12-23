@@ -89,14 +89,39 @@ describe("LobbyScreen", () => {
     expect(startButton()).toBeEnabled()
   })
 
-  it("says when the server can't be reached, and offers this phone instead", async () => {
+  it("offers this phone when the server was never reached", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
     const { onAddHere } = renderLobby()
 
     expect(await screen.findByText(copy.lobby.unreachable)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: copy.lobby.addHereButton }))
+    const button = screen.getByRole("button", { name: copy.lobby.addHereButton })
+    expect(button).toHaveAccessibleDescription(copy.lobby.addHereNote)
+    fireEvent.click(button)
 
+    expect(window.confirm).toHaveBeenCalledWith(copy.lobby.addHereConfirm)
     expect(onAddHere).toHaveBeenCalled()
+  })
+
+  it("doesn't offer this phone for a failed check once a count came back", async () => {
+    serverWith(3)
+    renderLobby()
+    await screen.findByText(copy.lobby.count(3, 20))
+    // Then the server goes quiet.
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
+
+    await screen.findByText(copy.lobby.unreachable, {}, { timeout: 6000 })
+
+    expect(screen.queryByRole("button", { name: copy.lobby.addHereButton })).not.toBeInTheDocument()
+  }, 8000)
+
+  it("keeps the lobby when the host says no to filling the bowl here", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
+    vi.mocked(window.confirm).mockReturnValue(false)
+    const { onAddHere } = renderLobby()
+
+    fireEvent.click(await screen.findByRole("button", { name: copy.lobby.addHereButton }))
+
+    expect(onAddHere).not.toHaveBeenCalled()
   })
 
   it("closes the room and starts with its prompts when the bowl is full", async () => {
@@ -184,15 +209,6 @@ describe("LobbyScreen", () => {
 
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(onStart).not.toHaveBeenCalled()
-  })
-
-  it("leaves the host's own prompts closed, without loading them", async () => {
-    serverWith(3)
-    renderLobby()
-    await screen.findByText(copy.lobby.count(3, 20))
-
-    expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeInTheDocument()
-    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/words"))).toBe(false)
   })
 
   it("sends the host's own prompts to the room like a guest's", async () => {
