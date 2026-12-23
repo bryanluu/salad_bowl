@@ -1,3 +1,5 @@
+import { thisDevice } from "../device.ts"
+
 // "1 prompt", "2 prompts".
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`
@@ -64,18 +66,18 @@ export const copy = {
       turnOverLabel: "Turn over!",
     },
     turnIndicator: (team: string) => `${team}'s turn`,
-    wordsLeft: (count: number) => `${count} prompts left`,
+    wordsLeft: (count: number) => `${plural(count, "prompt", "prompts")} left`,
   },
   gameSetup: {
-    collectWordsFromPhonesLabel: "Collect prompts from phones?",
-    limitWordsPerPhoneLabel: (count: number) => `Limit each phone to ${count} prompts?`,
+    collectWordsFromPhonesLabel: "Allow prompts from other devices?",
+    limitWordsPerPhoneLabel: (count: number) => `Limit each device to ${count} prompts?`,
     customRoomCode: {
       available: "This code is free.",
       checking: "Checking the code…",
       inputLabel: "Room code",
       label: "Custom room code?",
       placeholder: "e.g. PARTY",
-      unreachable: "Couldn't check the code. You can still start, but prompts will be added on this phone.",
+      unreachable: `Couldn't check the code. You can still start, but prompts will be added on ${thisDevice}.`,
     },
     errors: {
       "duplicate-team-name": "Team names must be unique.",
@@ -146,10 +148,10 @@ export const copy = {
     title: "Feature flags",
     hint: "Hidden features, for testing. Changes apply to this browser only, and reload the game.",
     labels: {
-      phones: "Phones",
+      phones: "Devices",
     },
     descriptions: {
-      phones: "Collect prompts from guests' phones, with a room code and QR code.",
+      phones: "Collect prompts from guests' devices, with a room code and QR code.",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,
@@ -194,8 +196,8 @@ export const copy = {
         `${listWords(words)} can't be used. Check the length and try again.`,
       "room-full": (spaceLeft: number) => spaceLeft === 0
         ? "The bowl is already full, so the host has all the prompts they need."
-        : `The bowl only has room for ${spaceLeft} from this phone. Remove some to save your list.`,
-      "too-many-words": (limit: number) => `Each phone can add up to ${limit}. Remove some to save your list.`,
+        : `The bowl only has room for ${spaceLeft} from ${thisDevice}. Remove some to save your list.`,
+      "too-many-words": (limit: number) => `Each device can add up to ${limit}. Remove some to save your list.`,
     },
     hint: "Prompts lock when the host starts the game.",
     loading: "Finding the game…",
@@ -220,9 +222,9 @@ export const copy = {
   // The host's screen while players add prompts from their phones.
   lobby: {
     // Gives up on the room: every prompt is added on the host's phone instead.
-    addHereButton: "Fill the bowl on this phone",
-    addHereConfirm: "Prompts from other phones won't be used. Fill the bowl on this phone instead?",
-    addHereNote: "Prompts from other phones won't be used.",
+    addHereButton: `Fill the bowl on ${thisDevice}`,
+    addHereConfirm: `Prompts from other devices won't be used. Fill the bowl on ${thisDevice} instead?`,
+    addHereNote: "Prompts from other devices won't be used.",
     // Before the server's first answer.
     checking: "Checking for prompts…",
     // The join code and the host's own prompts are never on screen together.
@@ -237,7 +239,7 @@ export const copy = {
     startButton: "Start game",
     // The bowl isn't full yet: random prompts will fill the rest.
     startAnywayButton: "Start game anyway",
-    startFailed: "Can't reach the server, so the prompts sent from phones can't be fetched. Try again, or fill the bowl on this phone.",
+    startFailed: `Can't reach the server, so the prompts sent from devices can't be fetched. Try again, or fill the bowl on ${thisDevice}.`,
     // The host's phone is a player too: its prompts go in like a guest's.
     ownPrompts: {
       gone: "This room has closed, so your prompts can't be added.",
@@ -281,13 +283,13 @@ export const copy = {
     removeLabel: "Remove prompt",
     room: {
       codeLabel: "Room code",
-      codeTaken: "That room code was just taken, so add prompts on this phone.",
+      codeTaken: `That room code was just taken, so add prompts on ${thisDevice}.`,
       copiedLabel: "Copied!",
       copyLinkLabel: "Copy join link",
       creating: "Setting up a room…",
-      failed: "Couldn't set up a room, so add prompts on this phone.",
+      failed: `Couldn't set up a room, so add prompts on ${thisDevice}.`,
       // The host chose to fill the bowl on this phone when the server was unreachable.
-      givenUp: "Filling the bowl on this phone: pass it around so everyone can add prompts.",
+      givenUp: `Filling the bowl on ${thisDevice}: pass it around so everyone can add prompts.`,
       help: "Scan or copy this code to add prompts",
       joinLinkLabel: "Join link",
       qrLabel: (code: string) => `QR code to join room ${code}`,
