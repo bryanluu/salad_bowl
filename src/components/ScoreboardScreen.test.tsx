@@ -196,6 +196,31 @@ describe("ScoreboardScreen", () => {
     expect(onNext).toHaveBeenCalledTimes(1)
   })
 
+  it("offers Home beside New game on the final scores", () => {
+    const onHome = vi.fn()
+    const scores: Scores = [
+      { id: "red", name: "Red Team", rounds: [3, 2, 4] },
+      { id: "blue", name: "Blue Team", rounds: [5, 1, 2] },
+    ]
+
+    renderWithSound(<ScoreboardScreen scores={scores} onNext={vi.fn()} onHome={onHome} />)
+    expect(screen.getByRole("button", { name: copy.gameplay.scoreboard.button.newGame })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: copy.gameplay.scoreboard.button.home }))
+
+    expect(onHome).toHaveBeenCalledTimes(1)
+  })
+
+  it("offers no Home mid-game", () => {
+    const scores: Scores = [
+      { id: "red", name: "Red Team", rounds: [1] },
+      { id: "blue", name: "Blue Team", rounds: [0] },
+    ]
+
+    renderWithSound(<ScoreboardScreen scores={scores} onNext={vi.fn()} onHome={vi.fn()} />)
+
+    expect(screen.queryByRole("button", { name: copy.gameplay.scoreboard.button.home })).not.toBeInTheDocument()
+  })
+
   it("autofocuses the button", () => {
     const scores: Scores = [
       { id: "red", name: "Red Team", rounds: [1] },

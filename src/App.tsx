@@ -35,6 +35,8 @@ type ScreenProps = {
   onCommitConfig: (newConfig: GameConfig) => void
   // The plain new-game route (the scoreboard's "New game").
   onNewGame: () => void
+  // The final scores' Home button: the game is over, so no confirm.
+  onGoHome: () => void
   // The start-screen Play button: confirms first if a save is present.
   onPlay: () => void
   // Present only when there's a save to resume from.
@@ -54,6 +56,7 @@ function renderScreen(screenId: ScreenId,
     config,
     onCommitConfig,
     onNewGame,
+    onGoHome,
     onPlay,
     onResume,
     onSubmitWords,
@@ -81,6 +84,7 @@ function renderScreen(screenId: ScreenId,
         config={config}
         source={source}
         onNewGame={onNewGame}
+        onHome={onGoHome}
         initialState={initialState} />
   }
 }
@@ -260,6 +264,13 @@ function App() {
     switchScreen("gameplay")
   }
 
+  // Back to the start screen with nothing to confirm, like after the final
+  // scores. Re-reads the save, so Resume shows only if one is left.
+  function goHome() {
+    setSavedGame(loadGame())
+    switchScreen("start")
+  }
+
   function handleQuit() {
     // A save now survives a quit — that's the point of resume — and quitting
     // deliberately does NOT clear it. Only promise a resume when this game
@@ -319,6 +330,7 @@ function App() {
             onAddWordsHere: handleAddWordsHere,
             onPlay: handlePlayFromStart,
             onNewGame: startNewGame,
+            onGoHome: goHome,
             onResume: savedGame ? handleResume : undefined,
             initialState: resumeState,
           })}

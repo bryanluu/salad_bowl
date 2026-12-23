@@ -35,6 +35,8 @@ export const copy = {
     scoreboard: {
       button: {
         continue: "Continue",
+        // Beside New game on the final scores: back to the start screen.
+        home: "Home",
         newGame: "New game",
       },
       results: {

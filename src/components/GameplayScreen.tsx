@@ -29,6 +29,7 @@ function GameplayScreen({
   config,
   source,
   onNewGame,
+  onHome,
   // Optional starting state for a resumed game. Present only on the mount
   // that follows a Resume tap; a fresh game omits it and the initializers
   // below fall back to exactly today's behavior. This is also where the
@@ -39,6 +40,8 @@ function GameplayScreen({
   config: GameConfig,
   source: WordSource,
   onNewGame: () => void,
+  // The final scores' Home button.
+  onHome?: () => void,
   initialState?: GameplaySnapshot,
 }) {
   const { play } = useSoundEffects()
@@ -364,7 +367,8 @@ function GameplayScreen({
       (roundJustEnded ?
         <ScoreboardScreen
           scores={scores}
-          onNext={handleScoreboardNext} />
+          onNext={handleScoreboardNext}
+          onHome={gameEnded ? onHome : undefined} />
         :
         (roundReadyToStart ?
           <RoundIntroCurtain round={round} nextTeamName={team.name} onBegin={startRound} />
