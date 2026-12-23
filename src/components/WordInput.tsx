@@ -17,10 +17,13 @@ type WordInputProps = {
   inputRef?: Ref<HTMLInputElement>
   // Lets the parent move focus to +, e.g. after generating a prompt.
   addButtonRef?: Ref<HTMLButtonElement>
+  // Locks +, like while the list is being saved. The field stays open, so
+  // the next prompt can be typed and the phone's keyboard doesn't close.
+  addDisabled?: boolean
 }
 
 // The prompt field, its + button and the reason a prompt can't be added.
-function WordInput({ value, onChange, onAdd, words, inputRef, addButtonRef }: WordInputProps) {
+function WordInput({ value, onChange, onAdd, words, inputRef, addButtonRef, addDisabled = false }: WordInputProps) {
   const validation = validateWord(value, words)
   const showError = !validation.ok && validation.reason !== "empty"
 
@@ -49,8 +52,8 @@ function WordInput({ value, onChange, onAdd, words, inputRef, addButtonRef }: Wo
           type="submit"
           ref={addButtonRef}
           aria-label={copy.wordEntry.addButton}
-          onClick={() => validation.ok && onAdd()}
-          disabled={!validation.ok}
+          onClick={() => validation.ok && !addDisabled && onAdd()}
+          disabled={!validation.ok || addDisabled}
         >
           <Plus size={iconSize} aria-hidden="true" />
         </button>

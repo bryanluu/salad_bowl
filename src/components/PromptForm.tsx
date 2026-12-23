@@ -83,6 +83,8 @@ function PromptForm({
   // Numbers each save, so an answer that arrives after a newer save started
   // is ignored instead of overwriting what the newer one says.
   const latestSave = useRef(0)
+  // What had focus when the last save started (see giveFocusBackAfterSaving).
+  const focusedBeforeSave = useRef<Element | null>(null)
   const wordInputRef = useRef<HTMLInputElement>(null)
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const generateButtonRef = useRef<HTMLButtonElement>(null)
@@ -104,6 +106,7 @@ function PromptForm({
 
   async function save(list: Word[]) {
     const request = ++latestSave.current
+    focusedBeforeSave.current = document.activeElement
     setSaving(true)
     try {
       const result = await sendPhoneWords(code, phoneIdFor(code), list)
@@ -156,6 +159,17 @@ function PromptForm({
     document.addEventListener("visibilitychange", handleVisibilityChange)
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange)
   }, [])
+
+  // The list's buttons lock while a save is on its way, and a locked button
+  // loses focus. Give it back once the save is done, if nothing else took it.
+  // save() notes what had focus, before the buttons lock.
+  useEffect(function giveFocusBackAfterSaving() {
+    if (saving) return
+    const element = focusedBeforeSave.current
+    focusedBeforeSave.current = null
+    const focusWasDropped = document.activeElement === null || document.activeElement === document.body
+    if (focusWasDropped && element instanceof HTMLElement && element.isConnected) element.focus()
+  }, [saving])
 
   useEffect(function focusNextControlAfterCountChanges() {
     if (count >= phoneWordLimit) return
@@ -217,12 +231,14 @@ function PromptForm({
           words={words}
           inputRef={wordInputRef}
           addButtonRef={addButtonRef}
+          addDisabled={saving}
         />}
 
       <WordList
         words={words}
         onEdit={handleEditWord}
         onRemove={handleRemoveWord}
+        disabled={saving}
         flagged={problem?.reason === "duplicate-words" ? problem.words : []}
       />
 
@@ -236,6 +252,7 @@ function PromptForm({
           type="button"
           ref={generateButtonRef}
           onClick={handleGenerateWord}
+          disabled={saving}
         >
           {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
         </button>}

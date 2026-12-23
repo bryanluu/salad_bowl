@@ -244,23 +244,27 @@ describe("JoinScreen", () => {
     expect([...phoneWords.values()]).toEqual([["Cats"]])
   })
 
-  it("ignores an older save that answers late", async () => {
+  it("locks the list's buttons while a save is on its way, but not typing", async () => {
     await renderOpenRoom()
-    // The first save hangs until released; the second answers at once.
-    let releaseFirst: () => void = () => {}
+    let releaseSave: () => void = () => {}
     fetchMock.mockImplementationOnce(() => new Promise((resolve) => {
-      releaseFirst = () => resolve(new Response(JSON.stringify({ error: "room-full", spaceLeft: 0 }), { status: 409 }))
+      releaseSave = () => resolve(new Response(JSON.stringify({ words: ["Cats"] })))
     }))
     addPrompt("Cats")
     await waitFor(() => expect(savesSoFar()).toBe(1))
-    addPrompt("Dogs")
-    await screen.findByText(copy.join.status.saved)
 
-    releaseFirst()
+    fireEvent.change(screen.getByLabelText(copy.wordEntry.inputLabel), { target: { value: "Dogs" } })
+    expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toBeEnabled()
+    expect(screen.getByRole("button", { name: copy.wordEntry.addButton })).toBeDisabled()
+    expect(screen.getByRole("button", { name: copy.wordEntry.removeLabel })).toBeDisabled()
+    expect(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") })).toBeDisabled()
+    expect(screen.getByRole("button", { name: copy.wordEntry.generateButton })).toBeDisabled()
 
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(screen.getByText(copy.join.status.saved)).toBeInTheDocument()
-    expect(screen.queryByText(copy.join.errors["room-full"](0))).not.toBeInTheDocument()
+    releaseSave()
+
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.wordEntry.addButton })).toBeEnabled()
+    expect(screen.getByRole("button", { name: copy.wordEntry.removeLabel })).toBeEnabled()
   })
 
   it("locks once the host starts the game", async () => {
