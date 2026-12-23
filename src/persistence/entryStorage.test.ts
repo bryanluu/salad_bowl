@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { clearEntry, loadEntry, saveEntry, type SavedEntry } from "./entryStorage.ts"
 import { SAVE_VERSION } from "./gameStorage.ts"
 
@@ -41,6 +41,18 @@ describe("entryStorage", () => {
     clearEntry()
 
     expect(loadEntry()).toBeNull()
+  })
+
+  it("drops a save from more than 12 hours ago", () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      saveEntry(entry)
+      vi.setSystemTime(Date.now() + 13 * 60 * 60 * 1000)
+
+      expect(loadEntry()).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("drops a save from an older version", () => {

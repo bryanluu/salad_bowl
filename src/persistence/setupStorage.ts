@@ -7,12 +7,13 @@
 
 import type { GameConfig } from "../types.ts"
 import { isConfig, SAVE_VERSION } from "./gameStorage.ts"
+import { isRecent } from "./recent.ts"
 
 const STORAGE_KEY = "salad-bowl:setup"
 
 export function saveSetup(config: GameConfig): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: SAVE_VERSION, config }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), config }))
   } catch {
     // Best-effort: without it, a reload just goes back to the defaults.
   }
@@ -37,7 +38,8 @@ export function loadSetup(): GameConfig | null {
     return null
   }
   const setup = (parsed ?? {}) as Record<string, unknown>
-  if (setup.version !== SAVE_VERSION || !isConfig(setup.config)) {
+  // Settings from days ago aren't a reload: setup starts from the defaults.
+  if (setup.version !== SAVE_VERSION || !isRecent(setup.savedAt) || !isConfig(setup.config)) {
     clearSetup()
     return null
   }

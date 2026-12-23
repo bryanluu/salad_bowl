@@ -9,6 +9,7 @@
 
 import type { GameConfig, Word } from "../types.ts"
 import { isConfig, SAVE_VERSION } from "./gameStorage.ts"
+import { isRecent } from "./recent.ts"
 
 const STORAGE_KEY = "salad-bowl:entry"
 
@@ -29,6 +30,8 @@ function isSavedEntry(value: unknown): value is SavedEntry & { version: string }
   if (typeof value !== "object" || value === null) return false
   const entry = value as Record<string, unknown>
   if (entry.version !== SAVE_VERSION) return false
+  // Prompts typed days ago aren't a reload: the app opens fresh.
+  if (!isRecent(entry.savedAt)) return false
   if (!isConfig(entry.config)) return false
   if (!isWordList(entry.words) || !isWordList(entry.turnWords)) return false
   // The player's prompts are in the bowl too.
@@ -37,7 +40,7 @@ function isSavedEntry(value: unknown): value is SavedEntry & { version: string }
 
 export function saveEntry(entry: SavedEntry): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: SAVE_VERSION, ...entry }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: Date.now(), ...entry }))
   } catch {
     // Best-effort: without it, a reload just loses the prompts.
   }

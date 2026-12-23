@@ -160,7 +160,12 @@ function rebuildGame(saved: SavedGame): { source: LocalWordSource, snapshot: Gam
 function restoreGameBetweenTurns() {
   const saved = loadGame()
   if (!saved) return null
-  if (!isFinished(saved) && wasPlaying() !== "between") return null
+  if (wasPlaying() !== "between") {
+    // Final scores left days ago: nothing else shows them, so they go. (An
+    // unfinished game stays, for Resume.)
+    if (isFinished(saved)) clearGame()
+    return null
+  }
   const rebuilt = rebuildGame(saved)
   return rebuilt && { config: saved.config, ...rebuilt }
 }

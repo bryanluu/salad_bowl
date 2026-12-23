@@ -191,6 +191,7 @@ describe("App save & resume", () => {
 
   it("comes straight back to the final scores after a reload", () => {
     saveGame(finishedGame())
+    setPlaying("between") // gameplay marks the final scores like any curtain
 
     renderWithSound(<App />)
 
@@ -199,6 +200,7 @@ describe("App save & resume", () => {
 
   it("leaves a finished game without asking, and forgets it", () => {
     saveGame(finishedGame())
+    setPlaying("between") // gameplay marks the final scores like any curtain
     renderWithSound(<App />)
 
     click(copy.footer.quitLabel)
@@ -211,6 +213,7 @@ describe("App save & resume", () => {
 
   it("forgets a finished game from its Home button", () => {
     saveGame(finishedGame())
+    setPlaying("between") // gameplay marks the final scores like any curtain
     renderWithSound(<App />)
 
     click(copy.gameplay.scoreboard.button.home)
@@ -221,6 +224,7 @@ describe("App save & resume", () => {
 
   it("forgets a finished game for a rematch, keeping its settings", () => {
     saveGame(finishedGame())
+    setPlaying("between") // gameplay marks the final scores like any curtain
     renderWithSound(<App />)
 
     click(copy.gameplay.scoreboard.button.newGame)
@@ -259,6 +263,38 @@ describe("App save & resume", () => {
 
       expect(window.confirm).not.toHaveBeenCalled()
       expect(screen.getByText(copy.gameplay.turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
+    })
+
+    // As if gameplay had marked it 13 hours ago.
+    function markPlayingLongAgo(playing: "turn" | "between") {
+      localStorage.setItem("salad-bowl:playing", JSON.stringify({ playing, at: Date.now() - 13 * 60 * 60 * 1000 }))
+    }
+
+    it("offers Resume, without going back or asking, for a game left long ago", () => {
+      saveGame(buildSavedGame())
+      markPlayingLongAgo("turn")
+
+      renderWithSound(<App />)
+
+      expect(window.confirm).not.toHaveBeenCalled()
+      expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
+    })
+
+    it("forgets final scores left long ago", () => {
+      saveGame(buildSavedGame({
+        round: 3,
+        bowl: [],
+        currentWord: null,
+        turnEnded: false,
+        roundJustEnded: true,
+      }))
+      markPlayingLongAgo("between")
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("heading", { name: copy.start.title })).toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: copy.start.resumeButton })).not.toBeInTheDocument()
+      expect(loadGame()).toBeNull()
     })
 
     it("doesn't come back after the game was quit", () => {

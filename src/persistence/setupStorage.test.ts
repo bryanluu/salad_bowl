@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { clearSetup, loadSetup, saveSetup } from "./setupStorage.ts"
 import { SAVE_VERSION } from "./gameStorage.ts"
 import type { GameConfig } from "../types.ts"
@@ -38,6 +38,18 @@ describe("setupStorage", () => {
     clearSetup()
 
     expect(loadSetup()).toBeNull()
+  })
+
+  it("drops a save from more than 12 hours ago", () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      saveSetup(config)
+      vi.setSystemTime(Date.now() + 13 * 60 * 60 * 1000)
+
+      expect(loadSetup()).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("drops a save from an older version", () => {

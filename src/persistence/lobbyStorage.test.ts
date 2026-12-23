@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { clearLobby, loadLobby, saveLobby, type SavedLobby } from "./lobbyStorage.ts"
 import { SAVE_VERSION } from "./gameStorage.ts"
 
@@ -40,6 +40,18 @@ describe("lobbyStorage", () => {
     clearLobby()
 
     expect(loadLobby()).toBeNull()
+  })
+
+  it("drops a save from more than 12 hours ago", () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      saveLobby(lobby)
+      vi.setSystemTime(Date.now() + 13 * 60 * 60 * 1000)
+
+      expect(loadLobby()).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("drops a save from an older version", () => {
