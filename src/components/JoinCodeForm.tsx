@@ -44,7 +44,9 @@ function JoinCodeForm({ onJoin = openJoinPage, autoFocus = false }: JoinCodeForm
         // Spaces too, in case the code is typed as it's read out: "K B M G".
         onChange={(event) => setCode(event.target.value.toUpperCase().replace(/\s/g, ""))}
       />
-      <button className="btn btn--primary" type="submit" disabled={!valid}>
+      {/* Outline, not solid: on the start screen it sits under Host game,
+          and a screen has one solid green button. */}
+      <button className="btn btn--outline" type="submit" disabled={!valid}>
         {copy.joinCode.button}
       </button>
     </form>

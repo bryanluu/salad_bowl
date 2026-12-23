@@ -52,6 +52,14 @@ describe("StartScreen", () => {
     expect(onJoin).toHaveBeenCalledWith("KBMG")
   })
 
+  it("keeps Join in outline, so Host game is the one solid button", () => {
+    renderWithSound(<StartScreen onStart={vi.fn()} canJoin />)
+    fireEvent.click(screen.getByRole("button", { name: copy.start.joinButton }))
+
+    expect(screen.getByRole("button", { name: copy.joinCode.button })).toHaveClass("btn--outline")
+    expect(screen.getByRole("button", { name: copy.start.hostButton })).toHaveClass("btn--primary")
+  })
+
   it("can't join until the code could be one", () => {
     const onJoin = vi.fn()
     renderWithSound(<StartScreen onStart={vi.fn()} canJoin onJoin={onJoin} />)
