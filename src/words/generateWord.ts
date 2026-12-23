@@ -1,8 +1,10 @@
 import { faker } from "@faker-js/faker"
 import type { Word, WordSource } from "../types.ts"
-import { validateWord } from "../validation/validateWord.ts"
+import { normalizeWord } from "./normalizeWord.ts"
+import { partyPrompts } from "./partyPrompts.ts"
 
-// Define a type for the generatedWord object
+// Made-up prompts, only for when every hand-picked one is used: a bowl can
+// hold up to 450 (30 players × 15), more than the list has.
 type GeneratedWordType = {
   word: () => string;
   animal: () => string;
@@ -11,7 +13,6 @@ type GeneratedWordType = {
   food: () => string;
 }
 
-// Create the generatedWord object with the type
 const pickRandomWord: GeneratedWordType = {
   word: () => faker.word.adjective() + " " + faker.word.noun(),
   animal: () => faker.animal.type(),
@@ -32,20 +33,27 @@ const pickRandomWord: GeneratedWordType = {
   },
 }
 
-export function generateWord() {
-  const kinds = Object.keys(pickRandomWord) as Array<keyof GeneratedWordType>
-  const randomIndex = Math.floor(Math.random() * kinds.length)
-  const kind = kinds[randomIndex]
-  const generated = pickRandomWord[kind]()
-  return generated
+function pickFrom<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)]
 }
 
-// A generated prompt that isn't already in the list.
+function makeUpWord(): Word {
+  const kinds = Object.keys(pickRandomWord) as Array<keyof GeneratedWordType>
+  return pickRandomWord[pickFrom(kinds)]()
+}
+
+// A random prompt that isn't already in the list: a hand-picked one while
+// any are left, then a made-up one.
 export function generateNewWord(existing: readonly Word[]): Word {
+  // Normalized once, so each check is a lookup: a full bowl is checked
+  // against the whole list, and that adds up when filling 450.
+  const taken = new Set(existing.map(normalizeWord))
+  const unused = partyPrompts.filter((prompt) => !taken.has(normalizeWord(prompt)))
+  if (unused.length > 0) return pickFrom(unused)
   let generated
   do {
-    generated = generateWord()
-  } while (!validateWord(generated, existing).ok)
+    generated = makeUpWord()
+  } while (normalizeWord(generated) === "" || taken.has(normalizeWord(generated)))
   return generated
 }
 
