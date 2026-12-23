@@ -264,9 +264,12 @@ function App() {
 
   // Only the start-screen Play button asks to replace an existing save. The
   // confirm lives here (not in startNewGame) so the scoreboard's "New game",
-  // which also routes through startNewGame, never prompts.
+  // which also routes through startNewGame, never prompts. From the start
+  // screen, setup starts from the defaults, like most games; the scoreboard's
+  // "New game" keeps the last game's settings, for a rematch.
   function handlePlayFromStart() {
     if (savedGame && !window.confirm(copy.start.replaceSaveConfirm)) return
+    setGameConfig(defaultGameConfig)
     startNewGame()
   }
 

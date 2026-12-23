@@ -150,19 +150,29 @@ describe("App save & resume", () => {
     expect(saved.currentWord).toBeNull()
   })
 
-  it("leaves setup without asking, keeping an older save and the settings", () => {
+  it("leaves setup without asking, keeping an older save", () => {
     saveGame(buildSavedGame())
     renderWithSound(<App />)
     click(copy.start.newGameButton) // confirm accepted → game setup
     vi.mocked(window.confirm).mockClear()
 
-    fireEvent.click(screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel))
     click(copy.footer.quitLabel)
 
     expect(window.confirm).not.toHaveBeenCalled()
     expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
-    click(copy.start.newGameButton)
-    expect(screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel)).not.toBeChecked()
+  })
+
+  it("starts setup from the defaults when entered from the start screen", () => {
+    renderWithSound(<App />)
+    click(copy.start.hostButton)
+    const shuffle = () => screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel)
+    expect(shuffle()).toBeChecked() // the default
+    fireEvent.click(shuffle())
+    click(copy.footer.quitLabel)
+
+    click(copy.start.hostButton)
+
+    expect(shuffle()).toBeChecked()
   })
 
   // The last round: every prompt won, on the final scores.
@@ -241,14 +251,16 @@ describe("App save & resume", () => {
     click(copy.footer.quitLabel)
     click(copy.start.newGameButton)
 
-    // Skip word entry by generating all words, then submit the setup form.
+    // Setup starts from the defaults: keep the team order, and skip word
+    // entry by generating all words, then submit the setup form.
+    fireEvent.click(screen.getByRole("checkbox", { name: copy.gameSetup.shuffleTeamOrderLabel }))
     fireEvent.click(screen.getByRole("checkbox", { name: copy.gameSetup.generateAllWordsLabel }))
     click(copy.gameSetup.startButton)
 
-    // The fresh game opens on round 1's intro naming team A — not team B's
-    // turn curtain from the snapshot we just resumed from.
+    // The fresh game opens on round 1's intro naming its first team — not
+    // team B's turn curtain from the snapshot we just resumed from.
     expect(screen.getByText(copy.gameplay.roundCurtain.roundLabel(1))).toBeInTheDocument()
-    expect(screen.getByText(copy.gameplay.roundCurtain.readyPrompt(teamA.name))).toBeInTheDocument()
+    expect(screen.getByText(copy.gameplay.roundCurtain.readyPrompt("Team 1"))).toBeInTheDocument()
     expect(screen.queryByText(copy.gameplay.turnCurtain.turnOverLabel)).toBeNull()
   })
 })
