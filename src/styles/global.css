@@ -900,6 +900,104 @@ button.footer__logo {
   max-width: 100%;
 }
 
+/* Swipe card (SB-74, the swipeCard flag): the card follows the finger,
+   tilting as it goes, and springs back if let go short of the threshold.
+   A scored or skipped card is copied on top (.word-card--thrown) and flies
+   off, while the next prompt arrives in the real card underneath. */
+.word-card-stack {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 10rem;
+}
+
+.turn-stage--swipe .word-card {
+  transition: background-color 200ms ease, transform 200ms ease;
+  will-change: transform;
+}
+
+.turn-stage--swipe {
+  /* A thrown card leaves through the panel's side, without a scrollbar. */
+  overflow-x: clip;
+}
+
+/* The deck: the next card sits under the prompt (.word-card--current),
+   slightly smaller, with its placeholder text blurred past reading. */
+.word-card--current {
+  position: relative;
+  z-index: 1;
+}
+
+.word-card--next {
+  position: absolute;
+  inset: 0;
+  transform: scale(0.96);
+  pointer-events: none;
+}
+
+/* Blurred with a text shadow rather than `filter: blur()`: iPhone browsers
+   (all WebKit) can be slow to draw filters, and froze mid-swipe with one. */
+.word-card--next .word-card__word {
+  color: transparent;
+  text-shadow: 0 0 12px var(--color-text);
+  user-select: none;
+}
+
+/* The new prompt comes forward from the next card's place, and its text
+   fades in. Only transform and opacity animate, which phones hand to the
+   GPU. */
+.word-card--arrive {
+  animation: card-arrive 220ms ease-out;
+}
+
+.word-card--arrive .word-card__word {
+  animation: word-clear 220ms ease-out;
+}
+
+.word-card--thrown {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  /* 300ms: throwMs in TurnScreen.tsx removes it then. */
+  animation: card-fly-away 300ms ease-in forwards;
+}
+
+/* Both stay fully opaque, like real cards: the thrown card covers the next
+   one as it leaves (and is clipped at the panel's edge), and the next card
+   is already there underneath, coming forward from the deck's size. */
+@keyframes card-arrive {
+  from {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes word-clear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes card-fly-away {
+  from {
+    transform: translateX(var(--from-x)) rotate(var(--from-rotate));
+  }
+  to {
+    transform: translateX(var(--to-x)) rotate(var(--to-rotate));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-card--arrive,
+  .word-card--arrive .word-card__word {
+    animation: none;
+  }
+
+  .turn-stage--swipe .word-card {
+    transition: background-color 200ms ease;
+  }
+}
+
 /* .turn-stage rides alongside .screen (className="screen turn-stage") on
    TurnScreen's root only — .screen is shared by every other screen, so this
    is the one hook that scopes touch-action to gameplay without disabling

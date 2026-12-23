@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
-import { render, screen, fireEvent } from "@testing-library/react"
+import { act, render, screen, fireEvent } from "@testing-library/react"
 import TurnScreen from "./TurnScreen.tsx"
 import { copy } from "../copy/en.ts"
 import type { Team } from "../types.ts"
@@ -122,6 +122,7 @@ describe("TurnScreen", () => {
           bowlLength={4}
           onSkip={vi.fn()}
           onWin={vi.fn()}
+          swipeCard={false}
         />
       )
       const stage = screen.getByRole("region", { name: copy.gameplay.title })
@@ -133,6 +134,160 @@ describe("TurnScreen", () => {
       fireEvent.pointerMove(stage, { ...touch, clientX: 200 })
 
       expect(knob.style.left).toBe("")
+    })
+  })
+
+  describe("swipe card", () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+      vi.useRealTimers()
+    })
+
+    // jsdom lays nothing out, so give the card a real width: 300px makes the
+    // threshold 90px.
+    function mockCardWidth(width: number) {
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        width, height: 160, top: 0, left: 0, right: width, bottom: 160, x: 0, y: 0, toJSON: () => { },
+      })
+    }
+
+    const touch = { pointerType: "touch", isPrimary: true } as const
+
+    function renderSwipeCard({ bowlLength = 4 } = {}) {
+      const onSkip = vi.fn()
+      const onWin = vi.fn()
+      mockCardWidth(300)
+      render(
+        <TurnScreen
+          round={1}
+          team={team}
+          timeLeft={60}
+          currentWord="Banana"
+          bowlLength={bowlLength}
+          onSkip={onSkip}
+          onWin={onWin}
+          swipeCard
+        />
+      )
+      const stage = screen.getByRole("region", { name: copy.gameplay.title })
+      return { onSkip, onWin, stage }
+    }
+
+    function swipe(stage: HTMLElement, from: number, to: number) {
+      fireEvent.pointerDown(stage, { ...touch, clientX: from })
+      fireEvent.pointerMove(stage, { ...touch, clientX: to })
+      fireEvent.pointerUp(stage, { ...touch, clientX: to })
+    }
+
+    function card() {
+      return screen.getByRole("status").parentElement!
+    }
+
+    it("has no slider knob, but keeps Skip and Got it! for keyboards", () => {
+      const { onSkip, onWin } = renderSwipeCard()
+
+      expect(document.getElementById("control-knob")).toBeNull()
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.gameplay.gotItButton) }))
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.gameplay.skipButton) }))
+
+      expect(onWin).toHaveBeenCalledTimes(1)
+      expect(onSkip).toHaveBeenCalledTimes(1)
+    })
+
+    it("moves the card with the finger", () => {
+      const { stage } = renderSwipeCard()
+
+      fireEvent.pointerDown(stage, { ...touch, clientX: 100 })
+      fireEvent.pointerMove(stage, { ...touch, clientX: 160 })
+
+      expect(card().style.transform).toBe("translateX(60px) rotate(2.4deg)")
+    })
+
+    it("scores a swipe right past the threshold at once, and throws the old card", () => {
+      const { onSkip, onWin, stage } = renderSwipeCard()
+
+      swipe(stage, 100, 200)
+
+      expect(onWin).toHaveBeenCalledTimes(1)
+      expect(onSkip).not.toHaveBeenCalled()
+      const thrown = document.querySelector(".word-card--thrown")!
+      expect(thrown).toHaveTextContent("Banana")
+      expect(thrown).toHaveAttribute("aria-hidden", "true")
+    })
+
+    it("skips a swipe left past the threshold", () => {
+      const { onSkip, onWin, stage } = renderSwipeCard()
+
+      swipe(stage, 200, 100)
+
+      expect(onSkip).toHaveBeenCalledTimes(1)
+      expect(onWin).not.toHaveBeenCalled()
+    })
+
+    it("springs back from a short swipe, doing nothing", () => {
+      const { onSkip, onWin, stage } = renderSwipeCard()
+
+      swipe(stage, 100, 150)
+
+      expect(onWin).not.toHaveBeenCalled()
+      expect(onSkip).not.toHaveBeenCalled()
+      expect(card().style.transform).toBe("")
+    })
+
+    it("won't skip the last word, however far it's swiped", () => {
+      const { onSkip, stage } = renderSwipeCard({ bowlLength: 0 })
+
+      swipe(stage, 300, 0)
+
+      expect(onSkip).not.toHaveBeenCalled()
+    })
+
+    it("ignores a mouse drag, which is for the buttons", () => {
+      const { onWin, stage } = renderSwipeCard()
+
+      fireEvent.pointerDown(stage, { pointerType: "mouse", isPrimary: true, clientX: 100 })
+      fireEvent.pointerMove(stage, { pointerType: "mouse", isPrimary: true, clientX: 250 })
+      fireEvent.pointerUp(stage, { pointerType: "mouse", isPrimary: true, clientX: 250 })
+
+      expect(onWin).not.toHaveBeenCalled()
+    })
+
+    it("has a blurred next card behind the prompt, hidden from screen readers", () => {
+      renderSwipeCard()
+
+      const next = document.querySelector(".word-card--next")!
+      expect(next).toHaveTextContent(copy.gameplay.nextCardPlaceholder)
+      expect(next).toHaveAttribute("aria-hidden", "true")
+      // Only the prompt itself is announced.
+      expect(screen.getAllByRole("status")).toHaveLength(1)
+    })
+
+    it("has no next card on the last prompt", () => {
+      renderSwipeCard({ bowlLength: 0 })
+
+      expect(document.querySelector(".word-card--next")).toBeNull()
+    })
+
+    it("shows the first card with the screen, and brings the next from the deck", () => {
+      const { stage } = renderSwipeCard()
+      // The first card (also after a reload) doesn't arrive, so the blurred
+      // next card can't show through while the screen appears.
+      expect(card()).not.toHaveClass("word-card--arrive")
+
+      swipe(stage, 100, 200)
+
+      expect(card()).toHaveClass("word-card--arrive")
+    })
+
+    it("clears the thrown card once it has flown", () => {
+      vi.useFakeTimers()
+      const { stage } = renderSwipeCard()
+
+      swipe(stage, 100, 200)
+      expect(document.querySelector(".word-card--thrown")).not.toBeNull()
+      act(() => { vi.advanceTimersByTime(300) })
+
+      expect(document.querySelector(".word-card--thrown")).toBeNull()
     })
   })
 })

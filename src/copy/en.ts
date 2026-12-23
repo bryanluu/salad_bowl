@@ -66,6 +66,10 @@ export const copy = {
       turnOverLabel: "Turn over!",
     },
     turnIndicator: (team: string) => `${team}'s turn`,
+    // Swipe card: the blurred text on the card behind the prompt. It's
+    // blurred past reading, and only there to look like a prompt; the real
+    // next prompt isn't drawn until this one is scored or skipped.
+    nextCardPlaceholder: "Next prompt",
     wordsLeft: (count: number) => `${plural(count, "prompt", "prompts")} left`,
   },
   gameSetup: {
@@ -149,9 +153,11 @@ export const copy = {
     hint: "Hidden features, for testing. Changes apply to this browser only, and reload the game.",
     labels: {
       phones: "Devices",
+      swipeCard: "Swipe card",
     },
     descriptions: {
       phones: "Collect prompts from guests' devices, with a room code and QR code.",
+      swipeCard: "Swipe the prompt card itself to score or skip, instead of the slider.",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,

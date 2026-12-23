@@ -14,15 +14,18 @@
 // A flag is temporary: once its feature ships, delete the flag and the checks
 // that read it (see "Feature flags" in the README).
 
-export type FlagName = "phones"
+export type FlagName = "phones" | "swipeCard"
 
 export type Flags = Record<FlagName, boolean>
 
 // What each flag hides, and its ticket:
-//   phones  the whole phones suite (SB-67): setup's phone options, rooms,
-//           the guest page, and the host's lobby and fetch (SB-47)
+//   phones     the whole phones suite (SB-67): setup's phone options, rooms,
+//              the guest page, and the host's lobby and fetch (SB-47)
+//   swipeCard  the prompt card follows the finger and flies off when swiped,
+//              instead of the slider knob (SB-74)
 export const buildDefaults: Flags = {
   phones: import.meta.env.VITE_FLAG_PHONES === "on",
+  swipeCard: import.meta.env.VITE_FLAG_SWIPE_CARD === "on",
 }
 
 export const flagNames = Object.keys(buildDefaults) as FlagName[]
