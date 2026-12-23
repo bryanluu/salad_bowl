@@ -900,6 +900,66 @@ button.footer__logo {
   max-width: 100%;
 }
 
+/* Swipe card (SB-74, the swipeCard flag): the card follows the finger,
+   tilting as it goes, and springs back if let go short of the threshold.
+   A scored or skipped card is copied on top (.word-card--thrown) and flies
+   off, while the next prompt arrives in the real card underneath. */
+.word-card-stack {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 10rem;
+}
+
+.turn-stage--swipe .word-card {
+  transition: background-color 200ms ease, transform 200ms ease;
+  will-change: transform;
+}
+
+.turn-stage--swipe {
+  /* A thrown card leaves through the panel's side, without a scrollbar. */
+  overflow-x: clip;
+}
+
+.word-card--arrive {
+  animation: card-arrive 180ms ease-out;
+}
+
+.word-card--thrown {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* 300ms: throwMs in TurnScreen.tsx removes it then. */
+  animation: card-fly-away 300ms ease-in forwards;
+}
+
+@keyframes card-arrive {
+  from {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes card-fly-away {
+  from {
+    transform: translateX(var(--from-x)) rotate(var(--from-rotate));
+  }
+  to {
+    transform: translateX(var(--to-x)) rotate(var(--to-rotate));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-card--arrive {
+    animation: none;
+  }
+
+  .turn-stage--swipe .word-card {
+    transition: background-color 200ms ease;
+  }
+}
+
 /* .turn-stage rides alongside .screen (className="screen turn-stage") on
    TurnScreen's root only — .screen is shared by every other screen, so this
    is the one hook that scopes touch-action to gameplay without disabling

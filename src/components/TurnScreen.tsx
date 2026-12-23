@@ -5,6 +5,7 @@ import type { Round, Team, Word } from "../types.ts"
 import { copy } from "../copy/en.ts"
 import { useKeyPress } from "../hooks/useKeyPress.ts"
 import { interpolateColor, colorToRgbString, hexToColor, type Color } from "../colors/interpolateColor.ts"
+import { flags } from "../flags.ts"
 
 type TurnScreenProps = {
   round: Round
@@ -19,6 +20,32 @@ type TurnScreenProps = {
   // decides *when* the player has triggered one, via swipe or arrow keys.
   onSkip: () => void
   onWin: () => void
+  // The swipe card (SB-74): the card itself follows the finger and flies off,
+  // instead of the slider knob. Defaults to its feature flag.
+  swipeCard?: boolean
+}
+
+// A card that was just scored or skipped, flying off while the next prompt
+// takes its place. Only a picture: the turn already moved on.
+type ThrownCard = {
+  id: number
+  word: Word
+  direction: 1 | -1
+  // Where the finger left it, so it flies on from there.
+  fromX: number
+  fromRotate: number
+}
+
+// How long a thrown card flies, matching card-fly-away in global.css.
+const throwMs = 300
+// Degrees the card tilts per card width dragged, like a card held at the
+// bottom.
+const tiltPerWidth = 12
+// How far, as a share of the card's width, a drag must go to count.
+const swipeThreshold = 0.3
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 }
 
 // Renders a raw seconds count as M:SS for the on-screen timer display.
@@ -34,7 +61,7 @@ function formatTime(totalSeconds: number): string {
 // is game state, so none of it needs to live in GameplayScreen. Only the
 // bowl/team/timer values to display, and onSkip/onWin to report a
 // decision, cross the boundary.
-function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, onWin }: TurnScreenProps) {
+function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, onWin, swipeCard = flags.swipeCard }: TurnScreenProps) {
   const inPlay = Boolean(currentWord) // only false when bowl is empty
   const [knobOffsetX, setKnobOffsetX] = useState<number | undefined>(undefined)
   const leftPressed = useKeyPress("ArrowLeft")
@@ -44,6 +71,14 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
   const prevLeftPressed = useRef(false)
   const prevRightPressed = useRef(false)
   const dragStartXRef = useRef<number | undefined>(undefined)
+  // Swipe card: how far the card has been dragged, the cards flying off, and
+  // a count that gives each new card a fresh element (so it plays its
+  // arrival animation, and drops the old one's drag styles).
+  const cardXRef = useRef(0)
+  const [thrownCards, setThrownCards] = useState<ThrownCard[]>([])
+  const nextThrowId = useRef(0)
+  const [cardKey, setCardKey] = useState(0)
+  const throwTimers = useRef<number[]>([])
   // Seeded with no-ops: the real handlers are assigned by syncActionRefs
   // below before any keyup can plausibly reach them, so these initial
   // values are never meant to be called themselves.
@@ -66,15 +101,59 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
     }
   )
 
+  // --- Swipe card (SB-74) ---
+
+  function cardWidth(): number {
+    return wordCardRef.current?.getBoundingClientRect().width || 300
+  }
+
+  // Degrees to tilt a card dragged x pixels, to two decimals.
+  function tiltFor(x: number): number {
+    return Math.round((x / cardWidth()) * tiltPerWidth * 100) / 100
+  }
+
+  function placeCard(x: number) {
+    const card = wordCardRef.current
+    if (!card) return
+    card.style.transform = x === 0 ? "" : `translateX(${x}px) rotate(${tiltFor(x)}deg)`
+  }
+
+  // Scores or skips at once, so the game never waits on an animation (a
+  // swipe just before time runs out still counts). A copy of the old card
+  // flies off on top while the next one arrives.
+  function throwCard(direction: 1 | -1, fromX: number) {
+    if (!currentWord) return
+    if (direction === -1 && bowlLength === 0) return // no skipping the last word
+    if (!prefersReducedMotion()) {
+      const id = nextThrowId.current++
+      const fromRotate = tiltFor(fromX)
+      setThrownCards((cards) => [...cards, { id, word: currentWord, direction, fromX, fromRotate }])
+      throwTimers.current.push(window.setTimeout(
+        () => setThrownCards((cards) => cards.filter((card) => card.id !== id)),
+        throwMs,
+      ))
+    }
+    cardXRef.current = 0
+    setCardKey((key) => key + 1)
+    if (direction === 1) onWin()
+    else onSkip()
+  }
+
   // Keep the ref-stored handlers pointing at the latest onSkip/onWin props.
   // Runs on every render (no deps) since GameplayScreen passes a fresh
   // onWin closure each render; the effects below read through these refs
   // instead of depending on onSkip/onWin directly, so they don't need to
   // re-run just because the parent re-rendered.
   useEffect(function syncActionRefs() {
-    skipRef.current = onSkip
-    winRef.current = onWin
+    skipRef.current = swipeCard ? () => throwCard(-1, 0) : onSkip
+    winRef.current = swipeCard ? () => throwCard(1, 0) : onWin
   })
+
+  // A thrown card is only a picture, but its timer mustn't outlive the turn.
+  useEffect(function stopThrowTimers() {
+    const timers = throwTimers.current
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [])
 
   // Fires onSkip only when ArrowLeft is *released*, not pressed — so the
   // word-card can show the danger color while held without changing the
@@ -166,9 +245,59 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
     showSwipeProgress(0)
   }
 
+  // Swipe card: dragging and letting go (throwCard is above).
+  function dragCard(event: React.PointerEvent) {
+    if (!inPlay) return
+    if (event.pointerType !== "touch" || !event.isPrimary) return
+    if (dragStartXRef.current === undefined) return
+    const card = wordCardRef.current
+    if (card) card.style.transition = "none" // follow the finger 1:1
+
+    let x = event.clientX - dragStartXRef.current
+    const onLastWord = bowlLength === 0
+    // The last word can't be skipped: it gives a little, then resists.
+    if (onLastWord && x < 0) x *= 0.25
+    const progress = Math.min(Math.max(x / (swipeThreshold * cardWidth()), -1), 1)
+    cardXRef.current = x
+    placeCard(x)
+    showSwipeProgress(onLastWord ? Math.max(0, progress) : progress)
+  }
+
+  function releaseCard(event: React.PointerEvent) {
+    if (event.pointerType !== "touch" || !event.isPrimary) return
+    if (dragStartXRef.current === undefined) return
+    dragStartXRef.current = undefined
+    const x = cardXRef.current
+    cardXRef.current = 0
+    const card = wordCardRef.current
+    // Let the CSS transition ease it back, if it isn't thrown.
+    if (card) card.style.transition = ""
+
+    const threshold = swipeThreshold * cardWidth()
+    if (x >= threshold) return throwCard(1, x)
+    if (x <= -threshold && bowlLength > 0) return throwCard(-1, x)
+    placeCard(0)
+    showSwipeProgress(0)
+  }
+
+  const cardClassName = `word-card${inPlay ? (
+    ((leftPressed && bowlLength > 0) ? " word-card--skip" : "") +
+    (rightPressed ? " word-card--correct" : "")
+  ) : ""}`
+
+  const wordCard = (
+    <div className={swipeCard ? `${cardClassName} word-card--arrive` : cardClassName} ref={wordCardRef} key={cardKey}>
+      {/* role="status" (implies aria-live="polite" + aria-atomic) so a
+          screen reader announces the new prompt whenever it changes on
+          skip/win, without announcing anything on the color-only
+          className changes above (those don't touch this text node). */}
+      <p className="word-card__word" role="status">{currentWord}</p>
+    </div>
+  )
+
   return (
     <section
-      className="screen turn-stage"
+      className={swipeCard ? "screen turn-stage turn-stage--swipe" : "screen turn-stage"}
       aria-label={copy.gameplay.title}
       // Handlers live on the whole screen, not just word-card/turn-controls
       // — deliberately: the swipe surface should cover as much of the
@@ -176,9 +305,10 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
       // card itself. A tap up in the meta/timer area with no drag is a
       // no-op either way, so this doesn't risk misfiring.
       onPointerDown={beginDrag}
-      onPointerMove={followCursor}
-      onPointerCancel={releaseKnob}
-      onPointerLeave={releaseKnob}
+      onPointerMove={swipeCard ? dragCard : followCursor}
+      onPointerUp={swipeCard ? releaseCard : undefined}
+      onPointerCancel={swipeCard ? releaseCard : releaseKnob}
+      onPointerLeave={swipeCard ? releaseCard : releaseKnob}
     >
       <div className="turn-meta">
         <span className="badge">{copy.gameplay.roundLabel(round, copy.gameplay.round[round].label)}</span>
@@ -192,19 +322,26 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
 
       <p className="turn-indicator">{copy.gameplay.turnIndicator(team.name)}</p>
 
-      <div
-        className={`word-card${inPlay ? (
-          ((leftPressed && bowlLength > 0) ? " word-card--skip" : "") +
-          (rightPressed ? " word-card--correct" : "")
-        ) : ""}`}
-        ref={wordCardRef}
-      >
-        {/* role="status" (implies aria-live="polite" + aria-atomic) so a
-            screen reader announces the new prompt whenever it changes on
-            skip/win, without announcing anything on the color-only
-            className changes above (those don't touch this text node). */}
-        <p className="word-card__word" role="status">{currentWord}</p>
-      </div>
+      {swipeCard
+        ? <div className="word-card-stack">
+          {wordCard}
+          {thrownCards.map((card) => (
+            <div
+              key={card.id}
+              className={`word-card word-card--thrown ${card.direction === 1 ? "word-card--correct" : "word-card--skip"}`}
+              aria-hidden="true"
+              style={{
+                "--from-x": `${card.fromX}px`,
+                "--from-rotate": `${card.fromRotate}deg`,
+                "--to-x": `${card.direction * 150}%`,
+                "--to-rotate": `${card.direction * 30}deg`,
+              } as React.CSSProperties}
+            >
+              <p className="word-card__word">{card.word}</p>
+            </div>
+          ))}
+        </div>
+        : wordCard}
 
       <div
         className="turn-controls"
@@ -213,12 +350,12 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
         <button
           className={`turn-controls__side turn-controls__side--skip${inPlay && bowlLength > 0 && leftPressed ? " turn-controls__side--active" : ""}`}
           type="button"
-          onClick={onSkip}
+          onClick={swipeCard ? () => throwCard(-1, 0) : onSkip}
           disabled={!inPlay || bowlLength === 0}
         >
           <ArrowLeft size={iconSize} aria-hidden="true" /> {copy.gameplay.skipButton}
         </button>
-        <div
+        {!swipeCard && <div
           id="control-knob"
           className="turn-controls__knob"
           aria-hidden="true"
@@ -229,11 +366,11 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
           }
         >
           <ChevronsLeftRight size={iconSize} />
-        </div>
+        </div>}
         <button
           className={`turn-controls__side turn-controls__side--pass${inPlay && rightPressed ? " turn-controls__side--active" : ""}`}
           type="button"
-          onClick={onWin}
+          onClick={swipeCard ? () => throwCard(1, 0) : onWin}
           disabled={!inPlay}
         >
           {copy.gameplay.gotItButton} <ArrowRight size={iconSize} aria-hidden="true" />
