@@ -1,8 +1,10 @@
 import { faker } from "@faker-js/faker"
 import type { Word, WordSource } from "../types.ts"
 import { validateWord } from "../validation/validateWord.ts"
+import { partyPrompts } from "./partyPrompts.ts"
 
-// Define a type for the generatedWord object
+// Made-up prompts, only for when every hand-picked one is used: a bowl can
+// hold up to 450 (30 players × 15), more than the list has.
 type GeneratedWordType = {
   word: () => string;
   animal: () => string;
@@ -11,7 +13,6 @@ type GeneratedWordType = {
   food: () => string;
 }
 
-// Create the generatedWord object with the type
 const pickRandomWord: GeneratedWordType = {
   word: () => faker.word.adjective() + " " + faker.word.noun(),
   animal: () => faker.animal.type(),
@@ -32,19 +33,23 @@ const pickRandomWord: GeneratedWordType = {
   },
 }
 
-export function generateWord() {
-  const kinds = Object.keys(pickRandomWord) as Array<keyof GeneratedWordType>
-  const randomIndex = Math.floor(Math.random() * kinds.length)
-  const kind = kinds[randomIndex]
-  const generated = pickRandomWord[kind]()
-  return generated
+function pickFrom<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)]
 }
 
-// A generated prompt that isn't already in the list.
+function makeUpWord(): Word {
+  const kinds = Object.keys(pickRandomWord) as Array<keyof GeneratedWordType>
+  return pickRandomWord[pickFrom(kinds)]()
+}
+
+// A random prompt that isn't already in the list: a hand-picked one while
+// any are left, then a made-up one.
 export function generateNewWord(existing: readonly Word[]): Word {
+  const unused = partyPrompts.filter((prompt) => validateWord(prompt, existing).ok)
+  if (unused.length > 0) return pickFrom(unused)
   let generated
   do {
-    generated = generateWord()
+    generated = makeUpWord()
   } while (!validateWord(generated, existing).ok)
   return generated
 }
