@@ -137,10 +137,10 @@ lobby opens on **Join code**, and the two are never on screen together, so a
 guest scanning the code can't see the host's prompts.
 
 Tapping **Start game** in the lobby closes the room and fetches every prompt
-in it, in one request. The bowl holds just those, so a bowl that isn't full
-plays short, after a "Start anyway?" check. The game needs at least **Min
-prompts / team** (a setup option, 1 by default) for each team. If the server
-can't be reached, the host can add every prompt on their own phone instead.
+in it, in one request. If the bowl isn't full yet, the host is asked first,
+and random prompts fill the rest, so every game starts with a full bowl. If
+the server can't be reached, the host can add every prompt on their own phone
+instead.
 A reload during the lobby comes back to the same room.
 
 The join link opens the app at `?room=CODE`, which shows the **join page**

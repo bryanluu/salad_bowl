@@ -178,7 +178,8 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
   async function handleStart() {
     if (info === null || ownPending) return
     // The count can be up to one poll old. Close enough for the question:
-    // the game plays with whatever the room holds once it's closed.
+    // the game gets whatever the room holds once it's closed, and random
+    // prompts fill the rest.
     if (info.wordCount < info.wordLimit &&
       !window.confirm(copy.lobby.startShortConfirm(info.wordCount, info.wordLimit))) return
 

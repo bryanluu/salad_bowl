@@ -218,8 +218,9 @@ export const copy = {
     },
     // A prompt the host added is still on its way to the server.
     savingOwn: "Saving your prompts…",
-    // Fewer prompts than the bowl holds: the game plays with the ones in.
-    startShortConfirm: (count: number, limit: number) => `Only ${count} of ${limit} prompts are in. Start anyway?`,
+    // Fewer prompts than the bowl holds: random ones fill the rest.
+    startShortConfirm: (count: number, limit: number) =>
+      `Only ${count} of ${limit} prompts are in. Fill the other ${limit - count} with random prompts and start?`,
     starting: "Starting…",
     title: "Waiting for prompts",
     unreachable: "Can't reach the server right now. Still trying…",

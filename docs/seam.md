@@ -7,8 +7,8 @@
 
 The plan below was written before milestone 3. What changed once it was built:
 
-- **No `RemoteWordSource`.** When the host taps Start game in the lobby, one request (`POST /rooms/:code/close`) locks the room and returns every prompt. `App.handleStartFromPhones` puts them in a `LocalWordSource` sized to how many arrived, then gameplay starts as usual. `GameplayScreen` and save/resume can't tell where the words came from, so the seam held without a second implementation, and the open question about `addWord`/`removeWord` on a remote source no longer applies.
-- **The bowl can be short.** With phones, `maxWords` is the number of prompts that arrived, not `totalPlayers * wordsPerPlayer`. The game needs at least `minWordsPerTeam` per team to start.
+- **No `RemoteWordSource`.** When the host taps Start game in the lobby, one request (`POST /rooms/:code/close`) locks the room and returns every prompt. `App.handleStartFromPhones` puts them in a `LocalWordSource` of the usual size, then gameplay starts as usual. `GameplayScreen` and save/resume can't tell where the words came from, so the seam held without a second implementation, and the open question about `addWord`/`removeWord` on a remote source no longer applies.
+- **The bowl is always full.** If fewer prompts arrived than the bowl holds, the host confirms and random prompts fill the rest (`fillWithGeneratedWords`). Starting with a short bowl, and a minimum to start, were built and then parked for after the playtest.
 - **The lobby polls the count.** It reads `GET /rooms/:code` every 5 seconds while the page is visible (`useRoomCount`), only for the count, never the prompts (decided 2026-12-21). The prompts still arrive in one fetch.
 - **Backend:** a small Hono + SQLite server in `server/`, on Bryan's computer behind Tailscale Funnel. Rooms have 4–8 letter codes and expire after 24 hours. See the README's Server section.
 - **Host reload:** the lobby's room (code and host token) is saved under `salad-bowl:lobby` (`src/persistence/lobbyStorage.ts`), separate from the game save.

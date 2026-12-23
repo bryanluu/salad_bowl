@@ -19,7 +19,7 @@ import {
   type SavedGame,
   type GameplaySnapshot,
 } from "./persistence/gameStorage.ts"
-import { generateWord } from "./words/generateWord.ts"
+import { fillWithGeneratedWords } from "./words/generateWord.ts"
 import { useSoundEffects } from "./hooks/useSoundEffects.tsx"
 import { useRoom, type RoomState } from "./hooks/useRoom.ts"
 import { roomCodeFromUrl } from "./rooms/joinUrl.ts"
@@ -169,12 +169,7 @@ function App() {
     setGameConfig(newConfig)
     setSource(() => {
       const source = new LocalWordSource(newConfig.totalPlayers * newConfig.wordsPerPlayer)
-      if (newConfig.generateAllWords) {
-        while (source.count() < source.maxWords) {
-          const generated = generateWord()
-          source.addWord(generated)
-        }
-      }
+      if (newConfig.generateAllWords) fillWithGeneratedWords(source)
       return source
     })
     // With every prompt generated, there's nothing left for phones to add.
@@ -203,21 +198,16 @@ function App() {
     switchScreen("gameplay")
   }
 
-  // The lobby closed the room and fetched its prompts. The bowl holds just
-  // those, so a short bowl plays short. Gameplay can't tell where they came
-  // from (docs/seam.md).
+  // The lobby closed the room and fetched its prompts. A bowl that isn't
+  // full gets random prompts for the rest (the host agreed to that), so
+  // every game starts with a full bowl. Gameplay can't tell where the
+  // prompts came from (docs/seam.md).
   function handleStartFromPhones(words: string[]) {
-    const source = new LocalWordSource(words.length)
+    const source = new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer)
     for (const word of words) source.addWord(word)
+    fillWithGeneratedWords(source)
     clearRoom()
     setResumeState(undefined)
-    if (source.count() === 0) {
-      // Guests took their prompts back just as the host started: there's
-      // nothing to play with, so add prompts on this phone.
-      resetSource()
-      switchScreen("word-entry")
-      return
-    }
     setSource(source)
     switchScreen("gameplay")
   }

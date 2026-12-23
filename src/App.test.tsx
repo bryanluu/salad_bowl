@@ -326,15 +326,18 @@ describe("App rooms", () => {
     await screen.findByText(copy.lobby.count(wordCount, 20))
   }
 
-  it("starts the game with the phones' prompts, even a short bowl", async () => {
+  it("fills a short bowl with random prompts and starts", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true)
     phonesServer(3, ["Apple", "Banana", "Cherry"])
     await openLobby(3)
 
     click(copy.lobby.startButton)
 
-    expect(await screen.findByText(copy.gameplay.roundCurtain.roundLabel(1))).toBeInTheDocument()
     expect(window.confirm).toHaveBeenCalledWith(copy.lobby.startShortConfirm(3, 20))
+    expect(await screen.findByText(copy.gameplay.roundCurtain.roundLabel(1))).toBeInTheDocument()
+    click(copy.gameplay.roundCurtain.beginButton)
+    // The whole bowl: the phones' 3, and 17 random ones.
+    expect(screen.getByText(copy.gameplay.wordsLeft(20))).toBeInTheDocument()
   })
 
   it("adds prompts on this phone when the host gives up on the room", async () => {
