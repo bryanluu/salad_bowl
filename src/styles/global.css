@@ -537,8 +537,15 @@ footer .logo {
   width: auto;
 }
 
+/* The same column as the buttons it replaces, so the field and Join stack:
+   side by side, a code wouldn't fit on a small phone. */
 .game-start .join-code {
-  width: 75%;
+  flex-direction: column;
+  width: 50%;
+}
+
+.game-start .join-code .btn {
+  width: 100%;
 }
 
 /* -------------------------------------------------------------------------
