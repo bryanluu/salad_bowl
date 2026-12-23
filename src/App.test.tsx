@@ -252,6 +252,32 @@ describe("App rooms", () => {
     expect(creates).toHaveLength(1)
   })
 
+  describe("setup", () => {
+    it("comes back with its settings after a reload", () => {
+      const { unmount } = renderWithSound(<App />)
+      click(copy.start.hostButton)
+      fireEvent.click(screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel))
+      const shuffled = (screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel) as HTMLInputElement).checked
+      unmount()
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("heading", { name: copy.gameSetup.title })).toBeInTheDocument()
+      expect((screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel) as HTMLInputElement).checked).toBe(shuffled)
+    })
+
+    it("isn't restored once left", () => {
+      const { unmount } = renderWithSound(<App />)
+      click(copy.start.hostButton)
+      click(copy.footer.quitLabel)
+      unmount()
+
+      renderWithSound(<App />)
+
+      expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
+    })
+  })
+
   describe("prompts typed on this device", () => {
     function startTypingHere() {
       click(copy.start.hostButton)

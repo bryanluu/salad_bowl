@@ -27,6 +27,7 @@ import { roomCodeFromUrl, startUrl } from "./rooms/joinUrl.ts"
 import { closeRoom } from "./rooms/roomsApi.ts"
 import { clearLobby, loadLobby, saveLobby } from "./persistence/lobbyStorage.ts"
 import { clearEntry, loadEntry, saveEntry, type SavedEntry } from "./persistence/entryStorage.ts"
+import { clearSetup, loadSetup, saveSetup } from "./persistence/setupStorage.ts"
 import { flags, isFlagsPage } from "./flags.ts"
 import FlagsScreen from "./components/FlagsScreen.tsx"
 
@@ -142,9 +143,12 @@ function App() {
   const [restoredLobby] = useState(() => flags.phones ? loadLobby() : null)
   // Or prompts typed on this device before a reload: back to typing them.
   const [restoredEntry] = useState(() => restoredLobby ? null : restoreEntry())
-  const [activeScreen, setActiveScreen] = useState<ScreenId>(restoredLobby || restoredEntry ? "word-entry" : "start")
+  // Or settings from setup before a reload: back to setup with them.
+  const [restoredSetup] = useState(() => restoredLobby || restoredEntry ? null : loadSetup())
+  const [activeScreen, setActiveScreen] = useState<ScreenId>(
+    restoredLobby || restoredEntry ? "word-entry" : restoredSetup ? "game-setup" : "start")
   const [gameConfig, setGameConfig] = useState<GameConfig>(
-    restoredLobby?.config ?? restoredEntry?.entry.config ?? defaultGameConfig)
+    restoredLobby?.config ?? restoredEntry?.entry.config ?? restoredSetup ?? defaultGameConfig)
   const [source, setSource] = useState(() =>
     restoredEntry?.source ?? new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
   // Only for the prompt entry a reload came back to: a new game starts empty.
@@ -174,6 +178,14 @@ function App() {
     if (inLobby) saveLobby({ room: room.room, config: gameConfig })
     else clearLobby()
   }, [inLobby, room, gameConfig])
+
+  // Keeps setup's settings saved while it shows, and only then: leaving
+  // setup (Create game, or home) clears it.
+  const inSetup = activeScreen === "game-setup"
+  useEffect(function saveSetupWhileItShows() {
+    if (inSetup) saveSetup(gameConfig)
+    else clearSetup()
+  }, [inSetup, gameConfig])
 
   // Keeps prompt entry on this device saved while it shows (with a room,
   // the prompts are on the server instead). Starting the game, quitting, or
