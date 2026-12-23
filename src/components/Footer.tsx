@@ -2,24 +2,43 @@ import { copy } from "../copy/en.ts"
 import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
-// Without onQuit there's no Quit link: the guest page has no game to quit.
-function Footer({ showLogo, onQuit }: { showLogo: boolean, onQuit?: () => void }) {
+type FooterProps = {
+  showLogo: boolean
+  // Without onQuit there's no Quit link: the guest page has no game to quit.
+  // With it, the logo quits too, asking first like the link.
+  onQuit?: () => void
+  // Where the logo goes when there's no game to quit, like the start screen
+  // from the guest page.
+  homeHref?: string
+}
+
+function LogoFaces() {
+  return <>
+    <img src={assetUrl("logo.svg")} alt="" className="logo logo--smile" />
+    <img src={assetUrl("logo-quit.svg")} alt="" className="logo logo--frown" />
+  </>
+}
+
+function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
   const { soundOn, setSoundOn } = useSoundEffects()
   const currentYear = new Date().getFullYear()
 
   return (
     <footer>
       <div className="footer__group">
-        {/* Decorative and not interactive — clicking it does nothing. It
-            only reacts to the Quit link below (see the :has() rules in
-            global.css): the frowning face crossfades in while Quit is
-            hovered/focused/pressed; default is the smiling logo so the
-            group doesn't read as sad at rest. */}
-        {showLogo &&
-          <span className="footer__logo" aria-hidden="true">
-            <img src={assetUrl("logo.svg")} alt="" className="logo logo--smile" />
-            <img src={assetUrl("logo-quit.svg")} alt="" className="logo logo--frown" />
-          </span>}
+        {/* The logo goes back to the start screen. During a game it quits,
+            so it frowns like the Quit link below while either is hovered,
+            focused or pressed (the :has() rules in global.css); at rest it
+            smiles, so the group doesn't read as sad. */}
+        {showLogo && (onQuit
+          ? <button type="button" className="footer__logo footer__logo--quits" aria-label={copy.footer.homeLabel} onClick={onQuit}>
+            <LogoFaces />
+          </button>
+          : homeHref
+            ? <a className="footer__logo" href={homeHref} aria-label={copy.footer.homeLabel}>
+              <LogoFaces />
+            </a>
+            : <span className="footer__logo" aria-hidden="true"><LogoFaces /></span>)}
         {/* The sound preference is the one persisted setting (see
             useSoundEffects), so this link shows on every screen, start
             included — unlike Quit, which only exists once a game is

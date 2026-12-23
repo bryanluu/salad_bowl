@@ -22,7 +22,7 @@ import {
 import { fillWithGeneratedWords } from "./words/generateWord.ts"
 import { useSoundEffects } from "./hooks/useSoundEffects.tsx"
 import { useRoom, type RoomState } from "./hooks/useRoom.ts"
-import { roomCodeFromUrl } from "./rooms/joinUrl.ts"
+import { roomCodeFromUrl, startUrl } from "./rooms/joinUrl.ts"
 import { closeRoom } from "./rooms/roomsApi.ts"
 import { clearLobby, loadLobby, saveLobby } from "./persistence/lobbyStorage.ts"
 import { flags, isFlagsPage } from "./flags.ts"
@@ -300,7 +300,7 @@ function App() {
         <div className="app__inner">
           <FlagsScreen />
         </div>
-        <Footer showLogo={true} />
+        <Footer showLogo={true} homeHref={startUrl()} />
       </main>
     )
   }
@@ -311,7 +311,7 @@ function App() {
         <div className="app__inner">
           <GuestScreen code={joinCode} />
         </div>
-        <Footer showLogo={true} />
+        <Footer showLogo={true} homeHref={startUrl()} />
       </main>
     )
   }

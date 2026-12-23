@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { joinUrl, roomCodeFromUrl } from "./joinUrl.ts"
+import { joinUrl, roomCodeFromUrl, startUrl } from "./joinUrl.ts"
 import { setFlag } from "../test/flags.ts"
 
 describe("joinUrl", () => {
@@ -34,5 +34,15 @@ describe("roomCodeFromUrl", () => {
   it("is null without a room", () => {
     expect(roomCodeFromUrl("")).toBeNull()
     expect(roomCodeFromUrl("?other=1")).toBeNull()
+  })
+})
+
+describe("startUrl", () => {
+  it("is the app's start screen", () => {
+    expect(startUrl("https://example.com", false)).toBe(`https://example.com${import.meta.env.BASE_URL}`)
+  })
+
+  it("carries the phones flag when only an override turned it on", () => {
+    expect(startUrl("https://example.com", true)).toBe(`https://example.com${import.meta.env.BASE_URL}?flags=phones`)
   })
 })
