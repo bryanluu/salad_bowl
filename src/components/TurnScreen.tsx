@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react"
+import { ArrowLeft, ArrowRight, ChevronsLeftRight } from "lucide-react"
+import { iconSize } from "./iconSize.ts"
 import type { Round, Team, Word } from "../types.ts"
 import { copy } from "../copy/en.ts"
 import { useKeyPress } from "../hooks/useKeyPress.ts"
@@ -214,7 +216,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
           onClick={onSkip}
           disabled={!inPlay || bowlLength === 0}
         >
-          <span aria-hidden="true">&larr;</span> {copy.gameplay.skipButton}
+          <ArrowLeft size={iconSize} aria-hidden="true" /> {copy.gameplay.skipButton}
         </button>
         <div
           id="control-knob"
@@ -226,7 +228,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
               : undefined
           }
         >
-          &harr;
+          <ChevronsLeftRight size={iconSize} />
         </div>
         <button
           className={`turn-controls__side turn-controls__side--pass${inPlay && rightPressed ? " turn-controls__side--active" : ""}`}
@@ -234,7 +236,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
           onClick={onWin}
           disabled={!inPlay}
         >
-          {copy.gameplay.gotItButton} <span aria-hidden="true">&rarr;</span>
+          {copy.gameplay.gotItButton} <ArrowRight size={iconSize} aria-hidden="true" />
         </button>
       </div>
 

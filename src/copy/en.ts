@@ -12,10 +12,12 @@ function listWords(words: readonly string[]): string {
 
 export const copy = {
   footer: {
-    quitConfirm: "Quit and return to the start screen? You can resume from the start of the current turn.",
+    quitConfirm: "Quit to the start screen? This game is kept: Resume picks it up at the start of this turn.",
     // For quitting before a game has started (setup, word entry): there's no
     // checkpoint for this game, so don't promise a resume.
     quitConfirmNoSave: "Quit and return to the start screen? Your progress won't be saved.",
+    // The logo's name for screen readers: it goes back to the start screen.
+    homeLabel: "Salad Bowl: back to the start screen",
     quitLabel: "Quit",
     soundLabel: (on: boolean) => `SFX: ${on ? "On" : "Off"}`,
   },
@@ -35,6 +37,8 @@ export const copy = {
     scoreboard: {
       button: {
         continue: "Continue",
+        // Beside New game on the final scores: back to the start screen.
+        home: "Home",
         newGame: "New game",
       },
       results: {

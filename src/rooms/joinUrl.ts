@@ -18,6 +18,18 @@ export function joinUrl(
   return url.toString()
 }
 
+// The start screen's address, for leaving the guest page. Like joinUrl, it
+// carries the phones flag when only an override turned it on, so a guest
+// who goes on to host still gets phones games.
+export function startUrl(
+  origin = window.location.origin,
+  carryPhonesFlag = onlyByOverride("phones"),
+): string {
+  const url = new URL(import.meta.env.BASE_URL, origin)
+  if (carryPhonesFlag) url.searchParams.set("flags", "phones")
+  return url.toString()
+}
+
 // The room code in a join link, or null when the page wasn't opened from
 // one. Codes are capitals, but a typed link may not be.
 export function roomCodeFromUrl(search = window.location.search): string | null {

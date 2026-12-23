@@ -66,17 +66,21 @@ describe("Footer", () => {
     expect(onQuit).toHaveBeenCalledTimes(1)
   })
 
-  it("does nothing when the logo is clicked — Quit is the only way out", () => {
+  it("quits from the logo during a game, like the Quit link", () => {
     const onQuit = vi.fn()
     renderWithSound(<Footer showLogo={true} onQuit={onQuit} />)
 
-    for (const image of logoImages()) {
-      fireEvent.click(image)
-    }
+    fireEvent.click(screen.getByRole("button", { name: copy.footer.homeLabel }))
 
-    expect(onQuit).not.toHaveBeenCalled()
-    // and the logo isn't exposed as an image or a control
+    expect(onQuit).toHaveBeenCalledTimes(1)
+    // The faces inside are decoration: the button's name says what it does.
     expect(screen.queryAllByRole("img")).toHaveLength(0)
-    expect(screen.getAllByRole("button")).toHaveLength(2)
+  })
+
+  it("links the logo to the start screen when there's no game to quit", () => {
+    renderWithSound(<Footer showLogo={true} homeHref="https://example.com/salad_bowl/" />)
+
+    expect(screen.getByRole("link", { name: copy.footer.homeLabel })).toHaveAttribute("href", "https://example.com/salad_bowl/")
+    expect(screen.queryByRole("button", { name: copy.footer.quitLabel })).not.toBeInTheDocument()
   })
 })

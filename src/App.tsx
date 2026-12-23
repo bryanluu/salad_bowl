@@ -22,7 +22,7 @@ import {
 import { fillWithGeneratedWords } from "./words/generateWord.ts"
 import { useSoundEffects } from "./hooks/useSoundEffects.tsx"
 import { useRoom, type RoomState } from "./hooks/useRoom.ts"
-import { roomCodeFromUrl } from "./rooms/joinUrl.ts"
+import { roomCodeFromUrl, startUrl } from "./rooms/joinUrl.ts"
 import { closeRoom } from "./rooms/roomsApi.ts"
 import { clearLobby, loadLobby, saveLobby } from "./persistence/lobbyStorage.ts"
 import { flags, isFlagsPage } from "./flags.ts"
@@ -33,8 +33,12 @@ type ScreenProps = {
   room: RoomState
   config: GameConfig
   onCommitConfig: (newConfig: GameConfig) => void
+  // Setup's settings as they're edited, so leaving setup keeps them.
+  onEditConfig: (newConfig: GameConfig) => void
   // The plain new-game route (the scoreboard's "New game").
   onNewGame: () => void
+  // The final scores' Home button: the game is over, so no confirm.
+  onGoHome: () => void
   // The start-screen Play button: confirms first if a save is present.
   onPlay: () => void
   // Present only when there's a save to resume from.
@@ -53,7 +57,9 @@ function renderScreen(screenId: ScreenId,
     room,
     config,
     onCommitConfig,
+    onEditConfig,
     onNewGame,
+    onGoHome,
     onPlay,
     onResume,
     onSubmitWords,
@@ -65,7 +71,7 @@ function renderScreen(screenId: ScreenId,
     case "start":
       return <StartScreen onStart={onPlay} onResume={onResume} canJoin={flags.phones} />
     case "game-setup":
-      return <GameSetupScreen config={config} onSubmit={onCommitConfig} />
+      return <GameSetupScreen config={config} onSubmit={onCommitConfig} onChange={onEditConfig} />
     case "word-entry":
       // Collecting from phones: the host waits in the lobby. If the room
       // couldn't be set up, word entry on this phone is the fallback.
@@ -81,6 +87,7 @@ function renderScreen(screenId: ScreenId,
         config={config}
         source={source}
         onNewGame={onNewGame}
+        onHome={onGoHome}
         initialState={initialState} />
   }
 }
@@ -96,7 +103,7 @@ const defaultGameConfig: GameConfig = {
   shuffleTeamOrder: true,
   hideWordsDuringEntry: true,
   generateAllWords: false,
-  collectWordsFromPhones: false,
+  collectWordsFromPhones: true,
   limitWordsPerPhone: true,
   useCustomRoomCode: false,
   customRoomCode: "",
@@ -260,12 +267,34 @@ function App() {
     switchScreen("gameplay")
   }
 
+  // Back to the start screen with nothing to confirm, like after the final
+  // scores. Re-reads the save, so Resume shows only if one is left.
+  function goHome() {
+    setSavedGame(loadGame())
+    switchScreen("start")
+  }
+
   function handleQuit() {
+    // Nothing is lost by leaving setup: its settings are kept as they're
+    // edited, and no game has started. So it goes home without asking.
+    if (activeScreen === "game-setup") {
+      play("quit")
+      goHome()
+      return
+    }
     // A save now survives a quit — that's the point of resume — and quitting
     // deliberately does NOT clear it. Only promise a resume when this game
     // actually has a checkpoint (i.e. during gameplay); setup and word entry
     // have nothing saved yet.
     const canResume = activeScreen === "gameplay" && loadGame() !== null
+    // Gameplay with no save left is the final scores: the game is over and
+    // nothing is lost, so leave like their Home button. (The save stays in
+    // place between rounds, and is only cleared once the last one ends.)
+    if (activeScreen === "gameplay" && !canResume) {
+      play("quit")
+      goHome()
+      return
+    }
     const message = canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
     if (window.confirm(message)) {
       // A distinct, lower-key sound than the generic tap — leaving is a
@@ -289,7 +318,7 @@ function App() {
         <div className="app__inner">
           <FlagsScreen />
         </div>
-        <Footer showLogo={true} />
+        <Footer showLogo={true} homeHref={startUrl()} />
       </main>
     )
   }
@@ -300,7 +329,7 @@ function App() {
         <div className="app__inner">
           <GuestScreen code={joinCode} />
         </div>
-        <Footer showLogo={true} />
+        <Footer showLogo={true} homeHref={startUrl()} />
       </main>
     )
   }
@@ -314,11 +343,13 @@ function App() {
             room,
             config: gameConfig,
             onCommitConfig: handleSubmitConfig,
+            onEditConfig: setGameConfig,
             onSubmitWords: handleSubmitWords,
             onStartFromPhones: handleStartFromPhones,
             onAddWordsHere: handleAddWordsHere,
             onPlay: handlePlayFromStart,
             onNewGame: startNewGame,
+            onGoHome: goHome,
             onResume: savedGame ? handleResume : undefined,
             initialState: resumeState,
           })}

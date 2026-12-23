@@ -96,6 +96,16 @@ footer .logo {
   /* matches logo.svg's viewBox */
 }
 
+/* A link or button around the logo: no button chrome. */
+a.footer__logo,
+button.footer__logo {
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
 .footer__logo .logo {
   position: absolute;
   inset: 0;
@@ -107,17 +117,17 @@ footer .logo {
   opacity: 0;
 }
 
-/* The logo isn't interactive; it just reacts to the Quit link. :has() lets
-   the link (later in the DOM) drive the logo's crossfade. */
-.footer__group:has(.footer__quit:hover) .logo--smile,
-.footer__group:has(.footer__quit:focus-visible) .logo--smile,
-.footer__group:has(.footer__quit:active) .logo--smile {
+/* During a game the logo quits, so it frowns with Quit. :has() lets the
+   link (later in the DOM) drive the logo's crossfade. */
+.footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--smile,
+.footer__group:has(.footer__quit:focus-visible, .footer__logo--quits:focus-visible) .logo--smile,
+.footer__group:has(.footer__quit:active, .footer__logo--quits:active) .logo--smile {
   opacity: 0;
 }
 
-.footer__group:has(.footer__quit:hover) .logo--frown,
-.footer__group:has(.footer__quit:focus-visible) .logo--frown,
-.footer__group:has(.footer__quit:active) .logo--frown {
+.footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--frown,
+.footer__group:has(.footer__quit:focus-visible, .footer__logo--quits:focus-visible) .logo--frown,
+.footer__group:has(.footer__quit:active, .footer__logo--quits:active) .logo--frown {
   opacity: 1;
 }
 

@@ -30,10 +30,12 @@ function computeWinners(scores: Scores) {
   }, [])
 }
 
-function ScoreboardScreen({ scores, onNext = () => { } }:
+function ScoreboardScreen({ scores, onNext = () => { }, onHome }:
   {
     scores: Scores,
     onNext: () => void,
+    // Offered on the final scores only, beside New game.
+    onHome?: () => void,
   }) {
   const { play, stop } = useSoundEffects()
   const round = scores[0].rounds.length
@@ -114,6 +116,10 @@ function ScoreboardScreen({ scores, onNext = () => { } }:
       <button className="btn btn--primary" onClick={() => { play("tap"); onNext() }} type="button" autoFocus>
         {round < 3 ? copy.gameplay.scoreboard.button.continue : copy.gameplay.scoreboard.button.newGame}
       </button>
+      {round === 3 && onHome &&
+        <button className="btn btn--secondary" onClick={() => { play("tap"); onHome() }} type="button">
+          {copy.gameplay.scoreboard.button.home}
+        </button>}
     </section>
   )
 }
