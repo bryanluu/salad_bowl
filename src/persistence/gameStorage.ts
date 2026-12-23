@@ -143,26 +143,30 @@ function isSavedGame(value: unknown): value is SavedGame {
   return isConsistent(game as SavedGame)
 }
 
-// Set while gameplay is on screen, and cleared whenever it's left on purpose
-// (Quit, the logo, Home, finishing). Still set on load means the page
+// Where a game on screen is: mid-turn, or between turns (a curtain or the
+// scoreboard). Set by gameplay as it goes, and cleared whenever it's left on
+// purpose (Quit, the logo, Home, finishing). Still set on load means the page
 // reloaded or closed mid-game, rather than the game being quit; a quit keeps
 // the save too, so the save alone can't tell them apart.
+export type Playing = "turn" | "between"
+
 const PLAYING_KEY = "salad-bowl:playing"
 
-export function setPlaying(playing: boolean): void {
+export function setPlaying(playing: Playing | null): void {
   try {
-    if (playing) localStorage.setItem(PLAYING_KEY, "1")
+    if (playing) localStorage.setItem(PLAYING_KEY, playing)
     else localStorage.removeItem(PLAYING_KEY)
   } catch {
     // Best-effort: without it, a reload just shows the start screen's Resume.
   }
 }
 
-export function wasPlaying(): boolean {
+export function wasPlaying(): Playing | null {
   try {
-    return localStorage.getItem(PLAYING_KEY) !== null
+    const playing = localStorage.getItem(PLAYING_KEY)
+    return playing === "turn" || playing === "between" ? playing : null
   } catch {
-    return false
+    return null
   }
 }
 

@@ -131,9 +131,10 @@ export const copy = {
     newGameButton: "New game",
     resumeButton: "Resume game",
     replaceSaveConfirm: "Start a new game? This will replace your saved game.",
-    // The page reloaded (or the browser closed) while a game was on screen.
-    // Cancel stays on the start screen, where Resume still works.
-    reloadConfirm: "The page reloaded during a game. Pick it up at the start of this turn?",
+    // The page reloaded (or the browser closed) during a turn. Cancel stays
+    // on the start screen, where Resume still works. (Between turns, a
+    // reload goes straight back without asking: nothing is lost.)
+    reloadMidTurnConfirm: "The page reloaded mid-turn, so this turn's progress is lost. Start this turn again? (Cancel returns to Start.)",
     title: "Salad Bowl"
   },
   stepper: {

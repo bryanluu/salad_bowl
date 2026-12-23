@@ -8,6 +8,7 @@ import {
   SAVE_VERSION,
   saveGame,
   loadGame,
+  setPlaying,
   type SavedGame,
 } from "./persistence/gameStorage.ts"
 import { renderWithSound } from "./test/renderWithSound.tsx"
@@ -229,27 +230,20 @@ describe("App save & resume", () => {
     expect(screen.getByDisplayValue(teamA.name)).toBeInTheDocument()
   })
 
-  describe("after a reload mid-game", () => {
-    // Plays until the reload: resume a saved game, then drop the page.
-    function reloadDuringGame() {
+  describe("after a reload during a game", () => {
+    it("asks before starting an interrupted turn again, and does", () => {
       saveGame(buildSavedGame())
-      const { unmount } = renderWithSound(<App />)
-      click(copy.start.resumeButton)
-      unmount()
-      vi.mocked(window.confirm).mockClear()
-    }
-
-    it("asks to pick the game up, and does", () => {
-      reloadDuringGame()
+      setPlaying("turn")
 
       renderWithSound(<App />)
 
-      expect(window.confirm).toHaveBeenCalledWith(copy.start.reloadConfirm)
+      expect(window.confirm).toHaveBeenCalledWith(copy.start.reloadMidTurnConfirm)
       expect(screen.getByText(copy.gameplay.turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
     })
 
-    it("stays on the start screen, with Resume, when declined", () => {
-      reloadDuringGame()
+    it("returns to the start screen, with Resume, when declined", () => {
+      saveGame(buildSavedGame())
+      setPlaying("turn")
       vi.mocked(window.confirm).mockReturnValue(false)
 
       renderWithSound(<App />)
@@ -257,7 +251,17 @@ describe("App save & resume", () => {
       expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
     })
 
-    it("doesn't ask after the game was quit", () => {
+    it("goes straight back between turns, without asking", () => {
+      saveGame(buildSavedGame())
+      setPlaying("between")
+
+      renderWithSound(<App />)
+
+      expect(window.confirm).not.toHaveBeenCalled()
+      expect(screen.getByText(copy.gameplay.turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
+    })
+
+    it("doesn't come back after the game was quit", () => {
       saveGame(buildSavedGame())
       const { unmount } = renderWithSound(<App />)
       click(copy.start.resumeButton)

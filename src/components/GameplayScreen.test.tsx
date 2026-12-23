@@ -4,7 +4,7 @@ import GameplayScreen from "./GameplayScreen.tsx"
 import { copy } from "../copy/en.ts"
 import type { GameConfig, Round, Team, Word, WordSource } from "../types.ts"
 import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
-import { isFinished, loadGame } from "../persistence/gameStorage.ts"
+import { isFinished, loadGame, wasPlaying } from "../persistence/gameStorage.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
 import { sounds } from "../sounds.ts"
 
@@ -411,6 +411,38 @@ describe("GameplayScreen", () => {
       winCurrentWord()
 
       expect(JSON.stringify(loadGame())).toBe(before)
+    })
+
+    it("saves the scoreboard between rounds, so a reload comes back to it", () => {
+      renderWithSound(<GameplayScreen
+        config={buildConfig(30)}
+        source={buildSource(["Apple"])}
+        onNewGame={vi.fn()}
+      />)
+
+      beginRound()
+      winCurrentWord()
+      closeRoundEndCurtain()
+
+      const saved = loadGame()!
+      expect(saved.turnEnded).toBe(false)
+      expect(saved.roundJustEnded).toBe(true)
+      expect(saved.round).toBe(2)
+    })
+
+    it("records whether a turn is in play, for a reload to know", () => {
+      renderWithSound(<GameplayScreen
+        config={buildConfig(30)}
+        source={buildSource(["Apple"])}
+        onNewGame={vi.fn()}
+      />)
+      expect(wasPlaying()).toBe("between") // the round curtain
+
+      beginRound()
+      expect(wasPlaying()).toBe("turn")
+
+      winCurrentWord()
+      expect(wasPlaying()).toBe("between") // the round's recap
     })
 
     // App clears it once the final scores are left.

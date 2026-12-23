@@ -154,11 +154,13 @@ function rebuildGame(saved: SavedGame): { source: LocalWordSource, snapshot: Gam
   return { source, snapshot }
 }
 
-// A finished game's save is its final scores: a reload goes straight back to
-// them. (A game still going waits for Resume on the start screen.)
-function restoreFinishedGame() {
+// A reload between turns (a curtain, the scoreboard, or the final scores)
+// goes straight back: the save is exactly that screen. A game that was quit,
+// or one interrupted mid-turn, waits on the start screen instead.
+function restoreGameBetweenTurns() {
   const saved = loadGame()
-  if (!saved || !isFinished(saved)) return null
+  if (!saved) return null
+  if (!isFinished(saved) && wasPlaying() !== "between") return null
   const rebuilt = rebuildGame(saved)
   return rebuilt && { config: saved.config, ...rebuilt }
 }
@@ -184,8 +186,8 @@ function App() {
   const [restoredEntry] = useState(() => restoredLobby ? null : restoreEntry())
   // Or settings from setup before a reload: back to setup with them.
   const [restoredSetup] = useState(() => restoredLobby || restoredEntry ? null : loadSetup())
-  // Or the final scores of a game that just finished.
-  const [restoredFinal] = useState(() => restoredLobby || restoredEntry || restoredSetup ? null : restoreFinishedGame())
+  // Or a game that was between turns, or just finished.
+  const [restoredFinal] = useState(() => restoredLobby || restoredEntry || restoredSetup ? null : restoreGameBetweenTurns())
   const [activeScreen, setActiveScreen] = useState<ScreenId>(
     restoredLobby || restoredEntry ? "word-entry"
       : restoredSetup ? "game-setup"
@@ -207,10 +209,10 @@ function App() {
   // cleared to undefined on every non-resume route into gameplay so a new
   // game never begins from an old snapshot.
   const [resumeState, setResumeState] = useState<GameplaySnapshot | undefined>(restoredFinal?.snapshot)
-  // A game was on screen when the page reloaded (or closed), and it can still
-  // be resumed: offer to pick it up straight away.
-  const [reloadedMidGame] = useState(() => {
-    if (restoredLobby || restoredEntry || restoredSetup || restoredFinal || !wasPlaying()) return false
+  // A turn was in play when the page reloaded (or closed): its progress is
+  // gone, so ask before starting it again.
+  const [reloadedMidTurn] = useState(() => {
+    if (restoredLobby || restoredEntry || restoredSetup || restoredFinal || wasPlaying() !== "turn") return false
     const saved = loadGame()
     return saved !== null && !isFinished(saved)
   })
@@ -231,22 +233,22 @@ function App() {
     else clearLobby()
   }, [inLobby, room, gameConfig])
 
-  // Remembers whether gameplay is on screen, for reloadedMidGame above.
-  useEffect(function rememberPlaying() {
-    setPlaying(activeScreen === "gameplay")
+  // Gameplay records whether a turn is in play; leaving it clears that.
+  useEffect(function forgetPlayingOutsideGameplay() {
+    if (activeScreen !== "gameplay") setPlaying(null)
   }, [activeScreen])
 
   // Asks once, after the first render; the ref keeps StrictMode's second
   // effect run from asking again.
   const askedAfterReload = useRef(false)
   const resumeAfterReload = useEffectEvent(() => {
-    if (window.confirm(copy.start.reloadConfirm)) handleResume()
+    if (window.confirm(copy.start.reloadMidTurnConfirm)) handleResume()
   })
   useEffect(function offerResumeAfterReload() {
-    if (!reloadedMidGame || askedAfterReload.current) return
+    if (!reloadedMidTurn || askedAfterReload.current) return
     askedAfterReload.current = true
     resumeAfterReload()
-  }, [reloadedMidGame])
+  }, [reloadedMidTurn])
 
   // Keeps setup's settings saved while it shows, and only then: leaving
   // setup (Create game, or home) clears it.

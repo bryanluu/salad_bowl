@@ -9,7 +9,7 @@ import TurnScreen from "./TurnScreen.tsx"
 import TurnCurtain from "./TurnCurtain.tsx"
 import ScoreboardScreen from "./ScoreboardScreen.tsx"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
-import { SAVE_VERSION, saveGame } from "../persistence/gameStorage.ts"
+import { SAVE_VERSION, saveGame, setPlaying } from "../persistence/gameStorage.ts"
 import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
 
 type Bowl = Word[]
@@ -152,6 +152,8 @@ function GameplayScreen({
     const atCheckpoint =
       (bowl.length === 0 && currentWord === undefined) ||
       turnEnded ||
+      // The scoreboard between rounds (the next round's bowl is ready).
+      roundJustEnded ||
       (bowl.length > 0 && currentWord === undefined && !roundJustEnded)
     if (!atCheckpoint) return
 
@@ -170,6 +172,13 @@ function GameplayScreen({
       roundJustEnded,
     })
   }, [turnEnded, roundJustEnded, bowl, currentWord, round, turn, teams, wonWords, scores, config, source])
+
+  // Tells App, through storage, whether a reload now would interrupt a turn
+  // (losing its progress) or land between turns, on a saved checkpoint.
+  const inTurn = inPlay && !turnEnded
+  useEffect(function rememberWhereWeAre() {
+    setPlaying(inTurn ? "turn" : "between")
+  }, [inTurn])
 
   function startTurn() {
     resetTimer()
