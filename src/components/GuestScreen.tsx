@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react"
 import { copy } from "../copy/en.ts"
 import { validateRoomCode } from "../validation/validateRoomCode.ts"
-import { loadPhone, type JoinState } from "../rooms/loadPhone.ts"
+import { loadPhone, type GuestState } from "../rooms/loadPhone.ts"
 import JoinCodeForm from "./JoinCodeForm.tsx"
 import PromptForm from "./PromptForm.tsx"
 
 // A message in place of the form: the room is closed, unknown or unreachable.
-function JoinMessage({ title, message, children }:
+function GuestMessage({ title, message, children }:
   { title: string, message: string, children?: React.ReactNode }) {
   return (
-    <section className="screen" aria-labelledby="join-title">
+    <section className="screen" aria-labelledby="guest-title">
       <header className="screen__header">
-        <h1 className="screen__title" id="join-title">{title}</h1>
+        <h1 className="screen__title" id="guest-title">{title}</h1>
       </header>
       <p role="status">{message}</p>
       {children}
@@ -20,7 +20,7 @@ function JoinMessage({ title, message, children }:
 }
 
 // The page a guest's phone opens from the host's QR code or join link.
-type JoinScreenProps = {
+type GuestScreenProps = {
   code: string
   // Tests shorten these.
   saveDelay?: number
@@ -29,10 +29,10 @@ type JoinScreenProps = {
   onJoin?: (code: string) => void
 }
 
-function JoinScreen({ code, saveDelay, recheckDelay, onJoin }: JoinScreenProps) {
+function GuestScreen({ code, saveDelay, recheckDelay, onJoin }: GuestScreenProps) {
   // A code that can't exist needs no request.
   const validCode = validateRoomCode(code).ok
-  const [state, setState] = useState<JoinState>(validCode ? { status: "loading" } : { status: "not-found" })
+  const [state, setState] = useState<GuestState>(validCode ? { status: "loading" } : { status: "not-found" })
   // Bumped by "Try again" to load the room once more.
   const [attempt, setAttempt] = useState(0)
 
@@ -65,35 +65,35 @@ function JoinScreen({ code, saveDelay, recheckDelay, onJoin }: JoinScreenProps) 
     case "loading":
       return (
         <section className="screen" aria-busy="true">
-          <p role="status">{copy.join.loading}</p>
+          <p role="status">{copy.guest.loading}</p>
         </section>
       )
     case "not-found":
       return (
-        <JoinMessage title={copy.join.notFound.title} message={copy.join.notFound.message}>
+        <GuestMessage title={copy.guest.notFound.title} message={copy.guest.notFound.message}>
           <JoinCodeForm onJoin={onJoin} />
-        </JoinMessage>
+        </GuestMessage>
       )
     case "closed":
       return (
-        <JoinMessage title={copy.join.closed.title} message={copy.join.closed.message}>
+        <GuestMessage title={copy.guest.closed.title} message={copy.guest.closed.message}>
           <JoinCodeForm onJoin={onJoin} />
-        </JoinMessage>
+        </GuestMessage>
       )
     case "unreachable":
       return (
-        <JoinMessage title={copy.join.unreachable.title} message={copy.join.unreachable.message}>
+        <GuestMessage title={copy.guest.unreachable.title} message={copy.guest.unreachable.message}>
           <button className="btn btn--primary" type="button" onClick={handleRetry}>
-            {copy.join.unreachable.retryButton}
+            {copy.guest.unreachable.retryButton}
           </button>
-        </JoinMessage>
+        </GuestMessage>
       )
     case "open":
       return (
-        <section className="screen" aria-labelledby="join-title">
+        <section className="screen" aria-labelledby="guest-title">
           <header className="screen__header">
-            <h1 className="screen__title" id="join-title">{copy.join.title}</h1>
-            <p className="join__room">{copy.join.roomLabel(code)}</p>
+            <h1 className="screen__title" id="guest-title">{copy.guest.title}</h1>
+            <p className="guest__room">{copy.guest.roomLabel(code)}</p>
           </header>
           <PromptForm
             code={code}
@@ -109,4 +109,4 @@ function JoinScreen({ code, saveDelay, recheckDelay, onJoin }: JoinScreenProps) 
   }
 }
 
-export default JoinScreen
+export default GuestScreen

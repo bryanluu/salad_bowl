@@ -3,7 +3,7 @@ import { getPhoneWords, getRoom } from "./roomsApi.ts"
 import { phoneIdFor } from "../persistence/phoneIds.ts"
 
 // The room as this page first finds it. "open" carries what the form needs.
-export type JoinState =
+export type GuestState =
   | { status: "loading" }
   | { status: "not-found" }
   | { status: "closed" }
@@ -12,7 +12,7 @@ export type JoinState =
   | { status: "open"; phoneWordLimit: number; limited: boolean; savedWords: Word[] }
 
 // Finds the room, and what this phone already sent to it.
-export async function loadPhone(code: string): Promise<JoinState> {
+export async function loadPhone(code: string): Promise<GuestState> {
   const room = await getRoom(code)
   if (room === null) return { status: "not-found" }
   if (room.status === "closed") return { status: "closed" }

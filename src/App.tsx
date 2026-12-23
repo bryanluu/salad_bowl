@@ -4,7 +4,7 @@ import WordEntryScreen from "./components/WordEntryScreen.tsx"
 import GameSetupScreen from "./components/GameSetupScreen.tsx"
 import GameplayScreen from "./components/GameplayScreen.tsx"
 import Footer from "./components/Footer.tsx"
-import JoinScreen from "./components/JoinScreen.tsx"
+import GuestScreen from "./components/GuestScreen.tsx"
 import LobbyScreen from "./components/LobbyScreen.tsx"
 import { LocalWordSource } from "./wordSources/LocalWordSource.ts"
 import { copy } from "./copy/en.ts"
@@ -298,7 +298,7 @@ function App() {
     return (
       <main className="app">
         <div className="app__inner">
-          <JoinScreen code={joinCode} />
+          <GuestScreen code={joinCode} />
         </div>
         <Footer showLogo={true} />
       </main>

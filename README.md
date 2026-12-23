@@ -99,7 +99,7 @@ salad_bowl/
 
 A flag hides a feature that's merged but not ready for everyone. Flags live
 in `src/flags.ts`; today there's one, `phones`, which hides the whole phones
-suite: setup's phone options, rooms and the join page.
+suite: setup's phone options, rooms and the guest page.
 
 - **Default:** each flag comes from a build env var, like `VITE_FLAG_PHONES=on`.
   `.env.development` turns it on, so `npm run dev` and the Tailscale preview
@@ -145,7 +145,7 @@ on this phone**: everyone adds prompts on the host's phone, and prompts sent
 from other phones aren't used.
 A reload during the lobby comes back to the same room.
 
-The join link opens the app at `?room=CODE`, which shows the **join page**
+The join link opens the app at `?room=CODE`, which shows the **guest page**
 instead of the start screen. A guest who can't scan taps **Join game** on the
 start screen (beside **Host game**, which is Play while phones games are off)
 and types the code the host reads out; that opens the same link. A code that
@@ -274,7 +274,7 @@ must be enforced by the server.
 - **Screens, not routes.** `src/App.tsx` drives a small state machine over
   `ScreenId` (`start` → `game-setup` → `word-entry` → `gameplay`) and holds
   the shared `GameConfig`. There is no router — the app is a single page. The
-  one exception is a join link: `?room=CODE` shows `JoinScreen` instead, and
+  one exception is a join link: `?room=CODE` shows `GuestScreen` instead, and
   that phone never runs a game. It keeps one random id per room in
   `localStorage` under `salad-bowl:phones`, so a reload brings back what it
   sent.
