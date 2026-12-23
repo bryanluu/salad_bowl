@@ -142,6 +142,11 @@ function App() {
     else clearLobby()
   }, [inLobby, room, gameConfig])
 
+  // Where a reload would lose work, block pull-to-refresh (see .app--hold in
+  // global.css): mid-game, a turn's points; typing prompts on one device,
+  // every prompt so far. Elsewhere nothing is lost, so a pull is a handy reset.
+  const holdPage = activeScreen === "gameplay" || (activeScreen === "word-entry" && !inLobby)
+
   function resetSource() {
     setSource(() => new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer))
   }
@@ -335,7 +340,7 @@ function App() {
   }
 
   return (
-    <main className="app">
+    <main className={holdPage ? "app app--hold" : "app"}>
       <div className="app__inner">
         {renderScreen(activeScreen,
           {

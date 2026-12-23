@@ -16,10 +16,11 @@
   border: 0;
 }
 
-html,
-body {
-  /* No pull-to-refresh or rubber-banding: an accidental vertical drag
-     mid-game can otherwise reload the page and lose the game. */
+/* No pull-to-refresh or rubber-banding while a reload would lose work (App
+   adds .app--hold mid-game and while typing prompts on one device). Other
+   screens keep it, as an easy reset. */
+html:has(.app--hold),
+body:has(.app--hold) {
   overscroll-behavior: none;
 }
 
