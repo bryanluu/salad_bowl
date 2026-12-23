@@ -1,6 +1,6 @@
 import { faker } from "@faker-js/faker"
 import type { Word, WordSource } from "../types.ts"
-import { validateWord } from "../validation/validateWord.ts"
+import { normalizeWord } from "./normalizeWord.ts"
 import { partyPrompts } from "./partyPrompts.ts"
 
 // Made-up prompts, only for when every hand-picked one is used: a bowl can
@@ -45,12 +45,15 @@ function makeUpWord(): Word {
 // A random prompt that isn't already in the list: a hand-picked one while
 // any are left, then a made-up one.
 export function generateNewWord(existing: readonly Word[]): Word {
-  const unused = partyPrompts.filter((prompt) => validateWord(prompt, existing).ok)
+  // Normalized once, so each check is a lookup: a full bowl is checked
+  // against the whole list, and that adds up when filling 450.
+  const taken = new Set(existing.map(normalizeWord))
+  const unused = partyPrompts.filter((prompt) => !taken.has(normalizeWord(prompt)))
   if (unused.length > 0) return pickFrom(unused)
   let generated
   do {
     generated = makeUpWord()
-  } while (!validateWord(generated, existing).ok)
+  } while (normalizeWord(generated) === "" || taken.has(normalizeWord(generated)))
   return generated
 }
 
