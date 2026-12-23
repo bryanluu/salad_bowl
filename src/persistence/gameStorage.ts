@@ -81,7 +81,8 @@ function isWonWords(value: unknown): value is Record<string, Word[]> {
   return Object.values(value).every(isStringArray)
 }
 
-function isConfig(value: unknown): value is GameConfig {
+// Also checks the lobby's save (lobbyStorage.ts).
+export function isConfig(value: unknown): value is GameConfig {
   if (typeof value !== "object" || value === null) return false
   const config = value as Record<string, unknown>
   return typeof config.totalPlayers === "number"

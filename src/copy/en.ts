@@ -201,6 +201,8 @@ export const copy = {
     addHereButton: "Add prompts on this phone",
     // Before the server's first answer.
     checking: "Checking for prompts…",
+    // A room from before a reload that has since expired.
+    closed: "This room is closed to new prompts. You can still start with the ones in.",
     count: (count: number, limit: number) => `${count} of ${limit} prompts in`,
     startButton: "Start game",
     startFailed: "Couldn't reach the server to start the game. Try again, or add prompts on this phone instead.",

@@ -149,6 +149,7 @@ function StartPanel({ room, minWordsPerTeam, teamCount, onStart, onAddHere }: St
           {info ? copy.lobby.count(info.wordCount, info.wordLimit) : copy.lobby.checking}
         </p>
         {failed && !startFailed && <p className="lobby__error">{copy.lobby.unreachable}</p>}
+        {info?.status === "closed" && <p className="screen__hint">{copy.lobby.closed}</p>}
       </div>
 
       <OwnPromptsSection code={room.code} onPendingChange={setOwnPending} />

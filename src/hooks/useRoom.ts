@@ -9,8 +9,9 @@ export type RoomState =
 
 // Holds the room for the current game. openRoom is called from an event
 // handler (the host tapping Start game), so each tap creates exactly one room.
-export function useRoom() {
-  const [room, setRoom] = useState<RoomState>({ status: "off" })
+// `restored` is a room from before a reload (lobbyStorage.ts).
+export function useRoom(restored?: RoomCredentials) {
+  const [room, setRoom] = useState<RoomState>(restored ? { status: "ready", room: restored } : { status: "off" })
   // Numbers each request. An answer that arrives after a newer request, or
   // after clearRoom, belongs to a game the host has left, and is ignored.
   const latestRequest = useRef(0)
