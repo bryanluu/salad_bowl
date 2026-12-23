@@ -208,6 +208,8 @@ export const copy = {
     closed: "This room is closed to new prompts. You can still start with the ones in.",
     count: (count: number, limit: number) => `${count} of ${limit} prompts in`,
     startButton: "Start game",
+    // The bowl isn't full yet: random prompts will fill the rest.
+    startAnywayButton: "Start game anyway",
     startFailed: "Couldn't reach the server to start the game. Try again, or add prompts on this phone instead.",
     // The host's phone is a player too: its prompts go in like a guest's.
     ownPrompts: {

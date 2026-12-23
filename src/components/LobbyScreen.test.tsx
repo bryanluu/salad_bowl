@@ -39,7 +39,8 @@ function renderLobby(room: RoomState = readyRoom) {
   return { onStart, onAddHere, ...view }
 }
 
-const startButton = () => screen.getByRole("button", { name: copy.lobby.startButton })
+// "Start game", or "Start game anyway" while the bowl isn't full.
+const startButton = () => screen.getByRole("button", { name: /^Start game/ })
 const closeCalls = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")
 const putCalls = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT")
 
@@ -73,7 +74,7 @@ describe("LobbyScreen", () => {
     renderLobby({ status: "creating" })
 
     expect(screen.getByText(copy.wordEntry.room.creating)).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: copy.lobby.startButton })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /^Start game/ })).not.toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -110,6 +111,24 @@ describe("LobbyScreen", () => {
     const [url, init] = closeCalls()[0]
     expect(url).toBe("https://api.example/rooms/ABCD/close")
     expect(init.headers).toEqual({ Authorization: "Bearer secret" })
+  })
+
+  it("says Start game anyway, in outline, while the bowl isn't full", async () => {
+    serverWith(17)
+    renderLobby()
+
+    const button = await screen.findByRole("button", { name: copy.lobby.startAnywayButton })
+
+    expect(button).toHaveClass("btn--outline")
+  })
+
+  it("says Start game, in solid green, once the bowl is full", async () => {
+    serverWith(20)
+    renderLobby()
+
+    const button = await screen.findByRole("button", { name: copy.lobby.startButton })
+
+    expect(button).toHaveClass("btn--primary")
   })
 
   it("asks before starting with a short bowl", async () => {

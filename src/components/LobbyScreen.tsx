@@ -175,6 +175,10 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
     return () => { left.current = true }
   }, [])
 
+  // Starting now means random prompts for the rest, so it looks and reads
+  // differently from starting with a full bowl.
+  const short = info !== null && info.wordCount < info.wordLimit
+
   async function handleStart() {
     if (info === null || ownPending) return
     // The count can be up to one poll old. Close enough for the question:
@@ -212,13 +216,13 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
       {startFailed && <p className="lobby__error" id="lobby-start-failed" role="alert">{copy.lobby.startFailed}</p>}
 
       <button
-        className="btn btn--primary"
+        className={short ? "btn btn--outline" : "btn btn--primary"}
         type="button"
         disabled={info === null || ownPending || starting}
         aria-describedby={ownPending ? "lobby-saving-own" : undefined}
         onClick={handleStart}
       >
-        {starting ? copy.lobby.starting : copy.lobby.startButton}
+        {starting ? copy.lobby.starting : short ? copy.lobby.startAnywayButton : copy.lobby.startButton}
       </button>
 
       {(failed || startFailed) && !starting &&

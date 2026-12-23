@@ -331,7 +331,7 @@ describe("App rooms", () => {
     phonesServer(3, ["Apple", "Banana", "Cherry"])
     await openLobby(3)
 
-    click(copy.lobby.startButton)
+    click(copy.lobby.startAnywayButton)
 
     expect(window.confirm).toHaveBeenCalledWith(copy.lobby.startShortConfirm(3, 20))
     expect(await screen.findByText(copy.gameplay.roundCurtain.roundLabel(1))).toBeInTheDocument()
@@ -347,7 +347,7 @@ describe("App rooms", () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
     vi.spyOn(window, "confirm").mockReturnValue(true)
 
-    click(copy.lobby.startButton)
+    click(copy.lobby.startAnywayButton)
     await screen.findByRole("alert")
     click(copy.lobby.addHereButton)
 
@@ -390,7 +390,7 @@ describe("App rooms", () => {
     phonesServer(3, ["Apple", "Banana", "Cherry"])
     await openLobby(3)
 
-    click(copy.lobby.startButton)
+    click(copy.lobby.startAnywayButton)
 
     await screen.findByText(copy.gameplay.roundCurtain.roundLabel(1))
     expect(loadLobby()).toBeNull()
