@@ -262,4 +262,24 @@ describe("LobbyScreen", () => {
     fireEvent.keyDown(tab(copy.lobby.tabs.own), { key: "ArrowRight" })
     expect(tab(copy.lobby.tabs.join)).toHaveFocus()
   })
+
+  it("counts the host's own prompts as soon as they're saved", async () => {
+    // A room with 3 prompts from guests, plus whatever the host sends.
+    let ownWords: string[] = []
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+      if (url.endsWith("/words")) {
+        if (init?.method === "PUT") ownWords = JSON.parse(String(init.body)).words
+        return Promise.resolve(new Response(JSON.stringify({ words: ownWords })))
+      }
+      return Promise.resolve(roomAnswer(3 + ownWords.length))
+    })
+    renderLobby()
+    await screen.findByText(copy.lobby.count(3, 20))
+    openOwnPrompts()
+
+    await addOwnPrompt("Pineapple")
+
+    // Well before the next poll, 5 seconds after the first.
+    expect(await screen.findByText(copy.lobby.count(4, 20), {}, { timeout: 2500 })).toBeInTheDocument()
+  })
 })

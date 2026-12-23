@@ -59,6 +59,8 @@ type PromptFormProps = {
   // Told whenever a save starts waiting or finishes, so the host's Start
   // game can wait for the host's own prompts.
   onPendingChange?: (pending: boolean) => void
+  // The server took the list: the room's count has changed.
+  onSaved?: () => void
   // Under the save status. A guest is told when prompts lock.
   hint?: string
 }
@@ -66,7 +68,7 @@ type PromptFormProps = {
 // One phone's prompts in a room: a guest's on the join page, or the host's
 // own in the lobby. The list saves itself: there's no Send button to forget.
 function PromptForm({
-  code, phoneWordLimit, limited, savedWords, onRoomGone, onPendingChange, hint = copy.join.hint,
+  code, phoneWordLimit, limited, savedWords, onRoomGone, onPendingChange, onSaved, hint = copy.join.hint,
   saveDelay = saveDelayMs, recheckDelay = recheckDelayMs,
 }: PromptFormProps) {
   const [words, setWords] = useState<Word[]>(savedWords)
@@ -110,6 +112,7 @@ function PromptForm({
         setSavedList(result.words)
         // A recheck can succeed after a refusal, with no change on this phone.
         setProblem(null)
+        onSaved?.()
       } else if (result.reason === "room-closed") {
         onRoomGone("closed")
       } else if (result.reason === "room-not-found") {

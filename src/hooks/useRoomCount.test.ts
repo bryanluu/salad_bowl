@@ -64,7 +64,7 @@ describe("useRoomCount", () => {
     const { result } = renderHook(() => useRoomCount("ABCD"))
 
     await wait(0)
-    expect(result.current).toEqual({ room: null, failed: true })
+    expect(result.current).toMatchObject({ room: null, failed: true })
 
     await wait(roomPollMs)
     expect(result.current).toMatchObject({ room: { wordCount: 4 }, failed: false })
@@ -102,5 +102,34 @@ describe("useRoomCount", () => {
     await wait(roomPollMs * 3)
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("checks right away when asked, between polls", async () => {
+    fetchMock.mockResolvedValueOnce(roomAnswer(3)).mockResolvedValueOnce(roomAnswer(4))
+    const { result } = renderHook(() => useRoomCount("ABCD"))
+    await wait(0)
+
+    act(() => result.current.checkNow())
+    await wait(0)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(result.current.room?.wordCount).toBe(4)
+  })
+
+  it("checks once more when asked while a check is still waiting", async () => {
+    let answerFirst: (response: Response) => void = () => {}
+    fetchMock
+      .mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve }))
+      .mockResolvedValueOnce(roomAnswer(4))
+    const { result } = renderHook(() => useRoomCount("ABCD"))
+
+    act(() => result.current.checkNow())
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    answerFirst(roomAnswer(3))
+    await wait(0)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(result.current.room?.wordCount).toBe(4)
   })
 })

@@ -3,7 +3,7 @@ import { copy } from "../copy/en.ts"
 import { loadPhone, type JoinState } from "../rooms/loadPhone.ts"
 import { closeRoom, type RoomCredentials } from "../rooms/roomsApi.ts"
 import type { RoomState } from "../hooks/useRoom.ts"
-import { useRoomCount } from "../hooks/useRoomCount.ts"
+import { useRoomCount, type RoomCount } from "../hooks/useRoomCount.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import RoomPanel from "./RoomPanel.tsx"
 import PromptForm from "./PromptForm.tsx"
@@ -11,7 +11,13 @@ import PromptForm from "./PromptForm.tsx"
 // The host's own prompts, sent to the room like any guest's phone, so the
 // same limits and duplicate checks apply. Loads what this phone already
 // sent, then shows the join page's form.
-function OwnPrompts({ code, onPendingChange }: { code: string, onPendingChange: (pending: boolean) => void }) {
+type OwnPromptsProps = {
+  code: string
+  onPendingChange: (pending: boolean) => void
+  onSaved: () => void
+}
+
+function OwnPrompts({ code, onPendingChange, onSaved }: OwnPromptsProps) {
   const [state, setState] = useState<JoinState>({ status: "loading" })
   // Bumped by "Try again" to load once more.
   const [attempt, setAttempt] = useState(0)
@@ -63,6 +69,7 @@ function OwnPrompts({ code, onPendingChange }: { code: string, onPendingChange: 
           savedWords={state.savedWords}
           onRoomGone={(status) => setState({ status })}
           onPendingChange={onPendingChange}
+          onSaved={onSaved}
           hint={copy.lobby.ownPrompts.hint}
         />
       )
@@ -76,8 +83,7 @@ const tabs: Tab[] = ["join", "own"]
 // scan the host's screen, so the host's prompts mustn't show beside the QR
 // code. Follows the ARIA tabs pattern: arrow keys move between tabs.
 // https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
-function LobbyTabs({ room, onPendingChange }:
-  { room: RoomState & { status: "ready" }, onPendingChange: (pending: boolean) => void }) {
+function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" } } & Omit<OwnPromptsProps, "code">) {
   const [tab, setTab] = useState<Tab>("join")
   // The host's prompts load the first time their tab opens, then stay
   // mounted (only hidden), so switching tabs can't drop a save on its way.
@@ -134,7 +140,7 @@ function LobbyTabs({ room, onPendingChange }:
         aria-labelledby="lobby-tab-own"
         hidden={tab !== "own"}
       >
-        {ownOpened && <OwnPrompts code={room.room.code} onPendingChange={onPendingChange} />}
+        {ownOpened && <OwnPrompts code={room.room.code} {...ownProps} />}
       </div>
     </div>
   )
@@ -151,13 +157,18 @@ type StartProps = {
   onAddHere: () => void
 }
 
-// How many prompts are in so far, and Start game. Mounted only once the
-// room exists, so it polls only then, and stops when the lobby goes away.
-function StartPanel({ room, ownPending, minWordsPerTeam, teamCount, onStart, onAddHere }:
-  StartProps & { room: RoomCredentials, ownPending: boolean }) {
+type StartPanelProps = StartProps & {
+  room: RoomCredentials
+  // The room's count, from the lobby's polling.
+  count: RoomCount
+  ownPending: boolean
+}
+
+// How many prompts are in so far, and Start game.
+function StartPanel({ room, count, ownPending, minWordsPerTeam, teamCount, onStart, onAddHere }: StartPanelProps) {
   const minWords = minWordsPerTeam * teamCount
   const { play } = useSoundEffects()
-  const { room: info, failed } = useRoomCount(room.code)
+  const { room: info, failed } = count
   const [starting, setStarting] = useState(false)
   const [startFailed, setStartFailed] = useState(false)
   // Set once the lobby is gone (the host quit while Start game was
@@ -225,11 +236,24 @@ function StartPanel({ room, ownPending, minWordsPerTeam, teamCount, onStart, onA
   )
 }
 
+// The lobby once its room exists. Polls the count only then, and stops when
+// the lobby goes away.
+function ReadyLobby({ room, ...startProps }: StartProps & { room: RoomState & { status: "ready" } }) {
+  const { checkNow, ...count } = useRoomCount(room.room.code)
+  // The host's own last prompt is still being saved.
+  const [ownPending, setOwnPending] = useState(false)
+  return (
+    <>
+      {/* The host's own save changes the count: show it now, not next poll. */}
+      <LobbyTabs room={room} onPendingChange={setOwnPending} onSaved={checkNow} />
+      <StartPanel room={room.room} count={count} ownPending={ownPending} {...startProps} />
+    </>
+  )
+}
+
 // The host's screen while players add prompts from their own phones: the
 // room to join, how many prompts are in so far, and Start game.
 function LobbyScreen({ room, ...startProps }: StartProps & { room: RoomState }) {
-  // The host's own last prompt is still being saved.
-  const [ownPending, setOwnPending] = useState(false)
   return (
     <section className="screen" aria-labelledby="lobby-title">
       <header className="screen__header">
@@ -239,10 +263,7 @@ function LobbyScreen({ room, ...startProps }: StartProps & { room: RoomState }) 
       </header>
 
       {room.status === "ready"
-        ? <>
-          <LobbyTabs room={room} onPendingChange={setOwnPending} />
-          <StartPanel room={room.room} ownPending={ownPending} {...startProps} />
-        </>
+        ? <ReadyLobby room={room} {...startProps} />
         : <RoomPanel state={room} />}
     </section>
   )

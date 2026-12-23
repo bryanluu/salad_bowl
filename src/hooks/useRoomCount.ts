@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { getRoom, type RoomInfo } from "../rooms/roomsApi.ts"
 
 // How often the lobby asks the server how many prompts are in (decided
@@ -16,8 +16,11 @@ export type RoomCount = {
 // Polls the room while the page is visible: right away, then every
 // roomPollMs. Hiding the page (another app, a locked phone) pauses it, and
 // showing it again checks right away. Unmounting stops it for good.
-export function useRoomCount(code: string): RoomCount {
+// checkNow() asks between polls, like when the host's own prompts just saved.
+export function useRoomCount(code: string): RoomCount & { checkNow: () => void } {
   const [count, setCount] = useState<RoomCount>({ room: null, failed: false })
+  // Set by the effect below, which owns the checking.
+  const checkNowRef = useRef<() => void>(() => {})
 
   useEffect(function pollWhileVisible() {
     let stopped = false
@@ -25,6 +28,9 @@ export function useRoomCount(code: string): RoomCount {
     // A slow answer can take longer than roomPollMs. Skip a check while
     // the last one is still waiting, so answers can't arrive out of order.
     let checking = false
+    // checkNow() came while a check was waiting. That check may have left
+    // before the change it's asked about, so one more follows it.
+    let checkAgain = false
 
     async function check() {
       if (checking) return
@@ -39,7 +45,16 @@ export function useRoomCount(code: string): RoomCount {
         setCount((previous) => ({ ...previous, failed: true }))
       } finally {
         checking = false
+        if (checkAgain && !stopped) {
+          checkAgain = false
+          check()
+        }
       }
+    }
+
+    checkNowRef.current = function checkNow() {
+      if (checking) checkAgain = true
+      else check()
     }
 
     function start() {
@@ -63,10 +78,12 @@ export function useRoomCount(code: string): RoomCount {
 
     return function stopPolling() {
       stopped = true
+      checkNowRef.current = () => {}
       pause()
       document.removeEventListener("visibilitychange", handleVisibilityChange)
     }
   }, [code])
 
-  return count
+  const checkNow = useCallback(() => checkNowRef.current(), [])
+  return { ...count, checkNow }
 }
