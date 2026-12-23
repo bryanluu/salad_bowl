@@ -43,8 +43,10 @@ const startButton = () => screen.getByRole("button", { name: copy.lobby.startBut
 const closeCalls = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")
 const putCalls = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT")
 
+const tab = (name: string) => screen.getByRole("tab", { name })
+
 function openOwnPrompts() {
-  fireEvent.click(screen.getByText(copy.lobby.ownPrompts.toggle))
+  fireEvent.click(tab(copy.lobby.tabs.own))
 }
 
 async function addOwnPrompt(word: string) {
@@ -219,5 +221,45 @@ describe("LobbyScreen", () => {
     expect(startButton()).toBeDisabled()
     expect(startButton()).toHaveAccessibleDescription(copy.lobby.savingOwn)
     await waitFor(() => expect(startButton()).toBeEnabled(), { timeout: 3000 })
+  })
+
+  it("opens on the join code, and never shows it beside the host's prompts", async () => {
+    serverWith(3)
+    renderLobby()
+
+    expect(tab(copy.lobby.tabs.join)).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("img", { name: copy.wordEntry.room.qrLabel("ABCD") })).toBeVisible()
+
+    openOwnPrompts()
+
+    expect(await screen.findByLabelText(copy.wordEntry.inputLabel)).toBeVisible()
+    expect(screen.queryByRole("img", { name: copy.wordEntry.room.qrLabel("ABCD") })).not.toBeInTheDocument()
+    // The count and Start game show on both tabs.
+    expect(screen.getByText(copy.lobby.count(3, 20))).toBeInTheDocument()
+    expect(startButton()).toBeInTheDocument()
+  })
+
+  it("keeps the host's prompts when switching back to the join code", async () => {
+    serverWith(3)
+    renderLobby()
+    openOwnPrompts()
+    await addOwnPrompt("Pineapple")
+
+    fireEvent.click(tab(copy.lobby.tabs.join))
+    openOwnPrompts()
+
+    expect(screen.getByText("Pineapple")).toBeInTheDocument()
+  })
+
+  it("moves between tabs with the arrow keys", () => {
+    serverWith(3)
+    renderLobby()
+
+    fireEvent.keyDown(tab(copy.lobby.tabs.join), { key: "ArrowRight" })
+
+    expect(tab(copy.lobby.tabs.own)).toHaveAttribute("aria-selected", "true")
+    expect(tab(copy.lobby.tabs.own)).toHaveFocus()
+    fireEvent.keyDown(tab(copy.lobby.tabs.own), { key: "ArrowRight" })
+    expect(tab(copy.lobby.tabs.join)).toHaveFocus()
   })
 })

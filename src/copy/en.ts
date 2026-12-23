@@ -201,6 +201,12 @@ export const copy = {
     addHereButton: "Add prompts on this phone",
     // Before the server's first answer.
     checking: "Checking for prompts…",
+    // The join code and the host's own prompts are never on screen together.
+    tabs: {
+      join: "Join code",
+      label: "Lobby",
+      own: "My prompts",
+    },
     // A room from before a reload that has since expired.
     closed: "This room is closed to new prompts. You can still start with the ones in.",
     count: (count: number, limit: number) => `${count} of ${limit} prompts in`,
@@ -212,7 +218,6 @@ export const copy = {
       hint: "Start game waits until yours are saved.",
       loading: "Loading your prompts…",
       retryButton: "Try again",
-      toggle: "Add my own prompts too",
       unreachable: "Couldn't load your prompts.",
     },
     // A prompt the host added is still on its way to the server.

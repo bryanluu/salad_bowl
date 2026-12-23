@@ -69,22 +69,74 @@ function OwnPrompts({ code, onPendingChange }: { code: string, onPendingChange: 
   }
 }
 
-// Closed until the host opens it: often the host's phone only runs the game.
-// Once opened it stays mounted, so closing it can't drop a save on its way.
-function OwnPromptsSection({ code, onPendingChange }: { code: string, onPendingChange: (pending: boolean) => void }) {
-  const [opened, setOpened] = useState(false)
+type Tab = "join" | "own"
+const tabs: Tab[] = ["join", "own"]
+
+// The room's join code and the host's own prompts, one at a time: guests
+// scan the host's screen, so the host's prompts mustn't show beside the QR
+// code. Follows the ARIA tabs pattern: arrow keys move between tabs.
+// https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
+function LobbyTabs({ room, onPendingChange }:
+  { room: RoomState & { status: "ready" }, onPendingChange: (pending: boolean) => void }) {
+  const [tab, setTab] = useState<Tab>("join")
+  // The host's prompts load the first time their tab opens, then stay
+  // mounted (only hidden), so switching tabs can't drop a save on its way.
+  const [ownOpened, setOwnOpened] = useState(false)
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ join: null, own: null })
+
+  function select(next: Tab) {
+    setTab(next)
+    if (next === "own") setOwnOpened(true)
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    const index = tabs.indexOf(tab)
+    let next: Tab | null = null
+    if (event.key === "ArrowRight") next = tabs[(index + 1) % tabs.length]
+    if (event.key === "ArrowLeft") next = tabs[(index - 1 + tabs.length) % tabs.length]
+    if (event.key === "Home") next = tabs[0]
+    if (event.key === "End") next = tabs[tabs.length - 1]
+    if (next === null) return
+    event.preventDefault()
+    select(next)
+    tabRefs.current[next]?.focus()
+  }
+
   return (
-    <details
-      className="lobby__own"
-      onToggle={(event) => { if (event.currentTarget.open) setOpened(true) }}
-    >
-      <summary className="lobby__own-toggle">{copy.lobby.ownPrompts.toggle}</summary>
-      {opened && (
-        <div className="lobby__own-form">
-          <OwnPrompts code={code} onPendingChange={onPendingChange} />
-        </div>
-      )}
-    </details>
+    <div className="lobby__tabs">
+      <div className="tabs" role="tablist" aria-label={copy.lobby.tabs.label}>
+        {tabs.map((name) => (
+          <button
+            key={name}
+            ref={(element) => { tabRefs.current[name] = element }}
+            className="tabs__tab"
+            type="button"
+            role="tab"
+            id={`lobby-tab-${name}`}
+            aria-selected={tab === name}
+            aria-controls={`lobby-panel-${name}`}
+            tabIndex={tab === name ? 0 : -1}
+            onClick={() => select(name)}
+            onKeyDown={handleKeyDown}
+          >
+            {copy.lobby.tabs[name]}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id="lobby-panel-join" aria-labelledby="lobby-tab-join" hidden={tab !== "join"}>
+        <RoomPanel state={room} />
+      </div>
+      <div
+        className="lobby__own"
+        role="tabpanel"
+        id="lobby-panel-own"
+        aria-labelledby="lobby-tab-own"
+        hidden={tab !== "own"}
+      >
+        {ownOpened && <OwnPrompts code={room.room.code} onPendingChange={onPendingChange} />}
+      </div>
+    </div>
   )
 }
 
@@ -101,14 +153,13 @@ type StartProps = {
 
 // How many prompts are in so far, and Start game. Mounted only once the
 // room exists, so it polls only then, and stops when the lobby goes away.
-function StartPanel({ room, minWordsPerTeam, teamCount, onStart, onAddHere }: StartProps & { room: RoomCredentials }) {
+function StartPanel({ room, ownPending, minWordsPerTeam, teamCount, onStart, onAddHere }:
+  StartProps & { room: RoomCredentials, ownPending: boolean }) {
   const minWords = minWordsPerTeam * teamCount
   const { play } = useSoundEffects()
   const { room: info, failed } = useRoomCount(room.code)
   const [starting, setStarting] = useState(false)
   const [startFailed, setStartFailed] = useState(false)
-  // The host's own last prompt is still being saved.
-  const [ownPending, setOwnPending] = useState(false)
   // Set once the lobby is gone (the host quit while Start game was
   // waiting), so a late answer can't start a game nobody's looking at.
   const left = useRef(false)
@@ -152,8 +203,6 @@ function StartPanel({ room, minWordsPerTeam, teamCount, onStart, onAddHere }: St
         {info?.status === "closed" && <p className="screen__hint">{copy.lobby.closed}</p>}
       </div>
 
-      <OwnPromptsSection code={room.code} onPendingChange={setOwnPending} />
-
       {tooFew && <p className="screen__hint" id="lobby-too-few">{copy.lobby.tooFew(minWords, minWordsPerTeam)}</p>}
       {ownPending && !tooFew && <p className="screen__hint" id="lobby-saving-own">{copy.lobby.savingOwn}</p>}
       {startFailed && <p className="lobby__error" id="lobby-start-failed" role="alert">{copy.lobby.startFailed}</p>}
@@ -179,6 +228,8 @@ function StartPanel({ room, minWordsPerTeam, teamCount, onStart, onAddHere }: St
 // The host's screen while players add prompts from their own phones: the
 // room to join, how many prompts are in so far, and Start game.
 function LobbyScreen({ room, ...startProps }: StartProps & { room: RoomState }) {
+  // The host's own last prompt is still being saved.
+  const [ownPending, setOwnPending] = useState(false)
   return (
     <section className="screen" aria-labelledby="lobby-title">
       <header className="screen__header">
@@ -187,9 +238,12 @@ function LobbyScreen({ room, ...startProps }: StartProps & { room: RoomState }) 
         </h1>
       </header>
 
-      <RoomPanel state={room} />
-
-      {room.status === "ready" && <StartPanel room={room.room} {...startProps} />}
+      {room.status === "ready"
+        ? <>
+          <LobbyTabs room={room} onPendingChange={setOwnPending} />
+          <StartPanel room={room.room} ownPending={ownPending} {...startProps} />
+        </>
+        : <RoomPanel state={room} />}
     </section>
   )
 }

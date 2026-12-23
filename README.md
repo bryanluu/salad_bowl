@@ -132,7 +132,9 @@ When the host ticks **Collect prompts from phones?** in game setup, tapping
 of word entry: the room's code, a QR code, a copyable join link, and how many
 prompts are in so far. The count checks the server every 5 seconds while the
 page is visible. If the host's phone is a player too, the host can add their
-own prompts in the lobby, the same way a guest does.
+own prompts on the lobby's **My prompts** tab, the same way a guest does. The
+lobby opens on **Join code**, and the two are never on screen together, so a
+guest scanning the code can't see the host's prompts.
 
 Tapping **Start game** in the lobby closes the room and fetches every prompt
 in it, in one request. The bowl holds just those, so a bowl that isn't full
