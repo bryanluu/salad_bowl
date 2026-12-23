@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { copy } from "../copy/en.ts"
 import { validateRoomCode } from "../validation/validateRoomCode.ts"
 import { loadPhone, type JoinState } from "../rooms/loadPhone.ts"
+import JoinCodeForm from "./JoinCodeForm.tsx"
 import PromptForm from "./PromptForm.tsx"
 
 // A message in place of the form: the room is closed, unknown or unreachable.
@@ -24,9 +25,11 @@ type JoinScreenProps = {
   // Tests shorten these.
   saveDelay?: number
   recheckDelay?: number
+  // For another code, typed after this one wasn't found or is closed.
+  onJoin?: (code: string) => void
 }
 
-function JoinScreen({ code, saveDelay, recheckDelay }: JoinScreenProps) {
+function JoinScreen({ code, saveDelay, recheckDelay, onJoin }: JoinScreenProps) {
   // A code that can't exist needs no request.
   const validCode = validateRoomCode(code).ok
   const [state, setState] = useState<JoinState>(validCode ? { status: "loading" } : { status: "not-found" })
@@ -66,9 +69,17 @@ function JoinScreen({ code, saveDelay, recheckDelay }: JoinScreenProps) {
         </section>
       )
     case "not-found":
-      return <JoinMessage title={copy.join.notFound.title} message={copy.join.notFound.message} />
+      return (
+        <JoinMessage title={copy.join.notFound.title} message={copy.join.notFound.message}>
+          <JoinCodeForm onJoin={onJoin} />
+        </JoinMessage>
+      )
     case "closed":
-      return <JoinMessage title={copy.join.closed.title} message={copy.join.closed.message} />
+      return (
+        <JoinMessage title={copy.join.closed.title} message={copy.join.closed.message}>
+          <JoinCodeForm onJoin={onJoin} />
+        </JoinMessage>
+      )
     case "unreachable":
       return (
         <JoinMessage title={copy.join.unreachable.title} message={copy.join.unreachable.message}>

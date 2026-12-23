@@ -336,6 +336,27 @@ describe("JoinScreen", () => {
     expect(await screen.findByRole("heading", { name: copy.join.closed.title })).toBeInTheDocument()
   })
 
+  it("offers another code when the room is closed", async () => {
+    room = { status: "closed", wordLimit: 20, phoneWordLimit: 3 }
+    const onJoin = vi.fn()
+    renderWithSound(<JoinScreen code="PARTY" onJoin={onJoin} />)
+    await screen.findByRole("heading", { name: copy.join.closed.title })
+
+    fireEvent.change(screen.getByLabelText(copy.joinCode.inputLabel), { target: { value: "kbmg" } })
+    fireEvent.click(screen.getByRole("button", { name: copy.joinCode.button }))
+
+    expect(onJoin).toHaveBeenCalledWith("KBMG")
+  })
+
+  it("offers another code when there's no such room", async () => {
+    room = null
+    renderWithSound(<JoinScreen code="PARTY" />)
+
+    await screen.findByRole("heading", { name: copy.join.notFound.title })
+
+    expect(screen.getByLabelText(copy.joinCode.inputLabel)).toBeInTheDocument()
+  })
+
   it("says when there's no such room", async () => {
     room = null
     renderWithSound(<JoinScreen code="PARTY" />)

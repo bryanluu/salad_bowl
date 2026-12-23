@@ -1,13 +1,27 @@
+import { useState } from "react"
 import { copy } from "../copy/en.ts"
 import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
+import JoinCodeForm from "./JoinCodeForm.tsx"
+
+type StartScreenProps = {
+  onStart: () => void
+  onResume?: () => void
+  // Offers Join game, for a phones game someone else hosts. Play is then
+  // called Host game, so the two read as a pair.
+  canJoin?: boolean
+  onJoin?: (code: string) => void
+}
 
 // Resume is only offered when there's a saved game to resume from (the parent
 // omits `onResume` otherwise), so it takes the primary slot and Play steps
 // down to secondary and is relabelled "New game" so it can't be mistaken
 // for resuming. With no save, Play keeps its original primary look.
-function StartScreen({ onStart, onResume }: { onStart: () => void, onResume?: () => void }) {
+function StartScreen({ onStart, onResume, canJoin = false, onJoin }: StartScreenProps) {
   const { play } = useSoundEffects()
+  // Join game opens the code field in its place.
+  const [joining, setJoining] = useState(false)
+  const playLabel = canJoin ? copy.start.hostButton : copy.start.button
   return (
     <section className="game-start" aria-labelledby="game-start-title">
       <header>
@@ -22,7 +36,10 @@ function StartScreen({ onStart, onResume }: { onStart: () => void, onResume?: ()
           <button className="btn btn--secondary" onClick={() => { play("tap"); onStart() }}>{copy.start.newGameButton}</button>
         </>
         :
-        <button className="btn btn--primary" onClick={() => { play("tap"); onStart() }} autoFocus>{copy.start.button}</button>}
+        <button className="btn btn--primary" onClick={() => { play("tap"); onStart() }} autoFocus>{playLabel}</button>}
+      {canJoin && (joining
+        ? <JoinCodeForm onJoin={onJoin} autoFocus />
+        : <button className="btn btn--secondary" onClick={() => { play("tap"); setJoining(true) }}>{copy.start.joinButton}</button>)}
     </section>
   )
 }

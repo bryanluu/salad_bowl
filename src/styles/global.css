@@ -521,6 +521,26 @@ footer .logo {
   width: 50%;
 }
 
+/* The room code a player types instead of scanning, with its Join button. */
+.join-code {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.join-code .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.join-code .btn {
+  width: auto;
+}
+
+.game-start .join-code {
+  width: 75%;
+}
+
 /* -------------------------------------------------------------------------
    Round curtain (round intro, shown before a round's turns begin)
    ------------------------------------------------------------------------- */
