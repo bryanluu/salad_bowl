@@ -286,7 +286,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
   ) : ""}`
 
   const wordCard = (
-    <div className={swipeCard ? `${cardClassName} word-card--arrive` : cardClassName} ref={wordCardRef} key={cardKey}>
+    <div className={swipeCard ? `${cardClassName} word-card--current word-card--arrive` : cardClassName} ref={wordCardRef} key={cardKey}>
       {/* role="status" (implies aria-live="polite" + aria-atomic) so a
           screen reader announces the new prompt whenever it changes on
           skip/win, without announcing anything on the color-only
@@ -324,6 +324,14 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
 
       {swipeCard
         ? <div className="word-card-stack">
+          {/* The deck's next card, under the prompt: dragging the prompt
+              uncovers it, and the next prompt comes forward from it. Its
+              text is a blurred placeholder (the next prompt isn't drawn
+              yet), and on the last prompt there's no next card. */}
+          {bowlLength > 0 &&
+            <div className="word-card word-card--next" aria-hidden="true">
+              <p className="word-card__word">{copy.gameplay.nextCardPlaceholder}</p>
+            </div>}
           {wordCard}
           {thrownCards.map((card) => (
             <div

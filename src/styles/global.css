@@ -921,12 +921,38 @@ button.footer__logo {
   overflow-x: clip;
 }
 
+/* The deck: the next card sits under the prompt (.word-card--current),
+   slightly smaller, with its placeholder text blurred past reading. */
+.word-card--current {
+  position: relative;
+  z-index: 1;
+}
+
+.word-card--next {
+  position: absolute;
+  inset: 0;
+  transform: scale(0.96);
+  pointer-events: none;
+}
+
+.word-card--next .word-card__word {
+  filter: blur(10px);
+  user-select: none;
+}
+
+/* The new prompt comes forward from the next card's place, and its text
+   comes into focus. */
 .word-card--arrive {
-  animation: card-arrive 180ms ease-out;
+  animation: card-arrive 220ms ease-out;
+}
+
+.word-card--arrive .word-card__word {
+  animation: word-clear 220ms ease-out;
 }
 
 .word-card--thrown {
   position: absolute;
+  z-index: 2;
   inset: 0;
   pointer-events: none;
   /* 300ms: throwMs in TurnScreen.tsx removes it then. */
@@ -935,10 +961,16 @@ button.footer__logo {
 
 /* Both stay fully opaque, like real cards: the thrown card covers the next
    one as it leaves (and is clipped at the panel's edge), and the next card
-   is already there underneath, settling up from slightly smaller. */
+   is already there underneath, coming forward from the deck's size. */
 @keyframes card-arrive {
   from {
-    transform: scale(0.92);
+    transform: scale(0.96);
+  }
+}
+
+@keyframes word-clear {
+  from {
+    filter: blur(10px);
   }
 }
 
@@ -952,7 +984,8 @@ button.footer__logo {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .word-card--arrive {
+  .word-card--arrive,
+  .word-card--arrive .word-card__word {
     animation: none;
   }
 

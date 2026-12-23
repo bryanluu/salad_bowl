@@ -252,6 +252,22 @@ describe("TurnScreen", () => {
       expect(onWin).not.toHaveBeenCalled()
     })
 
+    it("has a blurred next card behind the prompt, hidden from screen readers", () => {
+      renderSwipeCard()
+
+      const next = document.querySelector(".word-card--next")!
+      expect(next).toHaveTextContent(copy.gameplay.nextCardPlaceholder)
+      expect(next).toHaveAttribute("aria-hidden", "true")
+      // Only the prompt itself is announced.
+      expect(screen.getAllByRole("status")).toHaveLength(1)
+    })
+
+    it("has no next card on the last prompt", () => {
+      renderSwipeCard({ bowlLength: 0 })
+
+      expect(document.querySelector(".word-card--next")).toBeNull()
+    })
+
     it("clears the thrown card once it has flown", () => {
       vi.useFakeTimers()
       const { stage } = renderSwipeCard()
