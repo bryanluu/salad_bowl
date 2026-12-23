@@ -933,10 +933,12 @@ button.footer__logo {
   animation: card-fly-away 300ms ease-in forwards;
 }
 
+/* Both stay fully opaque, like real cards: the thrown card covers the next
+   one as it leaves (and is clipped at the panel's edge), and the next card
+   is already there underneath, settling up from slightly smaller. */
 @keyframes card-arrive {
   from {
     transform: scale(0.92);
-    opacity: 0;
   }
 }
 
@@ -946,7 +948,6 @@ button.footer__logo {
   }
   to {
     transform: translateX(var(--to-x)) rotate(var(--to-rotate));
-    opacity: 0;
   }
 }
 
