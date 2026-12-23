@@ -1,10 +1,92 @@
 import { useEffect, useRef, useState } from "react"
 import { copy } from "../copy/en.ts"
+import { loadPhone, type JoinState } from "../rooms/loadPhone.ts"
 import { closeRoom, type RoomCredentials } from "../rooms/roomsApi.ts"
 import type { RoomState } from "../hooks/useRoom.ts"
 import { useRoomCount } from "../hooks/useRoomCount.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import RoomPanel from "./RoomPanel.tsx"
+import PromptForm from "./PromptForm.tsx"
+
+// The host's own prompts, sent to the room like any guest's phone, so the
+// same limits and duplicate checks apply. Loads what this phone already
+// sent, then shows the join page's form.
+function OwnPrompts({ code, onPendingChange }: { code: string, onPendingChange: (pending: boolean) => void }) {
+  const [state, setState] = useState<JoinState>({ status: "loading" })
+  // Bumped by "Try again" to load once more.
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(function loadOwnPrompts() {
+    let ignore = false
+    loadPhone(code).then(
+      (loaded) => {
+        if (!ignore) setState(loaded)
+      },
+      (error: unknown) => {
+        console.warn("Could not load the host's prompts:", error)
+        if (!ignore) setState({ status: "unreachable" })
+      },
+    )
+    return () => {
+      ignore = true
+    }
+  }, [code, attempt])
+
+  switch (state.status) {
+    case "loading":
+      return <p role="status">{copy.lobby.ownPrompts.loading}</p>
+    case "unreachable":
+      return (
+        <>
+          <p role="status">{copy.lobby.ownPrompts.unreachable}</p>
+          <button
+            className="btn btn--secondary"
+            type="button"
+            onClick={() => {
+              setState({ status: "loading" })
+              setAttempt((n) => n + 1)
+            }}
+          >
+            {copy.lobby.ownPrompts.retryButton}
+          </button>
+        </>
+      )
+    case "closed":
+    case "not-found":
+      return <p role="status">{copy.lobby.ownPrompts.gone}</p>
+    case "open":
+      return (
+        <PromptForm
+          code={code}
+          phoneWordLimit={state.phoneWordLimit}
+          limited={state.limited}
+          savedWords={state.savedWords}
+          onRoomGone={(status) => setState({ status })}
+          onPendingChange={onPendingChange}
+          hint={copy.lobby.ownPrompts.hint}
+        />
+      )
+  }
+}
+
+// Closed until the host opens it: often the host's phone only runs the game.
+// Once opened it stays mounted, so closing it can't drop a save on its way.
+function OwnPromptsSection({ code, onPendingChange }: { code: string, onPendingChange: (pending: boolean) => void }) {
+  const [opened, setOpened] = useState(false)
+  return (
+    <details
+      className="lobby__own"
+      onToggle={(event) => { if (event.currentTarget.open) setOpened(true) }}
+    >
+      <summary className="lobby__own-toggle">{copy.lobby.ownPrompts.toggle}</summary>
+      {opened && (
+        <div className="lobby__own-form">
+          <OwnPrompts code={code} onPendingChange={onPendingChange} />
+        </div>
+      )}
+    </details>
+  )
+}
 
 type StartProps = {
   // Fewest prompts the game can start with, for each team. The bowl is
@@ -25,6 +107,8 @@ function StartPanel({ room, minWordsPerTeam, teamCount, onStart, onAddHere }: St
   const { room: info, failed } = useRoomCount(room.code)
   const [starting, setStarting] = useState(false)
   const [startFailed, setStartFailed] = useState(false)
+  // The host's own last prompt is still being saved.
+  const [ownPending, setOwnPending] = useState(false)
   // Set once the lobby is gone (the host quit while Start game was
   // waiting), so a late answer can't start a game nobody's looking at.
   const left = useRef(false)
@@ -37,7 +121,7 @@ function StartPanel({ room, minWordsPerTeam, teamCount, onStart, onAddHere }: St
   const tooFew = info !== null && info.wordCount < minWords
 
   async function handleStart() {
-    if (info === null || tooFew) return
+    if (info === null || tooFew || ownPending) return
     // The count can be up to one poll old. Close enough for the question:
     // the game plays with whatever the room holds once it's closed.
     if (info.wordCount < info.wordLimit &&
@@ -67,14 +151,17 @@ function StartPanel({ room, minWordsPerTeam, teamCount, onStart, onAddHere }: St
         {failed && !startFailed && <p className="lobby__error">{copy.lobby.unreachable}</p>}
       </div>
 
+      <OwnPromptsSection code={room.code} onPendingChange={setOwnPending} />
+
       {tooFew && <p className="screen__hint" id="lobby-too-few">{copy.lobby.tooFew(minWords, minWordsPerTeam)}</p>}
+      {ownPending && !tooFew && <p className="screen__hint" id="lobby-saving-own">{copy.lobby.savingOwn}</p>}
       {startFailed && <p className="lobby__error" id="lobby-start-failed" role="alert">{copy.lobby.startFailed}</p>}
 
       <button
         className="btn btn--primary"
         type="button"
-        disabled={info === null || tooFew || starting}
-        aria-describedby={tooFew ? "lobby-too-few" : undefined}
+        disabled={info === null || tooFew || ownPending || starting}
+        aria-describedby={tooFew ? "lobby-too-few" : ownPending ? "lobby-saving-own" : undefined}
         onClick={handleStart}
       >
         {starting ? copy.lobby.starting : copy.lobby.startButton}

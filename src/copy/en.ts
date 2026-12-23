@@ -204,6 +204,17 @@ export const copy = {
     count: (count: number, limit: number) => `${count} of ${limit} prompts in`,
     startButton: "Start game",
     startFailed: "Couldn't reach the server to start the game. Try again, or add prompts on this phone instead.",
+    // The host's phone is a player too: its prompts go in like a guest's.
+    ownPrompts: {
+      gone: "This room has closed, so your prompts can't be added.",
+      hint: "Start game waits until yours are saved.",
+      loading: "Loading your prompts…",
+      retryButton: "Try again",
+      toggle: "Add my own prompts too",
+      unreachable: "Couldn't load your prompts.",
+    },
+    // A prompt the host added is still on its way to the server.
+    savingOwn: "Saving your prompts…",
     // Fewer prompts than the bowl holds: the game plays with the ones in.
     startShortConfirm: (count: number, limit: number) => `Only ${count} of ${limit} prompts are in. Start anyway?`,
     starting: "Starting…",

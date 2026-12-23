@@ -17,11 +17,17 @@ function closeAnswer(words: string[]) {
   return new Response(JSON.stringify({ status: "closed", words }))
 }
 
-// Answers the polls with this many prompts, and Start game with these.
+// Answers the polls with this many prompts, and Start game with these. The
+// host's own prompts start empty and are saved as sent.
 function serverWith(wordCount: number, words: string[] = []) {
-  fetchMock.mockImplementation((_url: string, init?: RequestInit) => Promise.resolve(
-    init?.method === "POST" ? closeAnswer(words) : roomAnswer(wordCount),
-  ))
+  fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+    if (init?.method === "POST") return Promise.resolve(closeAnswer(words))
+    if (url.endsWith("/words")) {
+      const sent = init?.method === "PUT" ? JSON.parse(String(init.body)).words : []
+      return Promise.resolve(new Response(JSON.stringify({ words: sent })))
+    }
+    return Promise.resolve(roomAnswer(wordCount))
+  })
 }
 
 function renderLobby(room: RoomState = readyRoom) {
@@ -35,6 +41,16 @@ function renderLobby(room: RoomState = readyRoom) {
 
 const startButton = () => screen.getByRole("button", { name: copy.lobby.startButton })
 const closeCalls = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")
+const putCalls = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT")
+
+function openOwnPrompts() {
+  fireEvent.click(screen.getByText(copy.lobby.ownPrompts.toggle))
+}
+
+async function addOwnPrompt(word: string) {
+  fireEvent.change(await screen.findByLabelText(copy.wordEntry.inputLabel), { target: { value: word } })
+  fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
+}
 
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL", "https://api.example")
@@ -167,5 +183,41 @@ describe("LobbyScreen", () => {
 
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(onStart).not.toHaveBeenCalled()
+  })
+
+  it("leaves the host's own prompts closed, without loading them", async () => {
+    serverWith(3)
+    renderLobby()
+    await screen.findByText(copy.lobby.count(3, 20))
+
+    expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/words"))).toBe(false)
+  })
+
+  it("sends the host's own prompts to the room like a guest's", async () => {
+    serverWith(3)
+    renderLobby()
+    openOwnPrompts()
+
+    await addOwnPrompt("Pineapple")
+
+    await waitFor(() => expect(putCalls()).toHaveLength(1), { timeout: 3000 })
+    const [url, init] = putCalls()[0]
+    expect(url).toMatch(/^https:\/\/api\.example\/rooms\/ABCD\/phones\/.+\/words$/)
+    expect(JSON.parse(init.body)).toEqual({ words: ["Pineapple"] })
+    expect(await screen.findByText(copy.join.status.saved)).toBeInTheDocument()
+  })
+
+  it("waits for the host's own prompts to save before starting", async () => {
+    serverWith(20)
+    renderLobby()
+    await screen.findByText(copy.lobby.count(20, 20))
+    openOwnPrompts()
+
+    await addOwnPrompt("Pineapple")
+
+    expect(startButton()).toBeDisabled()
+    expect(startButton()).toHaveAccessibleDescription(copy.lobby.savingOwn)
+    await waitFor(() => expect(startButton()).toBeEnabled(), { timeout: 3000 })
   })
 })
