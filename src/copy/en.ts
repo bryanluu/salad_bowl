@@ -65,9 +65,6 @@ export const copy = {
   gameSetup: {
     collectWordsFromPhonesLabel: "Collect prompts from phones?",
     limitWordsPerPhoneLabel: (count: number) => `Limit each phone to ${count} prompts?`,
-    // The fewest prompts the game can start with, when the bowl isn't full.
-    minWordsPerTeamLabel: "Min prompts / team",
-    minWordsPerTeamHelp: (total: number) => `Can start with ${total} prompts, even if the bowl isn't full`,
     customRoomCode: {
       available: "This code is free.",
       checking: "Checking the code…",
@@ -100,7 +97,6 @@ export const copy = {
       teamPlayers: (teamNumber: number) => `team ${teamNumber} players`,
       timer: "timer",
       totalPlayers: "total players",
-      minWordsPerTeam: "minimum prompts per team",
       wordsPerPlayer: "prompts per player",
     },
     teamNamePlaceholder: (teamNumber: number) => `Team ${teamNumber}'s name`,
@@ -226,8 +222,6 @@ export const copy = {
     startShortConfirm: (count: number, limit: number) => `Only ${count} of ${limit} prompts are in. Start anyway?`,
     starting: "Starting…",
     title: "Waiting for prompts",
-    tooFew: (total: number, perTeam: number) =>
-      `At least ${total} prompts needed to start, ${perTeam === 1 ? "one" : perTeam} per team.`,
     unreachable: "Can't reach the server right now. Still trying…",
   },
   wordEntry: {

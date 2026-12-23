@@ -22,7 +22,6 @@ const config: GameConfig = {
   generateAllWords: false,
   collectWordsFromPhones: true,
   limitWordsPerPhone: true,
-  minWordsPerTeam: 1,
   useCustomRoomCode: false,
   customRoomCode: "",
 }

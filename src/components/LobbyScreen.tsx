@@ -147,10 +147,6 @@ function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" 
 }
 
 type StartProps = {
-  // Fewest prompts the game can start with, for each team. The bowl is
-  // shared, so the game needs teams × this many in all.
-  minWordsPerTeam: number
-  teamCount: number
   // The room is closed and these are every prompt in it.
   onStart: (words: string[]) => void
   // Give up on the room and add prompts on this phone instead.
@@ -165,8 +161,7 @@ type StartPanelProps = StartProps & {
 }
 
 // How many prompts are in so far, and Start game.
-function StartPanel({ room, count, ownPending, minWordsPerTeam, teamCount, onStart, onAddHere }: StartPanelProps) {
-  const minWords = minWordsPerTeam * teamCount
+function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelProps) {
   const { play } = useSoundEffects()
   const { room: info, failed } = count
   const [starting, setStarting] = useState(false)
@@ -180,10 +175,8 @@ function StartPanel({ room, count, ownPending, minWordsPerTeam, teamCount, onSta
     return () => { left.current = true }
   }, [])
 
-  const tooFew = info !== null && info.wordCount < minWords
-
   async function handleStart() {
-    if (info === null || tooFew || ownPending) return
+    if (info === null || ownPending) return
     // The count can be up to one poll old. Close enough for the question:
     // the game plays with whatever the room holds once it's closed.
     if (info.wordCount < info.wordLimit &&
@@ -214,15 +207,14 @@ function StartPanel({ room, count, ownPending, minWordsPerTeam, teamCount, onSta
         {info?.status === "closed" && <p className="screen__hint">{copy.lobby.closed}</p>}
       </div>
 
-      {tooFew && <p className="screen__hint" id="lobby-too-few">{copy.lobby.tooFew(minWords, minWordsPerTeam)}</p>}
-      {ownPending && !tooFew && <p className="screen__hint" id="lobby-saving-own">{copy.lobby.savingOwn}</p>}
+      {ownPending && <p className="screen__hint" id="lobby-saving-own">{copy.lobby.savingOwn}</p>}
       {startFailed && <p className="lobby__error" id="lobby-start-failed" role="alert">{copy.lobby.startFailed}</p>}
 
       <button
         className="btn btn--primary"
         type="button"
-        disabled={info === null || tooFew || ownPending || starting}
-        aria-describedby={tooFew ? "lobby-too-few" : ownPending ? "lobby-saving-own" : undefined}
+        disabled={info === null || ownPending || starting}
+        aria-describedby={ownPending ? "lobby-saving-own" : undefined}
         onClick={handleStart}
       >
         {starting ? copy.lobby.starting : copy.lobby.startButton}

@@ -17,7 +17,6 @@ const maxTimerSeconds = 300
 const timerStepSeconds = 15
 const minWordsPerPlayer = 1
 const maxWordsPerPlayer = 15
-const minMinWordsPerTeam = 1
 
 type TeamRowProps = {
   team: Team
@@ -70,12 +69,6 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
   // phones flag hides them while the feature isn't released.
   const showPhoneOptions = flags.phones && !newConfig.generateAllWords
   const collectsFromPhones = showPhoneOptions && newConfig.collectWordsFromPhones
-  // Each team's fair share of a full bowl is the most the minimum can ask
-  // for. Shrinking the bowl lowers the minimum with it, without a separate
-  // state update: the form shows and submits the lowered value.
-  const maxMinWordsPerTeam = Math.max(minMinWordsPerTeam,
-    Math.floor(newConfig.totalPlayers * newConfig.wordsPerPlayer / newConfig.teams.length))
-  const minWordsPerTeam = Math.min(newConfig.minWordsPerTeam, maxMinWordsPerTeam)
   // A custom code only matters when a room will be created for it.
   const wantsCustomRoomCode = collectsFromPhones && newConfig.useCustomRoomCode
   const roomCodeValidation = validateRoomCode(newConfig.customRoomCode)
@@ -138,7 +131,7 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
       if (availability === "in-use") return
     }
     play("tap")
-    onSubmit({ ...newConfig, minWordsPerTeam })
+    onSubmit(newConfig)
   }
 
   // Enter in a team name input would implicitly submit the form, but
@@ -338,26 +331,6 @@ function GameSetupScreen({ config, onSubmit }: { config: GameConfig, onSubmit: (
             onChange={(v) => editConfig("wordsPerPlayer", v)}
           />
         </div>
-
-        {/* Only the lobby can start short so far. Single-phone games still
-            need a full bowl. */}
-        {collectsFromPhones && (
-          <div>
-            <div className="field-row">
-              <span className="field-row__label">{copy.gameSetup.minWordsPerTeamLabel}</span>
-              <Stepper
-                label={copy.gameSetup.stepperNames.minWordsPerTeam}
-                value={minWordsPerTeam}
-                min={minMinWordsPerTeam}
-                max={maxMinWordsPerTeam}
-                onChange={(v) => editConfig("minWordsPerTeam", v)}
-              />
-            </div>
-            <p className="field-row__help">
-              {copy.gameSetup.minWordsPerTeamHelp(minWordsPerTeam * newConfig.teams.length)}
-            </p>
-          </div>
-        )}
 
         {problem && (
           <p className="setup-error" id="game-setup-error" role="status">

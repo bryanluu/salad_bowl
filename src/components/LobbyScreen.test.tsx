@@ -34,7 +34,7 @@ function renderLobby(room: RoomState = readyRoom) {
   const onStart = vi.fn()
   const onAddHere = vi.fn()
   const view = renderWithSound(
-    <LobbyScreen room={room} minWordsPerTeam={1} teamCount={2} onStart={onStart} onAddHere={onAddHere} />,
+    <LobbyScreen room={room} onStart={onStart} onAddHere={onAddHere} />,
   )
   return { onStart, onAddHere, ...view }
 }
@@ -96,26 +96,6 @@ describe("LobbyScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: copy.lobby.addHereButton }))
 
     expect(onAddHere).toHaveBeenCalled()
-  })
-
-  it("needs a prompt per team to start", async () => {
-    serverWith(1)
-    renderLobby()
-
-    expect(await screen.findByText(copy.lobby.count(1, 20))).toBeInTheDocument()
-    expect(startButton()).toBeDisabled()
-    expect(startButton()).toHaveAccessibleDescription(copy.lobby.tooFew(2, 1))
-  })
-
-  it("needs more when the host raised the minimum", async () => {
-    serverWith(5)
-    renderWithSound(
-      <LobbyScreen room={readyRoom} minWordsPerTeam={3} teamCount={2} onStart={vi.fn()} onAddHere={vi.fn()} />,
-    )
-
-    expect(await screen.findByText(copy.lobby.count(5, 20))).toBeInTheDocument()
-    expect(startButton()).toBeDisabled()
-    expect(startButton()).toHaveAccessibleDescription(copy.lobby.tooFew(6, 3))
   })
 
   it("closes the room and starts with its prompts when the bowl is full", async () => {
