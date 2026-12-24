@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { copy } from "../copy/en.ts"
 import { joinUrl, joinUrlFromStart } from "../rooms/joinUrl.ts"
 import { openAfterTap } from "../sounds.ts"
@@ -28,18 +28,6 @@ function JoinCodeForm({ onJoin, fromStart = false, onCancel, buttonFirst = false
   const { play } = useSoundEffects()
   const [code, setCode] = useState("")
   const valid = validateRoomCode(code).ok
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  // Not the autoFocus attribute: that scrolls the field into view, which
-  // jolts the page. Only scroll if it's off screen. In a layout effect, so
-  // it's still part of the tap that opened the form, which iOS needs to
-  // bring up the keyboard.
-  useLayoutEffect(function focusWithoutJumping() {
-    const input = inputRef.current
-    if (!autoFocus || !input) return
-    input.focus({ preventScroll: true })
-    input.scrollIntoView?.({ block: "nearest" })
-  }, [autoFocus])
 
   // Outline, not solid: on the start screen it sits under Host game, and a
   // screen has one solid green button.
@@ -73,7 +61,7 @@ function JoinCodeForm({ onJoin, fromStart = false, onCancel, buttonFirst = false
         spellCheck={false}
         autoCorrect="off"
         enterKeyHint="go"
-        ref={inputRef}
+        autoFocus={autoFocus}
         // Only when empty: tapping Join also leaves the field, and on iPhone
         // the button doesn't take focus, so this can't tell the two apart.
         onBlur={() => { if (code === "") onCancel?.() }}
