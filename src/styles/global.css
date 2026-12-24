@@ -1204,9 +1204,8 @@ button.footer__logo {
   border-bottom: 0;
 }
 
-/* The team: bold, so each row reads by its name first. */
 .score-table td:first-child {
-  font-weight: var(--fw-bold);
+  font-weight: var(--fw-semibold);
 }
 
 .score-table td:last-child,
