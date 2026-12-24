@@ -20,6 +20,9 @@ type TurnScreenProps = {
   // decides *when* the player has triggered one, via swipe or arrow keys.
   onSkip: () => void
   onWin: () => void
+  // A skip of the last prompt was tried, which isn't allowed: the card bumps
+  // as if into a wall, and the caller plays the thump.
+  onSkipBlocked?: () => void
   // The swipe card (SB-74): the card itself follows the finger and flies off,
   // instead of the slider knob. Defaults to its feature flag.
   swipeCard?: boolean
@@ -61,7 +64,7 @@ function formatTime(totalSeconds: number): string {
 // is game state, so none of it needs to live in GameplayScreen. Only the
 // bowl/team/timer values to display, and onSkip/onWin to report a
 // decision, cross the boundary.
-function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, onWin, swipeCard = flags.swipeCard }: TurnScreenProps) {
+function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, onWin, onSkipBlocked, swipeCard = flags.swipeCard }: TurnScreenProps) {
   const inPlay = Boolean(currentWord) // only false when bowl is empty
   const [knobOffsetX, setKnobOffsetX] = useState<number | undefined>(undefined)
   const leftPressed = useKeyPress("ArrowLeft")
@@ -71,6 +74,9 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
   const prevLeftPressed = useRef(false)
   const prevRightPressed = useRef(false)
   const dragStartXRef = useRef<number | undefined>(undefined)
+  // Whether this drag has already hit the last prompt's wall, so it bumps
+  // (and thumps) once per drag rather than on every move past it.
+  const hitWallRef = useRef(false)
   // Swipe card: how far the card has been dragged, the cards flying off, and
   // a count that gives each new card a fresh element (so it plays its
   // arrival animation, and drops the old one's drag styles).
@@ -118,6 +124,27 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
     card.style.transform = x === 0 ? "" : `translateX(${x}px) rotate(${tiltFor(x)}deg)`
   }
 
+  // The last prompt can't be skipped. Trying bumps the card, as if into a
+  // wall, so it reads as a rule rather than a button that does nothing.
+  // Animates `translate`, which adds to the drag's inline `transform`
+  // instead of replacing it.
+  function bumpWall() {
+    onSkipBlocked?.()
+    if (prefersReducedMotion()) return
+    wordCardRef.current?.animate?.(
+      [{ translate: "0" }, { translate: "-10px" }, { translate: "8px" }, { translate: "-4px" }, { translate: "0" }],
+      { duration: 320, easing: "ease-out" },
+    )
+  }
+
+  // Skip, from the button, the left arrow, or a swipe.
+  function skip(fromX = 0) {
+    if (!currentWord) return
+    if (bowlLength === 0) return bumpWall()
+    if (swipeCard) throwCard(-1, fromX)
+    else onSkip()
+  }
+
   // Scores or skips at once, so the game never waits on an animation (a
   // swipe just before time runs out still counts). A copy of the old card
   // flies off on top while the next one arrives.
@@ -145,7 +172,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
   // instead of depending on onSkip/onWin directly, so they don't need to
   // re-run just because the parent re-rendered.
   useEffect(function syncActionRefs() {
-    skipRef.current = swipeCard ? () => throwCard(-1, 0) : onSkip
+    skipRef.current = () => skip()
     winRef.current = swipeCard ? () => throwCard(1, 0) : onWin
   })
 
@@ -187,6 +214,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
     if (!inPlay) return
     if (event.pointerType !== "touch" || !event.isPrimary) return
     dragStartXRef.current = event.clientX
+    hitWallRef.current = false
   }
 
   function showSwipeProgress(progress: number) {
@@ -212,9 +240,15 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
     const maxOffset = midpoint - horizontalGap // rail edge, in delta terms
 
     const delta = event.clientX - dragStartXRef.current
-    const knobX = Math.min(Math.max(delta, -maxOffset), maxOffset)
-    const progress = Math.min(Math.max(knobX / threshold, -1), 1)
     const onLastWord = bowlLength === 0
+    // The last prompt's knob stops at the skip threshold: a wall.
+    const leftLimit = onLastWord ? threshold : maxOffset
+    const knobX = Math.min(Math.max(delta, -leftLimit), maxOffset)
+    const progress = Math.min(Math.max(knobX / threshold, -1), 1)
+    if (onLastWord && delta <= -threshold && !hitWallRef.current) {
+      hitWallRef.current = true
+      bumpWall()
+    }
 
     setKnobOffsetX(midpoint + knobX) // still an absolute rail position for rendering
     showSwipeProgress(onLastWord ? Math.max(0, progress) : progress)
@@ -255,8 +289,16 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
 
     let x = event.clientX - dragStartXRef.current
     const onLastWord = bowlLength === 0
-    // The last word can't be skipped: it gives a little, then resists.
-    if (onLastWord && x < 0) x *= 0.25
+    // The last word can't be skipped: it gives a little, resisting, then
+    // stops dead at the skip threshold, as if against a wall.
+    if (onLastWord && x < 0) {
+      const threshold = swipeThreshold * cardWidth()
+      if (x <= -threshold && !hitWallRef.current) {
+        hitWallRef.current = true
+        bumpWall()
+      }
+      x = Math.max(x, -threshold) * 0.25
+    }
     const progress = Math.min(Math.max(x / (swipeThreshold * cardWidth()), -1), 1)
     cardXRef.current = x
     placeCard(x)
@@ -359,10 +401,13 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
         ref={controlsRef}
       >
         <button
-          className={`turn-controls__side turn-controls__side--skip${inPlay && bowlLength > 0 && leftPressed ? " turn-controls__side--active" : ""}`}
+          className={`turn-controls__side turn-controls__side--skip${bowlLength === 0 ? " turn-controls__side--blocked" : ""}${inPlay && bowlLength > 0 && leftPressed ? " turn-controls__side--active" : ""}`}
           type="button"
-          onClick={swipeCard ? () => throwCard(-1, 0) : onSkip}
-          disabled={!inPlay || bowlLength === 0}
+          onClick={() => skip()}
+          disabled={!inPlay}
+          // Still pressable on the last prompt, to bump into the wall, but
+          // announced as unavailable.
+          aria-disabled={bowlLength === 0 || undefined}
         >
           <ArrowLeft size={iconSize} aria-hidden="true" /> {copy.gameplay.skipButton}
         </button>

@@ -1046,12 +1046,13 @@ button.footer__logo {
   color: var(--color-accent-strong);
 }
 
-.turn-controls__side:disabled {
+.turn-controls__side:disabled,
+.turn-controls__side--blocked {
   color: var(--color-text-muted)
 }
 
 .turn-controls__side--active,
-.turn-controls__side:not(:disabled):hover {
+.turn-controls__side:not(:disabled, .turn-controls__side--blocked):hover {
   transform: scale(1.08);
 }
 

@@ -388,6 +388,7 @@ function GameplayScreen({
             bowlLength={bowl.length}
             onSkip={skipWord}
             onWin={() => winWord(team)}
+            onSkipBlocked={() => play("wall")}
           />
         )))
 }
