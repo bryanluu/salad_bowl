@@ -70,8 +70,18 @@ function winCurrentWord() {
   fireEvent.click(screen.getByRole("button", { name: new RegExp(gotItButton) }))
 }
 
+// The turn curtain's button takes two presses, and ignores any in its first
+// half second (see TurnCurtain), so these press it twice, a second later.
+function pressCurtainButton(name: string) {
+  const button = screen.getByRole("button", { name })
+  const now = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 1000)
+  fireEvent.click(button)
+  fireEvent.click(button)
+  now.mockRestore()
+}
+
 function closeRoundEndCurtain() {
-  fireEvent.click(screen.getByRole("button", { name: turnCurtain.goButton(true) }))
+  pressCurtainButton(turnCurtain.goButton(true))
 }
 
 function continueScoreboard() {
@@ -276,7 +286,7 @@ describe("GameplayScreen", () => {
       expect(screen.getByRole("heading", { name: turnCurtain.turnOverLabel })).toBeInTheDocument()
       expect(screen.getByText(turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
 
-      fireEvent.click(screen.getByRole("button", { name: turnCurtain.goButton(false) }))
+      pressCurtainButton(turnCurtain.goButton(false))
 
       expect(screen.getByText(copy.gameplay.turnIndicator(teamB.name))).toBeInTheDocument()
       expect(screen.getByText("Apple")).toBeInTheDocument()
@@ -395,7 +405,7 @@ describe("GameplayScreen", () => {
       act(() => { vi.advanceTimersByTime(3 * 1000) })
       const before = JSON.stringify(loadGame())
 
-      fireEvent.click(screen.getByRole("button", { name: turnCurtain.goButton(false) }))
+      pressCurtainButton(turnCurtain.goButton(false))
 
       expect(JSON.stringify(loadGame())).toBe(before)
     })
@@ -407,7 +417,7 @@ describe("GameplayScreen", () => {
       const before = JSON.stringify(loadGame())
 
       // Dismiss the curtain, then win a word in the fresh turn.
-      fireEvent.click(screen.getByRole("button", { name: turnCurtain.goButton(false) }))
+      pressCurtainButton(turnCurtain.goButton(false))
       winCurrentWord()
 
       expect(JSON.stringify(loadGame())).toBe(before)
