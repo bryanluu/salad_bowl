@@ -145,7 +145,7 @@ describe("TurnScreen", () => {
 
     const touch = { pointerType: "touch", isPrimary: true } as const
 
-    it("stops the knob at the skip threshold on the last word, bumping once", () => {
+    it("ends the knob's drag at the skip threshold on the last word, bumping once", () => {
       mockRailWidth(300)
       const onSkipBlocked = vi.fn()
       render(
@@ -165,11 +165,14 @@ describe("TurnScreen", () => {
       const knob = document.getElementById("control-knob")!
 
       fireEvent.pointerDown(stage, { ...touch, clientX: 200 })
-      fireEvent.pointerMove(stage, { ...touch, clientX: 120 }) // past 0.3 × 300
-      fireEvent.pointerMove(stage, { ...touch, clientX: 20 })
+      fireEvent.pointerMove(stage, { ...touch, clientX: 150 }) // short of 0.3 × 300
+      expect(knob.style.left).toBe("100px") // midpoint 150, 50 left
+      fireEvent.pointerMove(stage, { ...touch, clientX: 100 }) // past it
 
-      // Midpoint 150, threshold 90: the knob stops at 60.
-      expect(knob.style.left).toBe("60px")
+      // Back to the middle, and the rest of the press is ignored.
+      expect(knob.style.left).toBe("")
+      fireEvent.pointerMove(stage, { ...touch, clientX: 20 })
+      expect(knob.style.left).toBe("")
       expect(onSkipBlocked).toHaveBeenCalledTimes(1)
     })
 
@@ -298,16 +301,21 @@ describe("TurnScreen", () => {
       expect(card().style.transform).toBe("")
     })
 
-    it("stops the last word's card at the skip threshold, bumping once per drag", () => {
+    it("ends the last word's drag at the skip threshold: the card lets go and bumps", () => {
       const { onSkip, onSkipBlocked, stage } = renderSwipeCard({ bowlLength: 0 })
 
       fireEvent.pointerDown(stage, { ...touch, clientX: 250 })
       fireEvent.pointerMove(stage, { ...touch, clientX: 200 }) // short of 90 px
+      // Resisting: 50 × 0.25. (Its orange tint needs the stylesheet's
+      // colours, which jsdom doesn't load.)
+      expect(card().style.transform).toMatch(/^translateX\(-12.5px\)/)
       expect(onSkipBlocked).not.toHaveBeenCalled()
       fireEvent.pointerMove(stage, { ...touch, clientX: 150 }) // past it
+
+      // It stops following the finger, and springs back.
+      expect(card().style.transform).toBe("")
       fireEvent.pointerMove(stage, { ...touch, clientX: 0 })
-      // Stopped at the threshold, resisted: 90 × 0.25.
-      expect(card().style.transform).toMatch(/^translateX\(-22.5px\)/)
+      expect(card().style.transform).toBe("")
       fireEvent.pointerUp(stage, { ...touch, clientX: 0 })
 
       expect(onSkipBlocked).toHaveBeenCalledTimes(1)
