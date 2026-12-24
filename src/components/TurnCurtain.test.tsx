@@ -84,6 +84,21 @@ describe("TurnCurtain", () => {
       expect(onNext).not.toHaveBeenCalled()
     })
 
+    it("forgets the first press when the app is left", () => {
+      const { onNext, button } = renderCurtain()
+
+      fireEvent.click(button, { detail: 1 })
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" })
+      act(() => { document.dispatchEvent(new Event("visibilitychange")) })
+      // Back in the app, before the 3 seconds would have run out.
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" })
+      act(() => { document.dispatchEvent(new Event("visibilitychange")) })
+
+      expect(button).toHaveAccessibleName(turnCurtain.goButton(false))
+      fireEvent.click(button, { detail: 1 })
+      expect(onNext).not.toHaveBeenCalled()
+    })
+
     it("ignores presses as it appears, which belong to the turn's end", () => {
       const onNext = vi.fn()
       renderWithSound(

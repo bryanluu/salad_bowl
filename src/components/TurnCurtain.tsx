@@ -40,11 +40,20 @@ function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: 
   }, [])
 
   // Disarms if the second press doesn't come, so a lone stray tap doesn't
-  // leave the button one tap from starting the turn.
+  // leave the button one tap from starting the turn. Leaving the app
+  // disarms it at once: iPhones freeze timers in hidden pages, so the button
+  // would otherwise still be armed on return.
   useEffect(function disarmAfterAWhile() {
     if (!armed) return
     const timer = window.setTimeout(() => setArmed(false), ARMED_MS)
-    return () => window.clearTimeout(timer)
+    function disarmIfHidden() {
+      if (document.visibilityState === "hidden") setArmed(false)
+    }
+    document.addEventListener("visibilitychange", disarmIfHidden)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener("visibilitychange", disarmIfHidden)
+    }
   }, [armed])
 
   function confirm() {
