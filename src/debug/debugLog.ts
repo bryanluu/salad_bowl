@@ -31,15 +31,15 @@ export const MAX_ENTRIES = 3000
 const QUIET_MS = 2000
 // ...but no longer than this after the first unsaved one.
 const MAX_WAIT_MS = 15000
-// A second identical entry this soon after the first is the same event
-// recorded twice, by React's StrictMode running effects twice in
-// development.
-const DUPLICATE_MS = 100
 
 let entries: DebugEntry[] | null = null
 let nextN = 0
 let quietTimer: ReturnType<typeof setTimeout> | undefined
 let unsavedSince: number | undefined
+// Entries recorded so far in this task. React's StrictMode runs each effect
+// twice in development, in one go: a second identical entry in the same
+// task is that, not a second event (two taps can't share a task).
+let thisTask: Set<string> | undefined
 
 export function isRecording(): boolean {
   return flags.debug
@@ -70,20 +70,22 @@ function isEntry(value: unknown): value is DebugEntry {
 export function record(type: string, details: Record<string, unknown> = {}): void {
   if (!flags.debug) return
   try {
+    const key = JSON.stringify([type, details])
+    if (thisTask?.has(key)) return
+    if (!thisTask) {
+      thisTask = new Set()
+      queueMicrotask(() => { thisTask = undefined })
+    }
+    thisTask.add(key)
+
     const log = loaded()
     const t = Date.now()
-    const last = log[log.length - 1]
-    if (last && last.type === type && t - last.t < DUPLICATE_MS && sameDetails(last, details)) return
     log.push({ ...details, n: nextN++, t, type })
     trim(log)
     scheduleSave(t)
   } catch {
     // Recording is best-effort: the game carries on without it.
   }
-}
-
-function sameDetails(entry: DebugEntry, details: Record<string, unknown>): boolean {
-  return JSON.stringify(detailsOf(entry)) === JSON.stringify(details)
 }
 
 // An entry's details: everything but its number, time and type.
@@ -156,4 +158,5 @@ export function forgetLoadedLog(): void {
   unsavedSince = undefined
   entries = null
   nextN = 0
+  thisTask = undefined
 }

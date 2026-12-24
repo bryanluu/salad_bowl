@@ -72,12 +72,15 @@ describe("debugLog", () => {
     expect(readLog().map((entry) => entry.n)).toEqual([0, 1])
   })
 
-  it("drops the same entry recorded twice at once, as StrictMode does", () => {
-    record("prompt", { word: "Banana" })
-    record("prompt", { word: "Banana" })
-    record("prompt", { word: "Cherry" })
+  it("drops the same entry recorded twice in one task, as StrictMode does", async () => {
+    record("screen", { screen: "start" })
+    record("loaded", {})
+    record("screen", { screen: "start" })
+    await Promise.resolve()
+    // A new task: a real second event.
+    record("screen", { screen: "start" })
 
-    expect(readLog().map((entry) => entry.word)).toEqual(["Banana", "Cherry"])
+    expect(readLog().map((entry) => entry.type)).toEqual(["screen", "loaded", "screen"])
   })
 
   it("keeps the game in progress and the one before", () => {
