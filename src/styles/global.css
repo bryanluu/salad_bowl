@@ -16,14 +16,6 @@
   border: 0;
 }
 
-/* No pull-to-refresh or rubber-banding on the turn screen, where swiping is
-   how you play: a swipe that drifts down could otherwise reload the page
-   mid-turn. Every other screen keeps it, as an easy reset. */
-html:has(.turn-stage),
-body:has(.turn-stage) {
-  overscroll-behavior: none;
-}
-
 body {
   font-family: var(--font-body);
   font-size: var(--fs-base);
@@ -146,6 +138,9 @@ button.footer__logo {
   background: none;
   border: none;
   border-radius: var(--radius-md);
+  /* 28px tall: past WCAG's 24px, without the two links' tap areas
+     overlapping, as invisible 44px ones would. */
+  padding: var(--space-1) var(--space-2);
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
   cursor: pointer;
@@ -269,6 +264,12 @@ button.footer__logo {
 .btn:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* Focused as its screen appeared, before any key was pressed (see
+   useQuietFocus). */
+.btn[data-quiet-focus]:focus-visible {
+  outline: none;
 }
 
 .btn:disabled:active {
@@ -521,7 +522,9 @@ button.footer__logo {
 }
 
 #game-start-title {
-  font-size: 48pt;
+  /* One line on small phones: "Salad Bowl" is 5.36em wide, and the page
+     has 2rem of side padding. */
+  font-size: min(48pt, (100vw - 2rem) / 5.6);
   text-align: center;
 }
 
@@ -642,9 +645,19 @@ button.footer__logo {
   min-width: 0;
   overflow-wrap: break-word;
   text-align: left;
+  /* As the card will show it, in its font and capitals, so the list is a
+     preview of the game: the case typed isn't kept. Regular, like the
+     card, so a full list doesn't feel heavy. */
+  font-family: var(--font-prompt);
+  color: var(--color-prompt);
+  font-weight: var(--fw-regular);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
 }
 
+/* Black on hover, to show it can be tapped to edit. */
 .word-list__edit:hover {
+  color: var(--color-text);
   text-decoration: underline;
   text-decoration-color: var(--color-text-faint);
 }
@@ -740,7 +753,9 @@ button.footer__logo {
 
 .tabs__tab {
   flex: 1;
-  padding: var(--space-2) var(--space-3);
+  /* One line each: "My prompts" wrapped on an iPhone SE. */
+  padding: var(--space-2);
+  white-space: nowrap;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -905,6 +920,8 @@ button.footer__logo {
   border-radius: var(--radius-md);
   overflow: hidden;
   transition: background-color 200ms ease;
+  /* For .word-card__word's size, in cqi. */
+  container-type: inline-size;
 }
 
 .word-card--skip {
@@ -917,10 +934,21 @@ button.footer__logo {
   transition: none;
 }
 
+/* Black on the red and green, where the beige would look muddy. */
+.word-card--skip .word-card__word,
+.word-card--correct .word-card__word {
+  color: var(--color-text);
+}
+
 .word-card__word {
-  font-family: var(--font-display);
-  font-size: var(--fs-word);
-  font-weight: var(--fw-bold);
+  font-family: var(--font-prompt);
+  color: var(--color-prompt);
+  /* Small enough for the longest word to fit a line: Fredoka's capitals
+     average 0.51 to 0.65em, so 0.7em each leaves room. A word of M's and
+     W's can still need break-word below. */
+  font-size: min(var(--fs-word), 100cqi / (var(--longest, 1) * 0.7));
+  /* Regular, like the prompt lists: bold felt heavy. */
+  font-weight: var(--fw-regular);
   letter-spacing: -0.01em;
   text-align: center;
   text-transform: uppercase;
@@ -971,6 +999,26 @@ button.footer__logo {
   color: transparent;
   text-shadow: 0 0 12px var(--color-text);
   user-select: none;
+}
+
+/* Under the last prompt: an empty slot, dashed so it isn't taken for
+   another card, with an empty bowl. */
+.word-card--empty {
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 2px dashed var(--color-border);
+}
+
+.word-card__empty-bowl {
+  width: 30%;
+  max-width: 6rem;
+  user-select: none;
+}
+
+.word-card__empty-text {
+  font-family: var(--font-prompt);
+  font-size: var(--fs-lg);
+  color: var(--color-text-muted);
 }
 
 /* The new prompt comes forward from the next card's place, and its text
@@ -1033,7 +1081,10 @@ button.footer__logo {
    is the one hook that scopes touch-action to gameplay without disabling
    pinch-zoom/edge-swipe on screens that don't do custom dragging.
    `none` hands every touch gesture to our pointer handlers (horizontal
-   win/skip swipe) and leaves the browser nothing to scroll or pull. */
+   win/skip swipe) and leaves the browser nothing to scroll or pull, so a
+   swipe that drifts down can't reload the page mid-turn. Pulling down on
+   the background around the card still reloads, on purpose; the turn then
+   asks before starting again. */
 .turn-stage {
   touch-action: none;
 }
@@ -1077,6 +1128,21 @@ button.footer__logo {
   font-weight: var(--fw-semibold);
 }
 
+/* With the swipe card, a tap area at least --tap-target tall, and a little
+   wider, around the text: there's no pill, so Skip and Got it! are only a
+   line tall, and they're pressed in a hurry. (Not with the knob, which sits
+   between them, and has to paint over them: positioning the buttons would
+   put Got it!, after it, on top.) */
+.turn-stage--swipe .turn-controls__side {
+  position: relative;
+}
+
+.turn-stage--swipe .turn-controls__side::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, (100% - var(--tap-target)) / 2) calc(-1 * var(--space-2));
+}
+
 .turn-controls__side--skip {
   color: var(--color-danger);
 }
@@ -1105,6 +1171,21 @@ button.footer__logo {
   text-align: center;
   font-size: var(--fs-xs);
   color: var(--color-text-muted);
+}
+
+/* The arrow keys' hint, only where there's likely a keyboard: a mouse or
+   trackpad. Hidden from screen readers too on phones, which have no keys. */
+.turn-keys {
+  display: none;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .turn-keys {
+    display: block;
+  }
 }
 
 /* -------------------------------------------------------------------------

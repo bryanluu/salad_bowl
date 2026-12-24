@@ -72,8 +72,8 @@ describe("ScoreboardScreen", () => {
     expect(
       screen.getByRole("columnheader", { name: copy.gameplay.scoreboard.tableHeader.total })
     ).toBeInTheDocument()
-    expect(screen.getByText("Red Team").closest("tr")).not.toHaveClass("is-winner")
-    expect(screen.getByText("Blue Team").closest("tr")).toHaveClass("is-winner")
+    expect(screen.getByRole("cell", { name: "Red Team" }).closest("tr")).not.toHaveClass("is-winner")
+    expect(screen.getByRole("cell", { name: "Blue Team" }).closest("tr")).toHaveClass("is-winner")
     expect(
       screen.getByRole("button", { name: copy.gameplay.scoreboard.button.continue })
     ).toBeInTheDocument()
@@ -101,8 +101,8 @@ describe("ScoreboardScreen", () => {
       screen.getByRole("columnheader", { name: copy.gameplay.scoreboard.tableHeader.round(3) })
     ).toBeInTheDocument()
 
-    const redRow = screen.getByText("Red Team").closest("tr") as HTMLElement
-    const blueRow = screen.getByText("Blue Team").closest("tr") as HTMLElement
+    const redRow = screen.getByRole("cell", { name: "Red Team" }).closest("tr") as HTMLElement
+    const blueRow = screen.getByRole("cell", { name: "Blue Team" }).closest("tr") as HTMLElement
     // Red's total (9) beats Blue's (8), so Red is the winner here — the
     // reverse of the mid-game test above, to make sure "winner" tracks the
     // total rather than always highlighting the same row.
@@ -139,15 +139,20 @@ describe("ScoreboardScreen", () => {
       screen.getByRole("columnheader", { name: copy.gameplay.scoreboard.tableHeader.round(3) })
     ).toBeInTheDocument()
 
-    const redRow = screen.getByText("Red Team").closest("tr") as HTMLElement
-    const blueRow = screen.getByText("Blue Team").closest("tr") as HTMLElement
-    const greenRow = screen.getByText("Green Team").closest("tr") as HTMLElement
+    const redRow = screen.getByRole("cell", { name: "Red Team" }).closest("tr") as HTMLElement
+    const blueRow = screen.getByRole("cell", { name: "Blue Team" }).closest("tr") as HTMLElement
+    const greenRow = screen.getByRole("cell", { name: "Green Team" }).closest("tr") as HTMLElement
     expect(redRow).toHaveTextContent("9")
     expect(blueRow).toHaveTextContent("8")
     expect(greenRow).toHaveTextContent("9")
     expect(redRow).toHaveClass("is-tied")
     expect(blueRow).not.toHaveClass("is-tied")
     expect(greenRow).toHaveClass("is-tied")
+    const message = screen.getByText((_, element) =>
+      element?.tagName === "P" && element.textContent === "Red Team and Green Team tied...")
+    // The names in it are bold.
+    expect([...message.querySelectorAll("strong")].map((name) => name.textContent))
+      .toEqual(["Red Team", "Green Team"])
 
     expect(
       screen.getByRole("button", { name: copy.gameplay.scoreboard.button.newGame })

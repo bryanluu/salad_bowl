@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import type { Scores, TeamScore } from "../types.ts"
 import { copy } from "../copy/en.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
+import { useQuietFocus } from "../hooks/useQuietFocus.ts"
 
 function total(rounds: readonly number[]): number {
   return rounds.reduce((sum, score) => sum + score, 0)
@@ -38,8 +39,11 @@ function ScoreboardScreen({ scores, onNext = () => { }, onHome }:
     onHome?: () => void,
   }) {
   const { play, stop } = useSoundEffects()
+  const quietFocus = useQuietFocus()
   const round = scores[0].rounds.length
   const winners = computeWinners(scores)
+  // Bold in the message under the table.
+  const winnerNames = winners.map((team) => <strong key={team.id}>{team.name}</strong>)
   const sortedScores = sortByScoreDescending(scores)
 
   function hasTopScore(team: TeamScore) {
@@ -109,11 +113,11 @@ function ScoreboardScreen({ scores, onNext = () => { }, onHome }:
 
       <p>
         {round < 3 ?
-          copy.gameplay.scoreboard.results.preliminary(winners.map((t) => t.name)) :
-          copy.gameplay.scoreboard.results.final(winners.map((t) => t.name))}
+          copy.gameplay.scoreboard.results.preliminary(winnerNames) :
+          copy.gameplay.scoreboard.results.final(winnerNames)}
       </p>
 
-      <button className="btn btn--primary" onClick={() => { play("tap"); onNext() }} type="button" autoFocus>
+      <button className="btn btn--primary" onClick={() => { play("tap"); onNext() }} type="button" autoFocus {...quietFocus}>
         {round < 3 ? copy.gameplay.scoreboard.button.continue : copy.gameplay.scoreboard.button.newGame}
       </button>
       {round === 3 && onHome &&

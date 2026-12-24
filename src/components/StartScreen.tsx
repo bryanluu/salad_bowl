@@ -4,6 +4,7 @@ import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { useHoldForFlags } from "../hooks/useHoldForFlags.ts"
 import JoinCodeForm from "./JoinCodeForm.tsx"
+import { useQuietFocus } from "../hooks/useQuietFocus.ts"
 
 type StartScreenProps = {
   onStart: () => void
@@ -20,6 +21,7 @@ type StartScreenProps = {
 // for resuming. With no save, Play keeps its original primary look.
 function StartScreen({ onStart, onResume, canJoin = false, onJoin }: StartScreenProps) {
   const { play } = useSoundEffects()
+  const quietFocus = useQuietFocus()
   const holdForFlags = useHoldForFlags()
   // Join game opens the code field in its place.
   const [joining, setJoining] = useState(false)
@@ -37,11 +39,11 @@ function StartScreen({ onStart, onResume, canJoin = false, onJoin }: StartScreen
       <div className="game-start__actions">
         {onResume ?
           <>
-            <button className="btn btn--primary" onClick={() => { play("tap"); onResume() }} autoFocus>{copy.start.resumeButton}</button>
+            <button className="btn btn--primary" onClick={() => { play("tap"); onResume() }} autoFocus {...quietFocus}>{copy.start.resumeButton}</button>
             <button className="btn btn--secondary" onClick={() => { play("tap"); onStart() }}>{copy.start.newGameButton}</button>
           </>
           :
-          <button className="btn btn--primary" onClick={() => { play("tap"); onStart() }} autoFocus>{playLabel}</button>}
+          <button className="btn btn--primary" onClick={() => { play("tap"); onStart() }} autoFocus {...quietFocus}>{playLabel}</button>}
         {canJoin && (joining
           ? <JoinCodeForm onJoin={onJoin} fromStart onCancel={() => setJoining(false)} buttonFirst buttonLabel={copy.start.joinButton} autoFocus />
           : <button className="btn btn--secondary" onClick={() => { play("tap"); setJoining(true) }}>{copy.start.joinButton}</button>)}

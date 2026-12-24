@@ -5,11 +5,19 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`
 }
 
-// "Cats", "Cats and Dogs", or "Cats, Dogs and Mice", each in quotes.
+// Cats, Cats and Dogs, or Cats, Dogs and Mice, as pieces: the names, with
+// ", " and " and " between them. The names can be anything a caller will
+// render, like a React element that makes them bold.
+function listNames<Name>(names: readonly Name[]): (Name | string)[] {
+  return names.flatMap((name, index) => {
+    if (index === 0) return [name]
+    return [(index === names.length - 1) ? " and " : ", ", name]
+  })
+}
+
+// "Cats" and "Dogs": each in quotes, as one string.
 function listWords(words: readonly string[]): string {
-  const quoted = words.map((word) => `"${word}"`)
-  if (quoted.length <= 1) return quoted.join("")
-  return `${quoted.slice(0, -1).join(", ")} and ${quoted[quoted.length - 1]}`
+  return listNames(words.map((word) => `"${word}"`)).join("")
 }
 
 export const copy = {
@@ -44,8 +52,11 @@ export const copy = {
         newGame: "New game",
       },
       results: {
-        final: (winners: string[]) => ((winners.length > 1) ? winners.join(", ") + " tied..." : `${winners[0]} wins! 🎉`),
-        preliminary: (winners: string[]) => ((winners.length > 1) ? winners.join(", ") + " are tied." : `${winners[0]} is leading 👀`),
+        // In pieces, around the names, so the screen can make them bold.
+        final: <Name,>(winners: readonly Name[]) =>
+          ((winners.length > 1) ? [...listNames(winners), " tied..."] : [winners[0], " wins! 🎉"]),
+        preliminary: <Name,>(winners: readonly Name[]) =>
+          ((winners.length > 1) ? [...listNames(winners), " are tied."] : [winners[0], " is leading 👀"]),
       },
       tableHeader: {
         round: (round: number) => `R${round}`,
@@ -73,7 +84,11 @@ export const copy = {
     // blurred past reading, and only there to look like a prompt; the real
     // next prompt isn't drawn until this one is scored or skipped.
     nextCardPlaceholder: "Next prompt",
+    // Under the last prompt, beside an empty bowl.
+    emptyBowl: "Empty!",
     wordsLeft: (count: number) => `${plural(count, "prompt", "prompts")} left`,
+    // Under the turn, on computers: the arrow keys skip and score.
+    keysHint: "Or press ← to skip, → when they got it",
   },
   gameSetup: {
     collectWordsFromPhonesLabel: "Allow prompts from other devices?",

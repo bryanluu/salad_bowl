@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, type CSSProperties } from "react"
 import { ArrowLeft, ArrowRight, ChevronsLeftRight } from "lucide-react"
 import { iconSize } from "./iconSize.ts"
 import type { Round, Team, Word } from "../types.ts"
 import { copy } from "../copy/en.ts"
+import { assetUrl } from "../assets.ts"
 import { useKeyPress } from "../hooks/useKeyPress.ts"
 import { interpolateColor, colorToRgbString, hexToColor, type Color } from "../colors/interpolateColor.ts"
 import { flags } from "../flags.ts"
@@ -64,6 +65,13 @@ function formatTime(totalSeconds: number): string {
 // is game state, so none of it needs to live in GameplayScreen. Only the
 // bowl/team/timer values to display, and onSkip/onWin to report a
 // decision, cross the boundary.
+// The prompt's longest word, in letters, for the card to size its text by
+// (see .word-card__word), so a long word shrinks instead of breaking.
+function fitWord(word: string): CSSProperties {
+  const longest = Math.max(1, ...word.split(/\s+/).map((part) => part.length))
+  return { "--longest": longest } as CSSProperties
+}
+
 function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, onWin, onSkipBlocked, swipeCard = flags.swipeCard }: TurnScreenProps) {
   const inPlay = Boolean(currentWord) // only false when bowl is empty
   const [knobOffsetX, setKnobOffsetX] = useState<number | undefined>(undefined)
@@ -233,6 +241,9 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
   function beginDrag(event: React.PointerEvent) {
     if (!inPlay) return
     if (event.pointerType !== "touch" || !event.isPrimary) return
+    // The swipe card moves like a real card, so a drag starts only on it,
+    // not on the screen around it. The knob's drag starts anywhere.
+    if (swipeCard && !wordCardRef.current?.contains(event.target as Node)) return
     dragStartXRef.current = event.clientX
   }
 
@@ -346,7 +357,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
           screen reader announces the new prompt whenever it changes on
           skip/win, without announcing anything on the color-only
           className changes above (those don't touch this text node). */}
-      <p className="word-card__word" role="status">{currentWord}</p>
+      <p className="word-card__word" role="status" style={fitWord(currentWord ?? "")}>{currentWord}</p>
     </div>
   )
 
@@ -354,11 +365,11 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
     <section
       className={swipeCard ? "screen turn-stage turn-stage--swipe" : "screen turn-stage"}
       aria-label={copy.gameplay.title}
-      // Handlers live on the whole screen, not just word-card/turn-controls
-      // — deliberately: the swipe surface should cover as much of the
-      // screen as a player would realistically swipe from, not just the
-      // card itself. A tap up in the meta/timer area with no drag is a
-      // no-op either way, so this doesn't risk misfiring.
+      // Handlers live on the whole screen, so a drag keeps going when the
+      // finger leaves the card. With the knob, a drag can also start
+      // anywhere a player would realistically swipe from; with the swipe
+      // card, only on the card (see beginDrag). A tap up in the meta/timer
+      // area with no drag is a no-op either way.
       onPointerDown={beginDrag}
       onPointerMove={swipeCard ? dragCard : followCursor}
       onPointerUp={swipeCard ? releaseCard : undefined}
@@ -382,10 +393,14 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
           {/* The deck's next card, under the prompt: dragging the prompt
               uncovers it, and the next prompt comes forward from it. Its
               text is a blurred placeholder (the next prompt isn't drawn
-              yet), and on the last prompt there's no next card. */}
-          {bowlLength > 0 &&
-            <div className="word-card word-card--next" aria-hidden="true">
+              yet). On the last prompt, an empty bowl takes its place. */}
+          {bowlLength > 0
+            ? <div className="word-card word-card--next" aria-hidden="true">
               <p className="word-card__word">{copy.gameplay.nextCardPlaceholder}</p>
+            </div>
+            : <div className="word-card word-card--next word-card--empty" aria-hidden="true">
+              <img className="word-card__empty-bowl" src={assetUrl("logo-empty.svg")} alt="" draggable={false} />
+              <p className="word-card__empty-text">{copy.gameplay.emptyBowl}</p>
             </div>}
           {wordCard}
           {thrownCards.map((card) => (
@@ -400,7 +415,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
                 "--to-rotate": `${card.direction * 30}deg`,
               } as React.CSSProperties}
             >
-              <p className="word-card__word">{card.word}</p>
+              <p className="word-card__word" style={fitWord(card.word)}>{card.word}</p>
             </div>
           ))}
         </div>
@@ -446,6 +461,8 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
       <p className="words-left">
         {copy.gameplay.wordsLeft(bowlLength + (currentWord ? 1 : 0))}
       </p>
+      {/* Only with a mouse (see .turn-keys): a phone has no arrow keys. */}
+      <p className="turn-keys">{copy.gameplay.keysHint}</p>
     </section>
   )
 }

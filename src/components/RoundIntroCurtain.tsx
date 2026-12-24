@@ -1,6 +1,7 @@
 import { copy } from "../copy/en.ts"
 import type { Round } from "../types.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
+import { useQuietFocus } from "../hooks/useQuietFocus.ts"
 
 type RoundIntroCurtainProps = {
   round: Round
@@ -20,6 +21,7 @@ type RoundIntroCurtainProps = {
 // cards are composed.
 function RoundIntroCurtain({ round, nextTeamName, onBegin }: RoundIntroCurtainProps) {
   const { play } = useSoundEffects()
+  const quietFocus = useQuietFocus()
   const { label, instructions } = copy.gameplay.round[round]
 
   return (
@@ -38,7 +40,7 @@ function RoundIntroCurtain({ round, nextTeamName, onBegin }: RoundIntroCurtainPr
         {copy.gameplay.roundCurtain.readyPrompt(nextTeamName)}
       </p>
 
-      <button className="btn btn--primary" type="button" onClick={() => { play("tap"); onBegin() }} autoFocus>
+      <button className="btn btn--primary" type="button" onClick={() => { play("tap"); onBegin() }} autoFocus {...quietFocus}>
         {copy.gameplay.roundCurtain.beginButton}
       </button>
     </section>
