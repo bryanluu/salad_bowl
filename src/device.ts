@@ -12,3 +12,9 @@ export function isPhone(userAgent: string): boolean {
 export const thisDevice = typeof navigator !== "undefined" && isPhone(navigator.userAgent)
   ? "this phone"
   : "this device"
+
+// What pressing a button is called: "tap" on touch screens (phones and
+// tablets), "click" with a mouse or trackpad. Goes by the main pointer, so a
+// laptop with a touch screen still says "click".
+export const press: "tap" | "click" =
+  typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? "tap" : "click"

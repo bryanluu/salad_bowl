@@ -1,14 +1,15 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { Round } from "../types.ts"
 import { copy } from "../copy/en.ts"
-import { useTimer } from "../hooks/useTimer.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
-// How long a player must hold the continue button before it fires. Chosen
-// to comfortably outlast the stray follow-up tap that lands here right
-// after a win-swipe release on TurnScreen — the bug this button redesign
-// exists to fix.
-const HOLD_SECONDS = 3
+// Starting the next turn takes two presses, so a stray tap can't start it:
+// a player still swiping when time runs out can land a tap here. The first
+// press arms the button, and the second, within ARMED_MS, confirms.
+const ARMED_MS = 3000
+// Presses this soon after the curtain appears are ignored, as they belong
+// to the swipe or tap that ended the turn rather than to this button.
+const IGNORE_FIRST_MS = 500
 
 type TurnCurtainProps = {
   // How many words the team that just played won this turn.
@@ -19,8 +20,8 @@ type TurnCurtainProps = {
   roundEnded: boolean,
   // The round number that just finished
   round: Round
-  // Fired when the player taps "Go". The caller decides what that means
-  // (close the curtain, start the next turn's timer, etc.) — no state
+  // Fired when the player confirms the button. The caller decides what that
+  // means (close the curtain, start the next turn's timer, etc.) — no state
   // transition is wired up here.
   onNext: () => void
 }
@@ -31,49 +32,47 @@ type TurnCurtainProps = {
 // for the gameplay screen's content the same way, rather than overlaying it.
 function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: TurnCurtainProps) {
   const { play } = useSoundEffects()
-  const [isHolding, setIsHolding] = useState(false)
-  // 1s-granularity countdown reused as the hold's authoritative clock: the
-  // fill's CSS transition is purely decorative, so onNext firing depends on
-  // this timer, not on the animation completing (which prefers-reduced-motion
-  // or a dropped frame could otherwise suppress).
-  const { timeLeft, startTimer, stopTimer, resetTimer } = useTimer(HOLD_SECONDS, function holdComplete() {
+  const [armed, setArmed] = useState(false)
+  const shownAt = useRef<number | null>(null)
+
+  useEffect(function noteWhenShown() {
+    shownAt.current = Date.now()
+  }, [])
+
+  // Disarms if the second press doesn't come, so a lone stray tap doesn't
+  // leave the button one tap from starting the turn. Leaving the app
+  // disarms it at once: iPhones freeze timers in hidden pages, so the button
+  // would otherwise still be armed on return.
+  useEffect(function disarmAfterAWhile() {
+    if (!armed) return
+    const timer = window.setTimeout(() => setArmed(false), ARMED_MS)
+    function disarmIfHidden() {
+      if (document.visibilityState === "hidden") setArmed(false)
+    }
+    document.addEventListener("visibilitychange", disarmIfHidden)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener("visibilitychange", disarmIfHidden)
+    }
+  }, [armed])
+
+  function confirm() {
     play("tap")
     onNext()
-  })
-
-  function beginHold(event: React.PointerEvent) {
-    if (!event.isPrimary) return
-    setIsHolding(true)
-    startTimer()
   }
 
-  // Releasing early resets rather than pauses — a half-charged button
-  // carrying over to the next press would misrepresent how long *this*
-  // hold has to go.
-  function cancelHold(event: React.PointerEvent) {
-    if (!event.isPrimary || !isHolding) return
-    setIsHolding(false)
-    stopTimer()
-    resetTimer()
-  }
-
-  // Keyboard/screen-reader users never went through the swipe gesture that
-  // causes the mis-tap this hold exists to prevent, and a fixed-duration
-  // key-hold isn't a reliable or accessible interaction anyway — so Enter/
-  // Space stay instant. A keyboard-activated click reports detail 0; a real
-  // mouse or touch click always reports detail >= 1. That's the only signal
-  // used here to tell them apart, so a quick pointer tap (which also cancels
-  // its own hold via onPointerUp above) is never mistaken for a keyboard
-  // confirm.
+  // Keyboard users never went through the swipe that causes the stray tap,
+  // so Enter and Space stay instant. A keyboard-activated click reports
+  // detail 0; a real mouse or touch click always reports detail >= 1.
   function handleClick(event: React.MouseEvent) {
-    if (event.detail === 0) {
-      play("tap")
-      onNext()
-    }
+    if (event.detail === 0) return confirm()
+    if (shownAt.current === null || Date.now() - shownAt.current < IGNORE_FIRST_MS) return
+    if (armed) return confirm()
+    setArmed(true)
   }
 
-  const continueLabel = isHolding
-    ? copy.gameplay.turnCurtain.holdingLabel(timeLeft)
+  const continueLabel = armed
+    ? copy.gameplay.turnCurtain.pressAgainButton(roundEnded)
     : copy.gameplay.turnCurtain.goButton(roundEnded)
 
   return (
@@ -96,18 +95,12 @@ function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: 
       }
 
       <button
-        className={`btn turn-curtain__continue${isHolding ? " turn-curtain__continue--holding" : ""}`}
-        style={{ "--hold-duration": `${HOLD_SECONDS * 1000}ms` } as React.CSSProperties}
+        className={`btn turn-curtain__continue${armed ? " turn-curtain__continue--armed" : ""}`}
         type="button"
-        onPointerDown={beginHold}
-        onPointerUp={cancelHold}
-        onPointerCancel={cancelHold}
-        onPointerLeave={cancelHold}
         onClick={handleClick}
         autoFocus
       >
-        <span className="turn-curtain__continue-fill" aria-hidden="true" />
-        <span className="turn-curtain__continue-label">{continueLabel}</span>
+        {continueLabel}
       </button>
     </section>
   )
