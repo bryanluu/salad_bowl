@@ -836,6 +836,16 @@ button.footer__logo {
   gap: var(--space-3);
 }
 
+.flags__debug {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.flags__debug-title {
+  font-size: var(--fs-lg);
+}
+
 .flags__back {
   color: var(--color-accent-strong);
   text-align: center;

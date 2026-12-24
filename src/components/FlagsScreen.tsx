@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import { copy } from "../copy/en.ts"
+import DebugLogPanel from "./DebugLogPanel.tsx"
 import {
-  buildDefaults, flagNames, readDraft, readOverrides, saveDraft, saveOverrides, type FlagName, type Flags,
+  buildDefaults, flags, flagNames, readDraft, readOverrides, saveDraft, saveOverrides, type FlagName, type Flags,
 } from "../flags.ts"
 
 type FlagsScreenProps = {
@@ -114,6 +115,8 @@ function FlagsScreen({
           {copy.flags.resetAllButton}
         </button>
       </div>
+
+      {flags.debug && <DebugLogPanel />}
 
       <a className="flags__back" href={import.meta.env.BASE_URL}>{copy.flags.backLink}</a>
     </section>

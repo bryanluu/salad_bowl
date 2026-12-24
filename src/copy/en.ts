@@ -192,6 +192,18 @@ export const copy = {
     saveFailed: "Couldn't save: this browser's storage is off.",
     reloading: "Saved. Reloading…",
     backLink: "Back to the game",
+    // Only with the debug flag on (src/debug/).
+    debugLog: {
+      title: "Debug log",
+      count: (entries: number) => `${plural(entries, "entry", "entries")} recorded on this device.`,
+      downloadButton: "Download",
+      copyButton: "Copy",
+      clearButton: "Clear",
+      clearConfirm: "Clear the debug log on this device?",
+      copied: "Copied.",
+      copyFailed: "Couldn't copy: try Download instead.",
+      cleared: "Cleared.",
+    },
   },
   // The page a guest's phone opens from the host's QR code, join link or code.
   guest: {
