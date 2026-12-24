@@ -44,7 +44,7 @@ function GuestScreen({ code, saveDelay, recheckDelay, onJoin, fromStart = false 
   const [attempt, setAttempt] = useState(0)
 
   const returnButton = fromStart &&
-    <button className="btn btn--secondary" type="button" onClick={() => { play("tap"); openAfterTap(startUrl()) }}>
+    <button className="btn btn--outline-danger" type="button" onClick={() => { play("tap"); openAfterTap(startUrl()) }}>
       {copy.guest.returnButton}
     </button>
 

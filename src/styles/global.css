@@ -308,6 +308,18 @@ button.footer__logo {
   background: var(--color-accent-soft);
 }
 
+/* Like the outline, in red: for leaving, so it isn't pressed casually. */
+.btn--outline-danger {
+  color: var(--color-danger);
+  background: var(--color-surface);
+  border-color: var(--color-danger);
+  box-shadow: inset 0 0 0 1px var(--color-danger);
+}
+
+.btn--outline-danger:hover {
+  background: var(--color-danger-soft);
+}
+
 .btn--icon {
   width: auto;
   padding: var(--space-2);
