@@ -653,6 +653,12 @@ button.footer__logo {
   min-width: 0;
   overflow-wrap: break-word;
   text-align: left;
+  /* As the card will show it, in its font and capitals, so the list is a
+     preview of the game: the case typed isn't kept. */
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
 }
 
 .word-list__edit:hover {
