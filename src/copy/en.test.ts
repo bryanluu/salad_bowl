@@ -50,4 +50,11 @@ describe("the turn curtain's button", () => {
     expect(copy.gameplay.turnCurtain.pressAgainButton(false)).toBe("Click again to go")
     expect(copy.gameplay.turnCurtain.pressAgainButton(true)).toBe("Click again to continue")
   })
+
+  it("lists tied teams with \"and\"", () => {
+    const { results } = copy.gameplay.scoreboard
+    expect(results.preliminary(["Red", "Blue"])).toBe("Red and Blue are tied.")
+    expect(results.final(["Red", "Blue", "Green"])).toBe("Red, Blue and Green tied...")
+    expect(results.final(["Red"])).toBe("Red wins! 🎉")
+  })
 })

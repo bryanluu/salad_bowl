@@ -148,6 +148,7 @@ describe("ScoreboardScreen", () => {
     expect(redRow).toHaveClass("is-tied")
     expect(blueRow).not.toHaveClass("is-tied")
     expect(greenRow).toHaveClass("is-tied")
+    expect(screen.getByText("Red Team and Green Team tied...")).toBeInTheDocument()
 
     expect(
       screen.getByRole("button", { name: copy.gameplay.scoreboard.button.newGame })

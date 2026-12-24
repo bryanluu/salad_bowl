@@ -5,11 +5,15 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`
 }
 
-// "Cats", "Cats and Dogs", or "Cats, Dogs and Mice", each in quotes.
+// Cats, Cats and Dogs, or Cats, Dogs and Mice.
+function listNames(names: readonly string[]): string {
+  if (names.length <= 1) return names.join("")
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
+}
+
+// The same, each in quotes: "Cats" and "Dogs".
 function listWords(words: readonly string[]): string {
-  const quoted = words.map((word) => `"${word}"`)
-  if (quoted.length <= 1) return quoted.join("")
-  return `${quoted.slice(0, -1).join(", ")} and ${quoted[quoted.length - 1]}`
+  return listNames(words.map((word) => `"${word}"`))
 }
 
 export const copy = {
@@ -44,8 +48,8 @@ export const copy = {
         newGame: "New game",
       },
       results: {
-        final: (winners: string[]) => ((winners.length > 1) ? winners.join(", ") + " tied..." : `${winners[0]} wins! 🎉`),
-        preliminary: (winners: string[]) => ((winners.length > 1) ? winners.join(", ") + " are tied." : `${winners[0]} is leading 👀`),
+        final: (winners: string[]) => ((winners.length > 1) ? `${listNames(winners)} tied...` : `${winners[0]} wins! 🎉`),
+        preliminary: (winners: string[]) => ((winners.length > 1) ? `${listNames(winners)} are tied.` : `${winners[0]} is leading 👀`),
       },
       tableHeader: {
         round: (round: number) => `R${round}`,
