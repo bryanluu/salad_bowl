@@ -24,6 +24,8 @@
   --color-warning-strong: #664d03;
 
   --color-danger: #c1443c;
+  /* The last prompt's wall: neither a skip (red) nor a win (green). */
+  --color-blocked: #e8833a;
   /* "Skip" */
   --color-danger-soft: #f6e6e4;
 

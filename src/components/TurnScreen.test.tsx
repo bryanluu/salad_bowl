@@ -62,7 +62,9 @@ describe("TurnScreen", () => {
     expect(onWin).toHaveBeenCalledTimes(1)
   })
 
-  it("disables the skip button on the last word but keeps got-it enabled", () => {
+  it.each([false, true])("bumps into a wall when Skip is pressed on the last word (swipe card: %s)", (swipeCard) => {
+    const onSkip = vi.fn()
+    const onSkipBlocked = vi.fn()
     render(
       <TurnScreen
         round={1}
@@ -70,13 +72,45 @@ describe("TurnScreen", () => {
         timeLeft={60}
         currentWord="Banana"
         bowlLength={0}
-        onSkip={vi.fn()}
+        onSkip={onSkip}
         onWin={vi.fn()}
+        onSkipBlocked={onSkipBlocked}
+        swipeCard={swipeCard}
       />
     )
 
-    expect(screen.getByRole("button", { name: new RegExp(copy.gameplay.skipButton) })).toBeDisabled()
+    const skip = screen.getByRole("button", { name: new RegExp(copy.gameplay.skipButton) })
+    // Pressable, so the attempt gets feedback, but announced as unavailable.
+    expect(skip).toHaveAttribute("aria-disabled", "true")
+    fireEvent.click(skip)
+
+    expect(onSkipBlocked).toHaveBeenCalledTimes(1)
+    expect(onSkip).not.toHaveBeenCalled()
+    expect(screen.getByRole("status")).toHaveTextContent("Banana")
     expect(screen.getByRole("button", { name: new RegExp(copy.gameplay.gotItButton) })).toBeEnabled()
+  })
+
+  it("bumps into a wall when the left arrow is released on the last word", () => {
+    const onSkip = vi.fn()
+    const onSkipBlocked = vi.fn()
+    render(
+      <TurnScreen
+        round={1}
+        team={team}
+        timeLeft={60}
+        currentWord="Banana"
+        bowlLength={0}
+        onSkip={onSkip}
+        onWin={vi.fn()}
+        onSkipBlocked={onSkipBlocked}
+        swipeCard={false}
+      />
+    )
+    fireEvent.keyDown(window, { key: "ArrowLeft" })
+    fireEvent.keyUp(window, { key: "ArrowLeft" })
+
+    expect(onSkipBlocked).toHaveBeenCalledTimes(1)
+    expect(onSkip).not.toHaveBeenCalled()
   })
 
   it("disables both buttons once the bowl is empty and no word is in play", () => {
@@ -110,6 +144,37 @@ describe("TurnScreen", () => {
     }
 
     const touch = { pointerType: "touch", isPrimary: true } as const
+
+    it("ends the knob's drag at the skip threshold on the last word, bumping once", () => {
+      mockRailWidth(300)
+      const onSkipBlocked = vi.fn()
+      render(
+        <TurnScreen
+          round={1}
+          team={team}
+          timeLeft={60}
+          currentWord="Banana"
+          bowlLength={0}
+          onSkip={vi.fn()}
+          onWin={vi.fn()}
+          onSkipBlocked={onSkipBlocked}
+          swipeCard={false}
+        />
+      )
+      const stage = screen.getByRole("region", { name: copy.gameplay.title })
+      const knob = document.getElementById("control-knob")!
+
+      fireEvent.pointerDown(stage, { ...touch, clientX: 200 })
+      fireEvent.pointerMove(stage, { ...touch, clientX: 150 }) // short of 0.3 × 300
+      expect(knob.style.left).toBe("100px") // midpoint 150, 50 left
+      fireEvent.pointerMove(stage, { ...touch, clientX: 100 }) // past it
+
+      // Back to the middle, and the rest of the press is ignored.
+      expect(knob.style.left).toBe("")
+      fireEvent.pointerMove(stage, { ...touch, clientX: 20 })
+      expect(knob.style.left).toBe("")
+      expect(onSkipBlocked).toHaveBeenCalledTimes(1)
+    })
 
     it("forgets a touch that was cancelled before it moved", () => {
       mockRailWidth(300)
@@ -156,6 +221,7 @@ describe("TurnScreen", () => {
     function renderSwipeCard({ bowlLength = 4 } = {}) {
       const onSkip = vi.fn()
       const onWin = vi.fn()
+      const onSkipBlocked = vi.fn()
       mockCardWidth(300)
       render(
         <TurnScreen
@@ -166,11 +232,12 @@ describe("TurnScreen", () => {
           bowlLength={bowlLength}
           onSkip={onSkip}
           onWin={onWin}
+          onSkipBlocked={onSkipBlocked}
           swipeCard
         />
       )
       const stage = screen.getByRole("region", { name: copy.gameplay.title })
-      return { onSkip, onWin, stage }
+      return { onSkip, onWin, onSkipBlocked, stage }
     }
 
     function swipe(stage: HTMLElement, from: number, to: number) {
@@ -232,6 +299,31 @@ describe("TurnScreen", () => {
       expect(onWin).not.toHaveBeenCalled()
       expect(onSkip).not.toHaveBeenCalled()
       expect(card().style.transform).toBe("")
+    })
+
+    it("ends the last word's drag at the skip threshold: the card lets go and bumps", () => {
+      const { onSkip, onSkipBlocked, stage } = renderSwipeCard({ bowlLength: 0 })
+
+      fireEvent.pointerDown(stage, { ...touch, clientX: 250 })
+      fireEvent.pointerMove(stage, { ...touch, clientX: 200 }) // short of 90 px
+      // Resisting: 50 × 0.25. (Its orange tint needs the stylesheet's
+      // colours, which jsdom doesn't load.)
+      expect(card().style.transform).toMatch(/^translateX\(-12.5px\)/)
+      expect(onSkipBlocked).not.toHaveBeenCalled()
+      fireEvent.pointerMove(stage, { ...touch, clientX: 150 }) // past it
+
+      // It stops following the finger, and springs back.
+      expect(card().style.transform).toBe("")
+      fireEvent.pointerMove(stage, { ...touch, clientX: 0 })
+      expect(card().style.transform).toBe("")
+      fireEvent.pointerUp(stage, { ...touch, clientX: 0 })
+
+      expect(onSkipBlocked).toHaveBeenCalledTimes(1)
+      expect(onSkip).not.toHaveBeenCalled()
+
+      // A new drag can bump again.
+      swipe(stage, 250, 100)
+      expect(onSkipBlocked).toHaveBeenCalledTimes(2)
     })
 
     it("won't skip the last word, however far it's swiped", () => {
