@@ -654,9 +654,11 @@ button.footer__logo {
   overflow-wrap: break-word;
   text-align: left;
   /* As the card will show it, in its font and capitals, so the list is a
-     preview of the game: the case typed isn't kept. */
+     preview of the game: the case typed isn't kept. Medium, not the
+     card's bold, so a full list doesn't feel heavy (and the lightest
+     weight of it index.html loads). */
   font-family: var(--font-display);
-  font-weight: var(--fw-bold);
+  font-weight: var(--fw-medium);
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
