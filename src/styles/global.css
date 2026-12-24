@@ -654,11 +654,10 @@ button.footer__logo {
   overflow-wrap: break-word;
   text-align: left;
   /* As the card will show it, in its font and capitals, so the list is a
-     preview of the game: the case typed isn't kept. Medium, not the
-     card's bold, so a full list doesn't feel heavy (and the lightest
-     weight of it index.html loads). */
-  font-family: var(--font-display);
-  font-weight: var(--fw-medium);
+     preview of the game: the case typed isn't kept. Regular, like the
+     card, so a full list doesn't feel heavy. */
+  font-family: var(--font-prompt);
+  font-weight: var(--fw-regular);
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
@@ -941,12 +940,13 @@ button.footer__logo {
 }
 
 .word-card__word {
-  font-family: var(--font-display);
-  /* Small enough for the longest word to fit a line: the font's capitals
-     average 0.5 to 0.62em, so 0.66em each leaves room. A word of M's and
+  font-family: var(--font-prompt);
+  /* Small enough for the longest word to fit a line: Fredoka's capitals
+     average 0.51 to 0.65em, so 0.7em each leaves room. A word of M's and
      W's can still need break-word below. */
-  font-size: min(var(--fs-word), 100cqi / (var(--longest, 1) * 0.66));
-  font-weight: var(--fw-bold);
+  font-size: min(var(--fs-word), 100cqi / (var(--longest, 1) * 0.7));
+  /* Regular, like the prompt lists: bold felt heavy. */
+  font-weight: var(--fw-regular);
   letter-spacing: -0.01em;
   text-align: center;
   text-transform: uppercase;
