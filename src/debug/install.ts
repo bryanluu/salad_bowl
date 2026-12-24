@@ -7,7 +7,7 @@
 // and fetch is wrapped to time requests, returning exactly what the real
 // fetch returns.
 
-import { clearLog, readLog, record, saveNow, type DebugEntry } from "./debugLog.ts"
+import { clearLog, markSaved, readLog, record, saveNow, type DebugEntry } from "./debugLog.ts"
 import { restoreCheckpoint, summary, timeline } from "./report.ts"
 import { flags } from "../flags.ts"
 
@@ -38,6 +38,7 @@ export function downloadLog(): void {
   link.href = URL.createObjectURL(blob)
   link.download = `salad-bowl-debug-${new Date().toISOString().replace(/[:.]/g, "-")}.json`
   link.click()
+  markSaved()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 

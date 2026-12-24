@@ -23,10 +23,14 @@ export type DebugEntry = {
 }
 
 export const STORAGE_KEY = "salad-bowl:debug-log"
-// Two games are kept: the one in progress and the one before.
-const GAMES_KEPT = 2
-// And never more entries than this, whatever the games.
-export const MAX_ENTRIES = 3000
+// The number of the last entry taken off the device (downloaded or copied).
+export const SAVED_KEY = "salad-bowl:debug-log-saved"
+// The last ten games are kept, in case a download is forgotten: about
+// 50 to 100 KB a game, with its checkpoints' saves.
+export const GAMES_KEPT = 10
+// And never more entries than this, whatever the games (a game is about
+// 300 to 500).
+export const MAX_ENTRIES = 8000
 // Writes wait for this long without a new entry...
 const QUIET_MS = 2000
 // ...but no longer than this after the first unsaved one.
@@ -146,9 +150,32 @@ export function clearLog(): void {
   entries = []
   try {
     localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(SAVED_KEY)
   } catch {
     // Nothing to clear.
   }
+}
+
+// Notes that the log so far has been downloaded or copied.
+export function markSaved(): void {
+  const log = loaded()
+  try {
+    if (log.length > 0) localStorage.setItem(SAVED_KEY, String(log[log.length - 1].n))
+  } catch {
+    // Without it, the flags page counts these games as not downloaded.
+  }
+}
+
+// How many games started since the log was last downloaded or copied: the
+// ones only this device has.
+export function gamesSinceSaved(): number {
+  let savedThrough = -1
+  try {
+    savedThrough = Number(localStorage.getItem(SAVED_KEY) ?? -1)
+  } catch {
+    // Count them all.
+  }
+  return loaded().filter((entry) => entry.type === "game-start" && !entry.resumed && entry.n > savedThrough).length
 }
 
 // Tests: forget what's in memory, so the next read comes from storage.

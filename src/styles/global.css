@@ -842,6 +842,11 @@ button.footer__logo {
   gap: var(--space-3);
 }
 
+.flags__debug-unsaved {
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
 .flags__debug-title {
   font-size: var(--fs-lg);
 }

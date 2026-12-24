@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { clearLog, forgetLoadedLog, MAX_ENTRIES, readLog, record, saveNow, STORAGE_KEY } from "./debugLog.ts"
+import {
+  clearLog, forgetLoadedLog, GAMES_KEPT, gamesSinceSaved, markSaved, MAX_ENTRIES, readLog, record, saveNow, STORAGE_KEY,
+} from "./debugLog.ts"
 import { setFlag } from "../test/flags.ts"
 
 describe("debugLog", () => {
@@ -83,14 +85,33 @@ describe("debugLog", () => {
     expect(readLog().map((entry) => entry.type)).toEqual(["screen", "loaded", "screen"])
   })
 
-  it("keeps the game in progress and the one before", () => {
-    for (const game of [1, 2, 3]) {
+  it("keeps the last GAMES_KEPT games, a resumed game counting as the same one", () => {
+    const last = GAMES_KEPT + 2
+    for (let game = 1; game <= last; game++) {
       record("game-start", { game })
       record("prompt", { word: `Word ${game}` })
     }
-    record("game-start", { game: 3, resumed: true })
+    record("game-start", { game: last, resumed: true })
 
-    expect(readLog().filter((entry) => entry.type === "game-start").map((entry) => entry.game)).toEqual([2, 3, 3])
+    const games = readLog().filter((entry) => entry.type === "game-start").map((entry) => entry.game)
+    expect(games[0]).toBe(3)
+    expect(games).toHaveLength(GAMES_KEPT + 1)
+  })
+
+  it("counts the games not yet downloaded or copied", () => {
+    record("game-start", { game: 1 })
+    record("game-start", { game: 2 })
+    expect(gamesSinceSaved()).toBe(2)
+
+    markSaved()
+    expect(gamesSinceSaved()).toBe(0)
+
+    record("game-start", { game: 2, resumed: true })
+    record("game-start", { game: 3 })
+    expect(gamesSinceSaved()).toBe(1)
+
+    clearLog()
+    expect(gamesSinceSaved()).toBe(0)
   })
 
   it("keeps at most the newest MAX_ENTRIES", () => {

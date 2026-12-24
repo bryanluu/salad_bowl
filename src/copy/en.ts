@@ -196,6 +196,10 @@ export const copy = {
     debugLog: {
       title: "Debug log",
       count: (entries: number) => `${plural(entries, "entry", "entries")} recorded on this device.`,
+      // Games not yet downloaded or copied, of the last `kept` this device keeps.
+      unsavedGames: (games: number, kept: number) => games === 0
+        ? "Every game is downloaded."
+        : `${plural(games, "game", "games")} not downloaded yet. Only the last ${kept} are kept.`,
       downloadButton: "Download",
       copyButton: "Copy",
       clearButton: "Clear",

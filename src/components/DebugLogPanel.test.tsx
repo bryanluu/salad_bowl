@@ -42,6 +42,19 @@ describe("DebugLogPanel", () => {
     expect(screen.getByRole("button", { name: debugLog.downloadButton })).toBeEnabled()
   })
 
+  it("says how many games aren't downloaded yet, until they are", () => {
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => { })
+    vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:log", revokeObjectURL: () => { } })
+    record("game-start", { game: 1 })
+    record("game-start", { game: 2 })
+    render(<DebugLogPanel />)
+    expect(screen.getByText(debugLog.unsavedGames(2, 10))).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: debugLog.downloadButton }))
+
+    expect(screen.getByText(debugLog.unsavedGames(0, 10))).toBeInTheDocument()
+  })
+
   it("copies the log as JSON", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } })
@@ -51,6 +64,7 @@ describe("DebugLogPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: debugLog.copyButton }))
 
     expect(await screen.findByText(debugLog.copied)).toBeInTheDocument()
+    expect(screen.getByText(debugLog.unsavedGames(0, 10))).toBeInTheDocument()
     expect(JSON.parse(writeText.mock.calls[0][0] as string)).toEqual(readLog())
   })
 

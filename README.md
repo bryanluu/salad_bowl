@@ -143,10 +143,13 @@ only records. With the flag off, nothing is recorded or stored.
   a full game save at each checkpoint; reloads and what they came back to;
   each server request's status and time (not what was sent); errors; the
   page hiding; the wake lock; going offline. See `src/debug/`.
-- **Where:** `localStorage` key `salad-bowl:debug-log`, up to two games or
-  3,000 entries.
+- **Where:** `localStorage` key `salad-bowl:debug-log`: the last 10 games, up
+  to 8,000 entries (50 to 100 KB a game). Safari clears a site's storage after
+  7 days without a visit, unless it's on the Home Screen, so download it
+  before then.
 - **Getting it off the phone:** the flags page (`?flags`) has a Debug log
-  section, to download it as JSON, copy it, or clear it.
+  section, to download it as JSON, copy it, or clear it. It says how many
+  games haven't been downloaded or copied yet.
 - **Reading it,** in the browser console (Safari's Web Inspector, for an
   iPhone):
   - `saladBowlDebug.timeline()` prints the game as lines like
