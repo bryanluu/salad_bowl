@@ -4,6 +4,7 @@ import { iconSize } from "./iconSize.ts"
 import type { Round, Team, Word } from "../types.ts"
 import { copy } from "../copy/en.ts"
 import { assetUrl } from "../assets.ts"
+import { record } from "../debug/debugLog.ts"
 import { useKeyPress } from "../hooks/useKeyPress.ts"
 import { interpolateColor, colorToRgbString, hexToColor, type Color } from "../colors/interpolateColor.ts"
 import { flags } from "../flags.ts"
@@ -154,6 +155,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
   // following the finger and springs back as it bumps, so the skip reads
   // as refused. The rest of the press is ignored (a new press can try again).
   function hitWall() {
+    record("input", { action: "wall", via: swipeCard ? "swipe" : "knob" })
     dragStartXRef.current = undefined
     cardXRef.current = 0
     const card = wordCardRef.current
@@ -214,6 +216,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
   // word underneath the player.
   useEffect(function handleSkipKeyRelease() {
     if (prevLeftPressed.current && !leftPressed) {
+      record("input", { action: "skip", via: "key" })
       skipRef.current()
     }
     prevLeftPressed.current = leftPressed
@@ -222,6 +225,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
   // Mirrors handleSkipKeyRelease above, for ArrowRight/onWin.
   useEffect(function handleWinKeyRelease() {
     if (prevRightPressed.current && !rightPressed) {
+      record("input", { action: "win", via: "key" })
       winRef.current()
     }
     prevRightPressed.current = rightPressed
@@ -298,6 +302,8 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
 
     // Check if swipe was sufficient to count as a deliberate gesture,
     // rather than firing on any small nudge of the knob.
+    const action = knobOffsetX >= midpoint + threshold ? "win" : knobOffsetX <= midpoint - threshold ? "skip" : "none"
+    record("input", { action, via: "knob", dx: knobOffsetX - midpoint })
     if (knobOffsetX >= midpoint + threshold) onWin()
     if (knobOffsetX <= midpoint - threshold) onSkip()
 
@@ -337,6 +343,8 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
     if (card) card.style.transition = ""
 
     const threshold = swipeThreshold * cardWidth()
+    const action = x >= threshold ? "win" : x <= -threshold && bowlLength > 0 ? "skip" : "none"
+    record("input", { action, via: "swipe", dx: x })
     if (x >= threshold) return throwCard(1, x)
     if (x <= -threshold && bowlLength > 0) return throwCard(-1, x)
     placeCard(0)
@@ -428,7 +436,10 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
         <button
           className={`turn-controls__side turn-controls__side--skip${bowlLength === 0 ? " turn-controls__side--blocked" : ""}${inPlay && bowlLength > 0 && leftPressed ? " turn-controls__side--active" : ""}`}
           type="button"
-          onClick={() => skip()}
+          onClick={() => {
+            record("input", { action: "skip", via: "button" })
+            skip()
+          }}
           disabled={!inPlay}
           // Still pressable on the last prompt, to bump into the wall, but
           // announced as unavailable.
@@ -451,7 +462,11 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
         <button
           className={`turn-controls__side turn-controls__side--pass${inPlay && rightPressed ? " turn-controls__side--active" : ""}`}
           type="button"
-          onClick={swipeCard ? () => throwCard(1, 0) : onWin}
+          onClick={() => {
+            record("input", { action: "win", via: "button" })
+            if (swipeCard) throwCard(1, 0)
+            else onWin()
+          }}
           disabled={!inPlay}
         >
           {copy.gameplay.gotItButton} <ArrowRight size={iconSize} aria-hidden="true" />

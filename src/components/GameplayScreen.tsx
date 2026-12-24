@@ -11,6 +11,7 @@ import ScoreboardScreen from "./ScoreboardScreen.tsx"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { SAVE_VERSION, saveGame, setPlaying } from "../persistence/gameStorage.ts"
 import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
+import { record } from "../debug/debugLog.ts"
 
 type Bowl = Word[]
 type Turn = number
@@ -91,6 +92,17 @@ function GameplayScreen({
   // the scoreboard, and on unmount.
   useWakeLock(inPlay)
 
+  // Debug mode (src/debug/): the game as it starts, with its team order and
+  // bowl, then each prompt as it's shown. Nothing without the debug flag.
+  useEffect(function recordGameStart() {
+    record("game-start", initialState
+      ? { resumed: true, round: initialState.round, config, teams }
+      : { resumed: false, config, teams, bowl: [...source.getWords()] })
+  }, [config, teams, source, initialState])
+  useEffect(function recordPromptShown() {
+    if (currentWord) record("prompt", { word: currentWord, bowlLeft: bowl.length, round, team: team.name })
+  }, [currentWord, bowl.length, round, team.name])
+
   // Start/stop the turn timer based on whether there's a word in play.
   // Deliberately keyed on the `inPlay` boolean rather than `currentWord` or
   // `timeLeft`, so swapping words within a turn (skip/win) or ticking down
@@ -157,7 +169,7 @@ function GameplayScreen({
       (bowl.length > 0 && currentWord === undefined && !roundJustEnded)
     if (!atCheckpoint) return
 
-    saveGame({
+    const save = {
       version: SAVE_VERSION,
       config,
       sourceWords: [...source.getWords()],
@@ -170,7 +182,9 @@ function GameplayScreen({
       scores,
       turnEnded,
       roundJustEnded,
-    })
+    }
+    saveGame(save)
+    record("checkpoint", { save })
   }, [turnEnded, roundJustEnded, bowl, currentWord, round, turn, teams, wonWords, scores, config, source])
 
   // Tells App, through storage, whether a reload now would interrupt a turn
@@ -181,6 +195,7 @@ function GameplayScreen({
   }, [inTurn])
 
   function startTurn() {
+    record("turn-start", { round, team: team.name })
     resetTimer()
     startTimer()
     setWonWords({ ...wonWords, onTurn: [] })
@@ -192,6 +207,7 @@ function GameplayScreen({
 
   function startRound() {
     const { word, remaining } = pickWord(source.getWords())
+    record("round-start", { round, team: team.name })
 
     setBowlState({ bowl: remaining, currentWord: word })
     // Full reset, not just onTurn: a new round means no team carries over
@@ -212,6 +228,7 @@ function GameplayScreen({
   // doesn't advance turns pointlessly.
   function handleTimerExpiry() {
     if (currentWord) {
+      record("expiry", { word: currentWord, team: team.name, round })
       // Plays regardless of whatever else might be sounding right now
       // (e.g. a word won on this exact second) — sounds are independent,
       // not priority-ranked, so this and a `win` sting really can overlap.
@@ -260,6 +277,7 @@ function GameplayScreen({
     // swap that never happened either.
     if (!word) return
 
+    record("skip", { word: currentWord, team: team.name, round, timeLeft })
     setBowlState({ bowl: remaining, currentWord: word })
     play("skip")
   }
@@ -276,6 +294,7 @@ function GameplayScreen({
         return { ...team, rounds: [...team.rounds, wordsWonByTeam] }
       })
     setScores(newScores)
+    record("round-end", { round, scores: newScores.map((s) => ({ team: s.name, rounds: s.rounds })) })
   }
 
   function prepareRound() {
@@ -302,7 +321,10 @@ function GameplayScreen({
     // ScoreboardScreen).
     play("round")
 
-    if (round === 3) return
+    if (round === 3) {
+      record("game-end")
+      return
+    }
 
     advanceRound()
     prepareRound()
@@ -314,6 +336,7 @@ function GameplayScreen({
   // won, so the round ends here.
   function winWord(team: Team) {
     if (!currentWord) return
+    record("win", { word: currentWord, team: team.name, round, timeLeft })
 
     // Plays even on the round-ending word — the round sting (endRound)
     // layers on top of this one; the game's verdict (celebration/tie) is a
@@ -388,7 +411,10 @@ function GameplayScreen({
             bowlLength={bowl.length}
             onSkip={skipWord}
             onWin={() => winWord(team)}
-            onSkipBlocked={() => play("bump")}
+            onSkipBlocked={() => {
+              record("skip-blocked", { word: currentWord, team: team.name, round, timeLeft })
+              play("bump")
+            }}
           />
         )))
 }

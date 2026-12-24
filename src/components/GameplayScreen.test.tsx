@@ -7,6 +7,9 @@ import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
 import { isFinished, loadGame, wasPlaying } from "../persistence/gameStorage.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
 import { sounds } from "../sounds.ts"
+import { forgetLoadedLog, readLog, saveNow, STORAGE_KEY } from "../debug/debugLog.ts"
+import { restoreCheckpoint, timeline } from "../debug/report.ts"
+import { setFlag } from "../test/flags.ts"
 
 const teamA: Team = { id: "team-a", name: "Red Team", players: 2 }
 const teamB: Team = { id: "team-b", name: "Blue Team", players: 2 }
@@ -359,6 +362,65 @@ describe("GameplayScreen", () => {
     expect(screen.getByText(turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
     expect(bySound("buzzer")?.playCalls ?? 0).toBe(0)
     expect(bySound("tick")?.playCalls ?? 0).toBe(0)
+  })
+
+  // Debug mode (src/debug/): enough recorded to replay a game.
+  describe("debug log", () => {
+    beforeEach(() => {
+      localStorage.clear()
+      forgetLoadedLog()
+    })
+
+    // Team A wins Apple and skips Banana, then time runs out on Cherry.
+    function playATurn() {
+      renderWithSound(<GameplayScreen
+        config={buildConfig(3)}
+        source={buildSource(["Apple", "Banana", "Cherry"])}
+        onNewGame={vi.fn()}
+      />)
+      beginRound()
+      winCurrentWord()
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.gameplay.skipButton) }))
+      act(() => { vi.advanceTimersByTime(3 * 1000) })
+    }
+
+    it("records the game's start, each prompt, what happened to it, and each checkpoint", () => {
+      playATurn()
+
+      const log = readLog()
+      expect(log.map((entry) => entry.type)).toEqual([
+        "game-start", "checkpoint",
+        "round-start", "prompt", "input", "win", "prompt", "input", "skip", "prompt",
+        "expiry", "prompt", "checkpoint",
+      ])
+      expect(log[0]).toMatchObject({ resumed: false, bowl: ["Apple", "Banana", "Cherry"] })
+      expect(log.find((entry) => entry.type === "win")).toMatchObject({ word: "Apple", team: "Red Team", round: 1, timeLeft: 3 })
+      expect(log.find((entry) => entry.type === "input")).toMatchObject({ action: "win", via: "button" })
+      expect(log.find((entry) => entry.type === "skip")).toMatchObject({ word: "Banana", team: "Red Team" })
+      expect(log.find((entry) => entry.type === "expiry")).toMatchObject({ word: "Cherry", team: "Red Team" })
+      expect(timeline(log).join("\n")).toContain("Red Team Got it: APPLE")
+    })
+
+    it("can put a checkpoint back exactly as it was saved", () => {
+      playATurn()
+      const checkpoint = readLog().findLast((entry) => entry.type === "checkpoint")!
+      const saved = JSON.stringify(loadGame())
+      localStorage.clear()
+
+      expect(restoreCheckpoint(readLog(), checkpoint.n)).toBe(true)
+
+      expect(JSON.stringify(loadGame())).toBe(saved)
+    })
+
+    it("records nothing, and plays the same, without the debug flag", () => {
+      setFlag("debug", false)
+      playATurn()
+      saveNow()
+
+      expect(readLog()).toEqual([])
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+      expect(loadGame()?.wonWords["team-a"]).toEqual(["Apple"])
+    })
   })
 
   describe("save checkpoints", () => {
