@@ -274,6 +274,12 @@ button.footer__logo {
   outline-offset: 2px;
 }
 
+/* Focused as its screen appeared, before any key was pressed (see
+   useQuietFocus). */
+.btn[data-quiet-focus]:focus-visible {
+  outline: none;
+}
+
 .btn:disabled:active {
   transform: none;
 }

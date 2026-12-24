@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import type { Round } from "../types.ts"
 import { copy } from "../copy/en.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
+import { useQuietFocus } from "../hooks/useQuietFocus.ts"
 
 // Starting the next turn takes two presses, so a stray tap can't start it:
 // a player still swiping when time runs out can land a tap here. The first
@@ -32,6 +33,7 @@ type TurnCurtainProps = {
 // for the gameplay screen's content the same way, rather than overlaying it.
 function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: TurnCurtainProps) {
   const { play } = useSoundEffects()
+  const quietFocus = useQuietFocus()
   const [armed, setArmed] = useState(false)
   const shownAt = useRef<number | null>(null)
 
@@ -97,6 +99,7 @@ function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: 
         type="button"
         onClick={handleClick}
         autoFocus
+        {...quietFocus}
       >
         {continueLabel}
       </button>
