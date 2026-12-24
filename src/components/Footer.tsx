@@ -1,6 +1,7 @@
 import { copy } from "../copy/en.ts"
 import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
+import { useHoldForFlags } from "../hooks/useHoldForFlags.ts"
 
 type FooterProps = {
   showLogo: boolean
@@ -21,6 +22,7 @@ function LogoFaces() {
 
 function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
   const { soundOn, setSoundOn } = useSoundEffects()
+  const holdForFlags = useHoldForFlags()
   const currentYear = new Date().getFullYear()
 
   return (
@@ -31,14 +33,14 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
             focused or pressed (the :has() rules in global.css); at rest it
             smiles, so the group doesn't read as sad. */}
         {showLogo && (onQuit
-          ? <button type="button" className="footer__logo footer__logo--quits" aria-label={copy.footer.homeLabel} onClick={onQuit}>
+          ? <button type="button" className="footer__logo footer__logo--quits" aria-label={copy.footer.homeLabel} onClick={onQuit} {...holdForFlags}>
             <LogoFaces />
           </button>
           : homeHref
-            ? <a className="footer__logo" href={homeHref} aria-label={copy.footer.homeLabel}>
+            ? <a className="footer__logo" href={homeHref} aria-label={copy.footer.homeLabel} {...holdForFlags}>
               <LogoFaces />
             </a>
-            : <span className="footer__logo" aria-hidden="true"><LogoFaces /></span>)}
+            : <span className="footer__logo" aria-hidden="true" {...holdForFlags}><LogoFaces /></span>)}
         {/* The sound preference is the one persisted setting (see
             useSoundEffects), so this link shows on every screen, start
             included — unlike Quit, which only exists once a game is

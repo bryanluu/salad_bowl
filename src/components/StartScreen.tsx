@@ -2,6 +2,7 @@ import { useState } from "react"
 import { copy } from "../copy/en.ts"
 import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
+import { useHoldForFlags } from "../hooks/useHoldForFlags.ts"
 import JoinCodeForm from "./JoinCodeForm.tsx"
 
 type StartScreenProps = {
@@ -19,6 +20,7 @@ type StartScreenProps = {
 // for resuming. With no save, Play keeps its original primary look.
 function StartScreen({ onStart, onResume, canJoin = false, onJoin }: StartScreenProps) {
   const { play } = useSoundEffects()
+  const holdForFlags = useHoldForFlags()
   // Join game opens the code field in its place.
   const [joining, setJoining] = useState(false)
   const playLabel = canJoin ? copy.start.hostButton : copy.start.button
@@ -29,7 +31,7 @@ function StartScreen({ onStart, onResume, canJoin = false, onJoin }: StartScreen
           {copy.start.title}
         </h1>
       </header>
-      <img src={assetUrl("logo.svg")} alt={copy.start.logoAlt} className="logo" />
+      <img src={assetUrl("logo.svg")} alt={copy.start.logoAlt} className="logo" draggable={false} {...holdForFlags} />
       {onResume ?
         <>
           <button className="btn btn--primary" onClick={() => { play("tap"); onResume() }} autoFocus>{copy.start.resumeButton}</button>

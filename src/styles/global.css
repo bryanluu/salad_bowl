@@ -89,6 +89,15 @@ footer .logo {
   max-width: 3.125rem;
 }
 
+/* No save-image menu or text selection on a long press: holding a logo can
+   open the flags page (useHoldForFlags). */
+.logo,
+.footer__logo {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .footer__logo {
   position: relative;
   display: block;
