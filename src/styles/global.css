@@ -550,6 +550,12 @@ button.footer__logo {
   width: 50%;
 }
 
+/* White, not the page's cream: on the start screen it sits on the page
+   itself, not a card, so it would blend in. */
+.game-start .join-code .input {
+  background: var(--color-surface);
+}
+
 .game-start .join-code .btn {
   width: 100%;
 }
