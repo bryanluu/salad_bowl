@@ -5,15 +5,19 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`
 }
 
-// Cats, Cats and Dogs, or Cats, Dogs and Mice.
-function listNames(names: readonly string[]): string {
-  if (names.length <= 1) return names.join("")
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
+// Cats, Cats and Dogs, or Cats, Dogs and Mice, as pieces: the names, with
+// ", " and " and " between them. The names can be anything a caller will
+// render, like a React element that makes them bold.
+function listNames<Name>(names: readonly Name[]): (Name | string)[] {
+  return names.flatMap((name, index) => {
+    if (index === 0) return [name]
+    return [(index === names.length - 1) ? " and " : ", ", name]
+  })
 }
 
-// The same, each in quotes: "Cats" and "Dogs".
+// "Cats" and "Dogs": each in quotes, as one string.
 function listWords(words: readonly string[]): string {
-  return listNames(words.map((word) => `"${word}"`))
+  return listNames(words.map((word) => `"${word}"`)).join("")
 }
 
 export const copy = {
@@ -48,8 +52,11 @@ export const copy = {
         newGame: "New game",
       },
       results: {
-        final: (winners: string[]) => ((winners.length > 1) ? `${listNames(winners)} tied...` : `${winners[0]} wins! 🎉`),
-        preliminary: (winners: string[]) => ((winners.length > 1) ? `${listNames(winners)} are tied.` : `${winners[0]} is leading 👀`),
+        // In pieces, around the names, so the screen can make them bold.
+        final: <Name,>(winners: readonly Name[]) =>
+          ((winners.length > 1) ? [...listNames(winners), " tied..."] : [winners[0], " wins! 🎉"]),
+        preliminary: <Name,>(winners: readonly Name[]) =>
+          ((winners.length > 1) ? [...listNames(winners), " are tied."] : [winners[0], " is leading 👀"]),
       },
       tableHeader: {
         round: (round: number) => `R${round}`,

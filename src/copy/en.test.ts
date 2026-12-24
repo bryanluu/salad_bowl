@@ -53,8 +53,8 @@ describe("the turn curtain's button", () => {
 
   it("lists tied teams with \"and\"", () => {
     const { results } = copy.gameplay.scoreboard
-    expect(results.preliminary(["Red", "Blue"])).toBe("Red and Blue are tied.")
-    expect(results.final(["Red", "Blue", "Green"])).toBe("Red, Blue and Green tied...")
-    expect(results.final(["Red"])).toBe("Red wins! 🎉")
+    expect(results.preliminary(["Red", "Blue"]).join("")).toBe("Red and Blue are tied.")
+    expect(results.final(["Red", "Blue", "Green"]).join("")).toBe("Red, Blue and Green tied...")
+    expect(results.final(["Red"]).join("")).toBe("Red wins! 🎉")
   })
 })

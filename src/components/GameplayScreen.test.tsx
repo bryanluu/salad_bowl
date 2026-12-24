@@ -224,8 +224,8 @@ describe("GameplayScreen", () => {
 
     expect(screen.getByRole("heading", { name: copy.gameplay.scoreboard.title(1) })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: copy.gameplay.scoreboard.button.continue })).toBeInTheDocument()
-    expect(screen.getByText(teamA.name)).toBeInTheDocument()
-    expect(screen.getByText(teamB.name)).toBeInTheDocument()
+    expect(screen.getByRole("cell", { name: teamA.name })).toBeInTheDocument()
+    expect(screen.getByRole("cell", { name: teamB.name })).toBeInTheDocument()
   })
 
   it("shows final scores and a replay button after round 3", () => {

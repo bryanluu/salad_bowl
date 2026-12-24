@@ -42,6 +42,8 @@ function ScoreboardScreen({ scores, onNext = () => { }, onHome }:
   const quietFocus = useQuietFocus()
   const round = scores[0].rounds.length
   const winners = computeWinners(scores)
+  // Bold in the message under the table.
+  const winnerNames = winners.map((team) => <strong key={team.id}>{team.name}</strong>)
   const sortedScores = sortByScoreDescending(scores)
 
   function hasTopScore(team: TeamScore) {
@@ -111,8 +113,8 @@ function ScoreboardScreen({ scores, onNext = () => { }, onHome }:
 
       <p>
         {round < 3 ?
-          copy.gameplay.scoreboard.results.preliminary(winners.map((t) => t.name)) :
-          copy.gameplay.scoreboard.results.final(winners.map((t) => t.name))}
+          copy.gameplay.scoreboard.results.preliminary(winnerNames) :
+          copy.gameplay.scoreboard.results.final(winnerNames)}
       </p>
 
       <button className="btn btn--primary" onClick={() => { play("tap"); onNext() }} type="button" autoFocus {...quietFocus}>
