@@ -745,7 +745,9 @@ button.footer__logo {
 
 .tabs__tab {
   flex: 1;
-  padding: var(--space-2) var(--space-3);
+  /* One line each: "My prompts" wrapped on an iPhone SE. */
+  padding: var(--space-2);
+  white-space: nowrap;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
