@@ -12,12 +12,14 @@ type JoinCodeFormProps = {
   // Opened from the start screen, or a guest page that was: the guest page
   // then offers a way back to it.
   fromStart?: boolean
+  // Called when the field is left empty, to fold the form away.
+  onCancel?: () => void
   autoFocus?: boolean
 }
 
 // A field for the room code the host reads out, for players who can't scan.
 // The guest page then says whether the game exists and is still open.
-function JoinCodeForm({ onJoin, fromStart = false, autoFocus = false }: JoinCodeFormProps) {
+function JoinCodeForm({ onJoin, fromStart = false, onCancel, autoFocus = false }: JoinCodeFormProps) {
   const { play } = useSoundEffects()
   const [code, setCode] = useState("")
   const valid = validateRoomCode(code).ok
@@ -46,6 +48,9 @@ function JoinCodeForm({ onJoin, fromStart = false, autoFocus = false }: JoinCode
         autoCorrect="off"
         enterKeyHint="go"
         autoFocus={autoFocus}
+        // Only when empty: tapping Join also leaves the field, and on iPhone
+        // the button doesn't take focus, so this can't tell the two apart.
+        onBlur={() => { if (code === "") onCancel?.() }}
         // Spaces too, in case the code is typed as it's read out: "K B M G".
         onChange={(event) => setCode(event.target.value.toUpperCase().replace(/\s/g, ""))}
       />

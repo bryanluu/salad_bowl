@@ -77,6 +77,26 @@ describe("StartScreen", () => {
     expect(join).toBeEnabled()
   })
 
+  it("folds back to Join game when the empty field is left", () => {
+    renderWithSound(<StartScreen onStart={vi.fn()} canJoin />)
+    fireEvent.click(screen.getByRole("button", { name: copy.start.joinButton }))
+
+    fireEvent.blur(screen.getByLabelText(copy.joinCode.inputLabel))
+
+    expect(screen.queryByLabelText(copy.joinCode.inputLabel)).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.start.joinButton })).toBeInTheDocument()
+  })
+
+  it("keeps the field open when it has a code, so tapping Join still joins", () => {
+    renderWithSound(<StartScreen onStart={vi.fn()} canJoin />)
+    fireEvent.click(screen.getByRole("button", { name: copy.start.joinButton }))
+    typeCode("KB")
+
+    fireEvent.blur(screen.getByLabelText(copy.joinCode.inputLabel))
+
+    expect(screen.getByLabelText(copy.joinCode.inputLabel)).toHaveValue("KB")
+  })
+
   it("opens the guest page marked as joined from here", () => {
     vi.useFakeTimers()
     const assign = vi.fn()
