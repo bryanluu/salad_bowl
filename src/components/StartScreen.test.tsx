@@ -47,16 +47,26 @@ describe("StartScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: copy.start.joinButton }))
     expect(screen.getByLabelText(copy.joinCode.inputLabel)).toHaveFocus()
     typeCode("k b m g")
-    fireEvent.click(screen.getByRole("button", { name: copy.joinCode.button }))
+    fireEvent.click(screen.getByRole("button", { name: copy.start.joinButton }))
 
     expect(onJoin).toHaveBeenCalledWith("KBMG")
+  })
+
+  it("keeps Join game in place, with the field opening below it", () => {
+    renderWithSound(<StartScreen onStart={vi.fn()} canJoin />)
+    fireEvent.click(screen.getByRole("button", { name: copy.start.joinButton }))
+
+    const join = screen.getByRole("button", { name: copy.start.joinButton })
+    const field = screen.getByLabelText(copy.joinCode.inputLabel)
+    expect(join).toHaveAttribute("type", "submit")
+    expect(join.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it("keeps Join in outline, so Host game is the one solid button", () => {
     renderWithSound(<StartScreen onStart={vi.fn()} canJoin />)
     fireEvent.click(screen.getByRole("button", { name: copy.start.joinButton }))
 
-    expect(screen.getByRole("button", { name: copy.joinCode.button })).toHaveClass("btn--outline")
+    expect(screen.getByRole("button", { name: copy.start.joinButton })).toHaveClass("btn--outline")
     expect(screen.getByRole("button", { name: copy.start.hostButton })).toHaveClass("btn--primary")
   })
 
@@ -64,7 +74,7 @@ describe("StartScreen", () => {
     const onJoin = vi.fn()
     renderWithSound(<StartScreen onStart={vi.fn()} canJoin onJoin={onJoin} />)
     fireEvent.click(screen.getByRole("button", { name: copy.start.joinButton }))
-    const join = screen.getByRole("button", { name: copy.joinCode.button })
+    const join = screen.getByRole("button", { name: copy.start.joinButton })
 
     typeCode("KBM")
     expect(join).toBeDisabled()
@@ -105,7 +115,7 @@ describe("StartScreen", () => {
       renderWithSound(<StartScreen onStart={vi.fn()} canJoin />)
       fireEvent.click(screen.getByRole("button", { name: copy.start.joinButton }))
       typeCode("KBMG")
-      fireEvent.click(screen.getByRole("button", { name: copy.joinCode.button }))
+      fireEvent.click(screen.getByRole("button", { name: copy.start.joinButton }))
       vi.runAllTimers()
 
       expect(assign).toHaveBeenCalledWith(expect.stringMatching(/\?room=KBMG.*&from=start$/))

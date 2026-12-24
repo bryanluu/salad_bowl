@@ -14,15 +14,28 @@ type JoinCodeFormProps = {
   fromStart?: boolean
   // Called when the field is left empty, to fold the form away.
   onCancel?: () => void
+  // The button above the field, with its own label: on the start screen it
+  // takes Join game's place, as Join game, and the field opens below it, so
+  // nothing moves.
+  buttonFirst?: boolean
+  buttonLabel?: string
   autoFocus?: boolean
 }
 
 // A field for the room code the host reads out, for players who can't scan.
 // The guest page then says whether the game exists and is still open.
-function JoinCodeForm({ onJoin, fromStart = false, onCancel, autoFocus = false }: JoinCodeFormProps) {
+function JoinCodeForm({ onJoin, fromStart = false, onCancel, buttonFirst = false, buttonLabel = copy.joinCode.button, autoFocus = false }: JoinCodeFormProps) {
   const { play } = useSoundEffects()
   const [code, setCode] = useState("")
   const valid = validateRoomCode(code).ok
+
+  // Outline, not solid: on the start screen it sits under Host game, and a
+  // screen has one solid green button.
+  const joinButton = (
+    <button className="btn btn--outline" type="submit" disabled={!valid}>
+      {buttonLabel}
+    </button>
+  )
 
   return (
     <form
@@ -35,6 +48,7 @@ function JoinCodeForm({ onJoin, fromStart = false, onCancel, autoFocus = false }
         else openAfterTap(fromStart ? joinUrlFromStart(code) : joinUrl(code))
       }}
     >
+      {buttonFirst && joinButton}
       <label className="sr-only" htmlFor="join-code-input">{copy.joinCode.inputLabel}</label>
       <input
         id="join-code-input"
@@ -54,11 +68,7 @@ function JoinCodeForm({ onJoin, fromStart = false, onCancel, autoFocus = false }
         // Spaces too, in case the code is typed as it's read out: "K B M G".
         onChange={(event) => setCode(event.target.value.toUpperCase().replace(/\s/g, ""))}
       />
-      {/* Outline, not solid: on the start screen it sits under Host game,
-          and a screen has one solid green button. */}
-      <button className="btn btn--outline" type="submit" disabled={!valid}>
-        {copy.joinCode.button}
-      </button>
+      {!buttonFirst && joinButton}
     </form>
   )
 }
