@@ -40,7 +40,7 @@ function StartScreen({ onStart, onResume, canJoin = false, onJoin }: StartScreen
         :
         <button className="btn btn--primary" onClick={() => { play("tap"); onStart() }} autoFocus>{playLabel}</button>}
       {canJoin && (joining
-        ? <JoinCodeForm onJoin={onJoin} autoFocus />
+        ? <JoinCodeForm onJoin={onJoin} fromStart autoFocus />
         : <button className="btn btn--secondary" onClick={() => { play("tap"); setJoining(true) }}>{copy.start.joinButton}</button>)}
     </section>
   )

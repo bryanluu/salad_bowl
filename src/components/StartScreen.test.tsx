@@ -76,4 +76,22 @@ describe("StartScreen", () => {
     typeCode("KBMG")
     expect(join).toBeEnabled()
   })
+
+  it("opens the guest page marked as joined from here", () => {
+    vi.useFakeTimers()
+    const assign = vi.fn()
+    vi.stubGlobal("location", { ...window.location, origin: "https://example.com", assign })
+    try {
+      renderWithSound(<StartScreen onStart={vi.fn()} canJoin />)
+      fireEvent.click(screen.getByRole("button", { name: copy.start.joinButton }))
+      typeCode("KBMG")
+      fireEvent.click(screen.getByRole("button", { name: copy.joinCode.button }))
+      vi.runAllTimers()
+
+      expect(assign).toHaveBeenCalledWith(expect.stringMatching(/\?room=KBMG.*&from=start$/))
+    } finally {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
+  })
 })

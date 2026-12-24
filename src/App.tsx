@@ -26,7 +26,7 @@ import {
 import { fillWithGeneratedWords } from "./words/generateWord.ts"
 import { useSoundEffects } from "./hooks/useSoundEffects.tsx"
 import { useRoom, type RoomState } from "./hooks/useRoom.ts"
-import { roomCodeFromUrl, startUrl } from "./rooms/joinUrl.ts"
+import { cameFromStart, roomCodeFromUrl, startUrl } from "./rooms/joinUrl.ts"
 import { closeRoom } from "./rooms/roomsApi.ts"
 import { clearLobby, loadLobby, saveLobby } from "./persistence/lobbyStorage.ts"
 import { clearEntry, loadEntry, saveEntry, type SavedEntry } from "./persistence/entryStorage.ts"
@@ -460,7 +460,7 @@ function App() {
     return (
       <main className="app">
         <div className="app__inner">
-          <GuestScreen code={joinCode} />
+          <GuestScreen code={joinCode} fromStart={cameFromStart()} />
         </div>
         <Footer showLogo={true} homeHref={startUrl()} />
       </main>

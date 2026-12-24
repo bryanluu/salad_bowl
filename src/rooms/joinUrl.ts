@@ -18,6 +18,19 @@ export function joinUrl(
   return url.toString()
 }
 
+// The join link from the start screen's Join game (`&from=start`): the
+// guest page then offers a way back, which a scanned QR code doesn't need.
+export function joinUrlFromStart(roomCode: string, origin = window.location.origin): string {
+  const url = new URL(joinUrl(roomCode, origin))
+  url.searchParams.set("from", "start")
+  return url.toString()
+}
+
+// Whether this page was opened by joinUrlFromStart.
+export function cameFromStart(search = window.location.search): boolean {
+  return new URLSearchParams(search).get("from") === "start"
+}
+
 // The start screen's address, for leaving the guest page. Like joinUrl, it
 // carries the phones flag when only an override turned it on, so a guest
 // who goes on to host still gets phones games.
