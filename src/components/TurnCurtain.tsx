@@ -61,11 +61,9 @@ function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: 
     onNext()
   }
 
-  // Keyboard users never went through the swipe that causes the stray tap,
-  // so Enter and Space stay instant. A keyboard-activated click reports
-  // detail 0; a real mouse or touch click always reports detail >= 1.
-  function handleClick(event: React.MouseEvent) {
-    if (event.detail === 0) return confirm()
+  // The same for every press: a tap, a click, or Enter or Space on the
+  // focused button.
+  function handleClick() {
     if (shownAt.current === null || Date.now() - shownAt.current < IGNORE_FIRST_MS) return
     if (armed) return confirm()
     setArmed(true)

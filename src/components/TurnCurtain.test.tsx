@@ -120,7 +120,8 @@ describe("TurnCurtain", () => {
     })
   })
 
-  it("advances instantly on a keyboard-activated click (detail 0), autofocused for Enter", () => {
+  it("takes two presses from the keyboard too, and is focused for Enter", () => {
+    vi.useFakeTimers()
     const onNext = vi.fn()
 
     renderWithSound(
@@ -132,11 +133,18 @@ describe("TurnCurtain", () => {
         onNext={onNext}
       />
     )
+    act(() => { vi.advanceTimersByTime(500) })
 
     const button = screen.getByRole("button", { name: turnCurtain.goButton(false) })
     expect(button).toHaveFocus()
 
+    // Enter or Space on a button is a click with detail 0.
+    fireEvent.click(button, { detail: 0 })
+    expect(onNext).not.toHaveBeenCalled()
+    expect(button).toHaveAccessibleName(turnCurtain.pressAgainButton(false))
+
     fireEvent.click(button, { detail: 0 })
     expect(onNext).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
   })
 })
