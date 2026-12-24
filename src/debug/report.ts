@@ -23,6 +23,8 @@ function seconds(ms: number): string {
 // The game as readable lines, one per entry, like
 // "#212 20:41:05 R1 T2 0:41 Team 2 Got it: TAYLOR SWIFT (6.2s)".
 // R is the round, T the turn within it, and the clock the turn's time left.
+// After a resumed game, the turn shows as T? until the next round: a save
+// knows whose turn it is, not how many have gone.
 export function timeline(log: readonly DebugEntry[]): string[] {
   let round = 0
   let turn = 0
@@ -34,8 +36,8 @@ export function timeline(log: readonly DebugEntry[]): string[] {
     if (type === "round-start") { round = Number(d.round); turn = 1 }
     if (type === "turn-start") turn += 1
     if (type === "game-start" && !d.resumed) { round = 0; turn = 0 }
-    if (type === "game-start" && d.resumed) { round = Number(d.round) }
-    const where = round > 0 ? `R${round} T${turn} ` : ""
+    if (type === "game-start" && d.resumed) { round = Number(d.round); turn = NaN }
+    const where = round > 0 ? `R${round} T${Number.isNaN(turn) ? "?" : turn} ` : ""
     const took = shownAt === undefined ? "" : ` (${seconds(t - shownAt)})`
     const head = `#${n} ${time(t)} ${where}`
     let line: string
@@ -90,7 +92,9 @@ export function timeline(log: readonly DebugEntry[]): string[] {
 export type TurnSummary = {
   round: number
   team: string
-  // Wall-clock length, from its first prompt to time up or the round's end.
+  // Wall-clock length, from its first prompt to time up, the round's end, a
+  // reload, or the end of the log. Against the timer's length, it shows how
+  // far the timer drifted (or how long the page was hidden).
   seconds: number
   won: number
   skipped: number
@@ -158,10 +162,17 @@ export function summary(log: readonly DebugEntry[]): { turns: TurnSummary[], pro
         break
       case "expiry":
       case "round-end":
+      case "session": // a reload ends the turn too (it starts again)
         closeShown(entry.t)
         closeTurn(entry.t)
         break
     }
+  }
+  // A turn still going at the end of the log.
+  const last = log[log.length - 1]
+  if (last) {
+    closeShown(last.t)
+    closeTurn(last.t)
   }
   for (const entry of prompts.values()) entry.seconds = Math.round(entry.seconds * 10) / 10
   return { turns, prompts: [...prompts.values()] }

@@ -60,6 +60,16 @@ describe("timeline", () => {
     expect(lines[6]).toMatch(/0:00 Time's up for Team 1 on DURIAN \(54\.0s\)$/)
   })
 
+  it("doesn't guess the turn after a resumed game", () => {
+    n = 0
+    const lines = timeline([
+      entry("game-start", 0, { resumed: true, round: 2 }),
+      entry("turn-start", 0, { round: 2, team: "Team 1" }),
+    ])
+
+    expect(lines[1]).toMatch(/ R2 T\? Turn begins: Team 1$/)
+  })
+
   it("says how to restore a checkpoint", () => {
     n = 7
     expect(timeline([entry("checkpoint", 0, { save })])[0]).toContain("saladBowlDebug.restore(7)")
@@ -81,6 +91,21 @@ describe("summary", () => {
       { word: "Cherry", seconds: 2, shown: 1, skipped: 1, wonBy: [] },
       { word: "Durian", seconds: 54, shown: 1, skipped: 0, wonBy: [] },
     ])
+  })
+
+  it("ends a turn at a reload, or at the end of the log", () => {
+    n = 0
+    const reloaded = summary([
+      entry("turn-start", 0, { round: 1, team: "Team 1" }),
+      entry("prompt", 0, { word: "Banana" }),
+      entry("session", 5000),
+      entry("turn-start", 6000, { round: 1, team: "Team 1" }),
+      entry("prompt", 6000, { word: "Banana" }),
+      entry("win", 9000, { word: "Banana", team: "Team 1" }),
+    ])
+
+    expect(reloaded.turns.map((turn) => turn.seconds)).toEqual([5, 3])
+    expect(reloaded.prompts).toEqual([{ word: "Banana", seconds: 8, shown: 2, skipped: 0, wonBy: ["Team 1"] }])
   })
 })
 
