@@ -657,12 +657,15 @@ button.footer__logo {
      preview of the game: the case typed isn't kept. Regular, like the
      card, so a full list doesn't feel heavy. */
   font-family: var(--font-prompt);
+  color: var(--color-prompt);
   font-weight: var(--fw-regular);
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
 
+/* Black on hover, to show it can be tapped to edit. */
 .word-list__edit:hover {
+  color: var(--color-text);
   text-decoration: underline;
   text-decoration-color: var(--color-text-faint);
 }
@@ -939,8 +942,15 @@ button.footer__logo {
   transition: none;
 }
 
+/* Black on the red and green, where the beige would look muddy. */
+.word-card--skip .word-card__word,
+.word-card--correct .word-card__word {
+  color: var(--color-text);
+}
+
 .word-card__word {
   font-family: var(--font-prompt);
+  color: var(--color-prompt);
   /* Small enough for the longest word to fit a line: Fredoka's capitals
      average 0.51 to 0.65em, so 0.7em each leaves room. A word of M's and
      W's can still need break-word below. */

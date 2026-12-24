@@ -12,6 +12,9 @@
   --color-text: #1c1b18;
   --color-text-muted: #7a7568;
   --color-text-faint: #a8a396;
+  /* The prompts, on the card and in the lists: a warm dark beige, softer
+     than the black of the controls around them. */
+  --color-prompt: #574f43;
 
   --color-accent: #2f9e56;
   /* primary green — teams, success, "Got it" */
