@@ -5,6 +5,7 @@ import { copy } from "../copy/en.ts"
 import type { RoomState } from "../hooks/useRoom.ts"
 import { joinUrl } from "../rooms/joinUrl.ts"
 import { iconSize } from "./iconSize.ts"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
 // How long the button shows "Copied!" before going back to the copy icon.
 const copiedDisplayMs = 2000
@@ -12,6 +13,7 @@ const copiedDisplayMs = 2000
 // The room code, as a button that copies it: guests who can't scan the QR
 // code enter it under Join game on the start screen.
 function CopyCode({ code }: { code: string }) {
+  const { play } = useSoundEffects()
   const [copied, setCopied] = useState(false)
   const codeRef = useRef<HTMLSpanElement>(null)
 
@@ -22,6 +24,7 @@ function CopyCode({ code }: { code: string }) {
   }, [copied])
 
   async function handleCopy() {
+    play("tap")
     try {
       await navigator.clipboard.writeText(code)
       setCopied(true)

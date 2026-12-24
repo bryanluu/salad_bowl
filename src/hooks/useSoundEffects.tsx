@@ -102,6 +102,10 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   // Map())` would build and discard a fresh Map on every render.) Being
   // stable, it's safe to list as a dependency: it never re-runs anything.
   const [audioMap] = useState(() => new Map<SoundName, HTMLAudioElement>())
+  // Elements still being primed (see unlockOnFirstGesture). The press that
+  // unlocks sound usually plays one straight away — its button's tap — and
+  // that play must not be paused when the priming finishes.
+  const [priming] = useState(() => new Set<HTMLAudioElement>())
 
   const getAudio = useCallback(function getAudioElement(name: SoundName): HTMLAudioElement {
     let element = audioMap.get(name)
@@ -128,17 +132,20 @@ export function SoundProvider({ children }: { children: ReactNode }) {
       for (const name of Object.keys(sounds) as SoundName[]) {
         const element = getAudio(name)
         element.muted = true
-        const priming = element.play()
+        const primingPlay = element.play()
         // jsdom's HTMLMediaElement.play() isn't implemented and returns
         // undefined instead of a Promise (see the component tests, which
         // render through the real SoundProvider); a real browser always
         // returns one.
-        if (!priming) {
+        if (!primingPlay) {
           element.muted = false
           continue
         }
-        priming
+        priming.add(element)
+        primingPlay
           .then(function primed() {
+            // Played for real in the meantime (see play): leave it playing.
+            if (!priming.delete(element)) return
             element.pause()
             element.currentTime = 0
             element.muted = false
@@ -147,6 +154,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
             // Still missing/blocked even muted-in-a-gesture — leave muted
             // off so a later real play() attempt surfaces its own warning
             // normally, rather than staying silently muted forever.
+            priming.delete(element)
             element.muted = false
           })
       }
@@ -159,7 +167,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("pointerdown", unlock)
       window.removeEventListener("keydown", unlock)
     }
-  }, [getAudio])
+  }, [getAudio, priming])
 
   // If the provider unmounts mid-sound (dev HMR of all things), stop
   // whatever's still playing rather than letting it outlive the app.
@@ -173,6 +181,8 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     if (!unlockedRef.current || !soundOnRef.current) return
 
     const element = getAudio(name)
+    // Still priming, muted: take it over, so the priming won't pause it.
+    if (priming.delete(element)) element.muted = false
     element.currentTime = 0
     const playing = element.play()
     if (playing) {
@@ -187,7 +197,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
         if (warning) console.warn(warning)
       })
     }
-  }, [getAudio])
+  }, [getAudio, priming])
 
   const stop = useCallback(function stopSound(name: SoundName) {
     // No-op for a sound that was never created (nothing to stop). Not

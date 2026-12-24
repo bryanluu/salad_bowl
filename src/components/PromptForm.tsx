@@ -9,6 +9,7 @@ import { generateNewWord } from "../words/generateWord.ts"
 import { iconSize } from "./iconSize.ts"
 import WordInput from "./WordInput.tsx"
 import WordList from "./WordList.tsx"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
 // How long the list must stay unchanged before it's saved. None: each change
 // is sent right away, and the list's buttons lock until the server answers,
@@ -73,6 +74,7 @@ function PromptForm({
   code, phoneWordLimit, limited, savedWords, onRoomGone, onPendingChange, onSaved, hint = copy.guest.hint,
   saveDelay = saveDelayMs, recheckDelay = recheckDelayMs,
 }: PromptFormProps) {
+  const { play } = useSoundEffects()
   const [words, setWords] = useState<Word[]>(savedWords)
   // What the server has now. When it differs from `words`, a save is due.
   const [savedList, setSavedList] = useState<Word[]>(savedWords)
@@ -201,6 +203,7 @@ function PromptForm({
   }
 
   function handleGenerateWord() {
+    play("tap")
     // + is disabled until the field has a prompt: render it first, then focus it.
     flushSync(() => setCandidateWord(generateNewWord(words)))
     addButtonRef.current?.focus()
@@ -293,7 +296,7 @@ function PromptForm({
           {status}
         </p>
         {failed &&
-          <button className="btn btn--primary" type="button" onClick={() => setFailed(false)}>
+          <button className="btn btn--primary" type="button" onClick={() => { play("tap"); setFailed(false) }}>
             {copy.guest.retryButton}
           </button>}
         <p className="screen__hint">{hint}</p>

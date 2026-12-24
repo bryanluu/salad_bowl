@@ -4,6 +4,7 @@ import { validateRoomCode } from "../validation/validateRoomCode.ts"
 import { loadPhone, type GuestState } from "../rooms/loadPhone.ts"
 import JoinCodeForm from "./JoinCodeForm.tsx"
 import PromptForm from "./PromptForm.tsx"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
 // A message in place of the form: the room is closed, unknown or unreachable.
 function GuestMessage({ title, message, children }:
@@ -30,6 +31,7 @@ type GuestScreenProps = {
 }
 
 function GuestScreen({ code, saveDelay, recheckDelay, onJoin }: GuestScreenProps) {
+  const { play } = useSoundEffects()
   // A code that can't exist needs no request.
   const validCode = validateRoomCode(code).ok
   const [state, setState] = useState<GuestState>(validCode ? { status: "loading" } : { status: "not-found" })
@@ -37,6 +39,7 @@ function GuestScreen({ code, saveDelay, recheckDelay, onJoin }: GuestScreenProps
   const [attempt, setAttempt] = useState(0)
 
   function handleRetry() {
+    play("tap")
     setState({ status: "loading" })
     setAttempt((n) => n + 1)
   }

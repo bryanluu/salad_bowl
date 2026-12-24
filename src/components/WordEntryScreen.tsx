@@ -73,6 +73,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   }
 
   function handleGenerateWord() {
+    play("tap")
     // + is disabled until the field has a prompt: render it first, then focus it.
     flushSync(() => setCandidateWord(generateNewWord(words)))
     addButtonRef.current?.focus()

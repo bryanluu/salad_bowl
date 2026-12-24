@@ -18,6 +18,7 @@ type OwnPromptsProps = {
 }
 
 function OwnPrompts({ code, onPendingChange, onSaved }: OwnPromptsProps) {
+  const { play } = useSoundEffects()
   const [state, setState] = useState<GuestState>({ status: "loading" })
   // Bumped by "Try again" to load once more.
   const [attempt, setAttempt] = useState(0)
@@ -49,6 +50,7 @@ function OwnPrompts({ code, onPendingChange, onSaved }: OwnPromptsProps) {
             className="btn btn--secondary"
             type="button"
             onClick={() => {
+              play("tap")
               setState({ status: "loading" })
               setAttempt((n) => n + 1)
             }}
@@ -232,7 +234,7 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
           className="btn btn--secondary"
           type="button"
           aria-describedby="lobby-add-here-note"
-          onClick={() => { if (window.confirm(copy.lobby.addHereConfirm)) onAddHere() }}
+          onClick={() => { if (window.confirm(copy.lobby.addHereConfirm)) { play("tap"); onAddHere() } }}
         >
           {copy.lobby.addHereButton}
         </button>
