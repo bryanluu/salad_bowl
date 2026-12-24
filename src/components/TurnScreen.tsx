@@ -241,6 +241,9 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
   function beginDrag(event: React.PointerEvent) {
     if (!inPlay) return
     if (event.pointerType !== "touch" || !event.isPrimary) return
+    // The swipe card moves like a real card, so a drag starts only on it,
+    // not on the screen around it. The knob's drag starts anywhere.
+    if (swipeCard && !wordCardRef.current?.contains(event.target as Node)) return
     dragStartXRef.current = event.clientX
   }
 
@@ -362,11 +365,11 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
     <section
       className={swipeCard ? "screen turn-stage turn-stage--swipe" : "screen turn-stage"}
       aria-label={copy.gameplay.title}
-      // Handlers live on the whole screen, not just word-card/turn-controls
-      // — deliberately: the swipe surface should cover as much of the
-      // screen as a player would realistically swipe from, not just the
-      // card itself. A tap up in the meta/timer area with no drag is a
-      // no-op either way, so this doesn't risk misfiring.
+      // Handlers live on the whole screen, so a drag keeps going when the
+      // finger leaves the card. With the knob, a drag can also start
+      // anywhere a player would realistically swipe from; with the swipe
+      // card, only on the card (see beginDrag). A tap up in the meta/timer
+      // area with no drag is a no-op either way.
       onPointerDown={beginDrag}
       onPointerMove={swipeCard ? dragCard : followCursor}
       onPointerUp={swipeCard ? releaseCard : undefined}

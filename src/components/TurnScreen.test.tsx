@@ -259,13 +259,20 @@ describe("TurnScreen", () => {
     }
 
     function swipe(stage: HTMLElement, from: number, to: number) {
-      fireEvent.pointerDown(stage, { ...touch, clientX: from })
+      fireEvent.pointerDown(card(), { ...touch, clientX: from })
       fireEvent.pointerMove(stage, { ...touch, clientX: to })
       fireEvent.pointerUp(stage, { ...touch, clientX: to })
     }
 
     function card() {
       return screen.getByRole("status").parentElement!
+    }
+
+    // A swipe that starts on `start`, like the screen around the card.
+    function swipeFrom(start: HTMLElement, from: number, to: number) {
+      fireEvent.pointerDown(start, { ...touch, clientX: from })
+      fireEvent.pointerMove(start, { ...touch, clientX: to })
+      fireEvent.pointerUp(start, { ...touch, clientX: to })
     }
 
     it("has no slider knob, but keeps Skip and Got it! for keyboards", () => {
@@ -279,10 +286,19 @@ describe("TurnScreen", () => {
       expect(onSkip).toHaveBeenCalledTimes(1)
     })
 
+    it("starts a drag only on the card, not on the screen around it", () => {
+      const { onWin, stage } = renderSwipeCard()
+
+      swipeFrom(stage, 100, 250)
+
+      expect(onWin).not.toHaveBeenCalled()
+      expect(card().style.transform).toBe("")
+    })
+
     it("moves the card with the finger", () => {
       const { stage } = renderSwipeCard()
 
-      fireEvent.pointerDown(stage, { ...touch, clientX: 100 })
+      fireEvent.pointerDown(card(), { ...touch, clientX: 100 })
       fireEvent.pointerMove(stage, { ...touch, clientX: 160 })
 
       expect(card().style.transform).toBe("translateX(60px) rotate(2.4deg)")
@@ -322,7 +338,7 @@ describe("TurnScreen", () => {
     it("ends the last word's drag at the skip threshold: the card lets go and bumps", () => {
       const { onSkip, onSkipBlocked, stage } = renderSwipeCard({ bowlLength: 0 })
 
-      fireEvent.pointerDown(stage, { ...touch, clientX: 250 })
+      fireEvent.pointerDown(card(), { ...touch, clientX: 250 })
       fireEvent.pointerMove(stage, { ...touch, clientX: 200 }) // short of 90 px
       // Resisting: 50 × 0.25. (Its orange tint needs the stylesheet's
       // colours, which jsdom doesn't load.)
