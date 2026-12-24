@@ -11,6 +11,7 @@
 // loading returns `null` (and clears a bad entry).
 import type { GameConfig, Round, Scores, Team, Word } from "../types.ts"
 import { isRecent } from "./recent.ts"
+import { record } from "../debug/debugLog.ts"
 
 // Change whenever GameplaySnapshot, GameConfig, or the types they use change
 // shape or meaning: an old save is rejected (not migrated), so a change costs
@@ -116,7 +117,7 @@ function isConsistent(game: SavedGame): boolean {
 
 // Hand-written guard: no schema library. Anything that fails a single check
 // is treated as foreign/corrupt and rejected wholesale.
-function isSavedGame(value: unknown): value is SavedGame {
+export function isSavedGame(value: unknown): value is SavedGame {
   if (typeof value !== "object" || value === null) return false
   const game = value as Record<string, unknown>
 
@@ -213,11 +214,13 @@ export function loadGame(): SavedGame | null {
     parsed = JSON.parse(raw)
   } catch {
     // Unparseable — drop it so a fresh game can write over the slot.
+    record("save-dropped", { reason: "unreadable" })
     clearGame()
     return null
   }
 
   if (!isSavedGame(parsed)) {
+    record("save-dropped", { reason: "invalid or another version", save: parsed })
     clearGame()
     return null
   }
