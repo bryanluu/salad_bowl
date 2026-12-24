@@ -14,7 +14,7 @@
 // A flag is temporary: once its feature ships, delete the flag and the checks
 // that read it (see "Feature flags" in the README).
 
-export type FlagName = "phones" | "swipeCard"
+export type FlagName = "phones" | "swipeCard" | "flagsShortcut"
 
 export type Flags = Record<FlagName, boolean>
 
@@ -23,9 +23,13 @@ export type Flags = Record<FlagName, boolean>
 //              the guest page, and the host's lobby and fetch (SB-47)
 //   swipeCard  the prompt card follows the finger and flies off when swiped,
 //              instead of the slider knob (SB-74)
+//   flagsShortcut  holding the logo for 5 seconds opens the flags page
+//              (SB-81). Not a feature to ship: a tester's shortcut, turned
+//              on per browser.
 export const buildDefaults: Flags = {
   phones: import.meta.env.VITE_FLAG_PHONES === "on",
   swipeCard: import.meta.env.VITE_FLAG_SWIPE_CARD === "on",
+  flagsShortcut: import.meta.env.VITE_FLAG_FLAGS_SHORTCUT === "on",
 }
 
 export const flagNames = Object.keys(buildDefaults) as FlagName[]
@@ -103,6 +107,11 @@ export function saveOverride(
 // The flags page: the app opened with `?flags` and no value.
 export function isFlagsPage(search = window.location.search): boolean {
   return new URLSearchParams(search).get("flags") === ""
+}
+
+// The flags page's address, from wherever the app is.
+export function flagsPageUrl(pathname = window.location.pathname): string {
+  return `${pathname}?flags`
 }
 
 // The flags for this visit, read once when the app loads. Tests change them

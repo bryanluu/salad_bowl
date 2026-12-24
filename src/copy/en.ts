@@ -157,10 +157,12 @@ export const copy = {
     labels: {
       phones: "Devices",
       swipeCard: "Swipe card",
+      flagsShortcut: "Flags shortcut",
     },
     descriptions: {
       phones: "Collect prompts from guests' devices, with a room code and QR code.",
       swipeCard: "Swipe the prompt card itself to score or skip, instead of the slider.",
+      flagsShortcut: "Hold the salad bowl logo for 5 seconds to open this page.",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,
