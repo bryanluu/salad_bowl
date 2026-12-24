@@ -1143,48 +1143,41 @@ button.footer__logo {
 }
 
 .room-panel__label {
+  margin-top: var(--space-4);
   font-size: var(--fs-xs);
   color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
+/* The code is the copy button's label: big enough to read across a room. */
+.room-panel__copy {
+  gap: var(--space-3);
+  margin: var(--space-2) auto 0;
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-surface);
+}
+
 .room-panel__code {
   font-family: var(--font-display);
   font-size: var(--fs-2xl);
   font-weight: 700;
+  /* The trailing gap from letter-spacing, balanced by the icon's gap. */
   letter-spacing: 0.2em;
+  /* Selectable, so it can be selected for copying by hand if the
+     clipboard is refused (see CopyCode). */
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 /* The QR code on a white tile: its own white margin helps phones scan it. */
 .room-panel__qr {
   width: fit-content;
-  margin: var(--space-3) auto 0;
+  margin: 0 auto;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   overflow: hidden;
   line-height: 0;
-}
-
-.copy-link {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-/* Read-only, so it looks like a disabled field but can still be selected. */
-.copy-link__input {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-surface);
-  font-size: var(--fs-sm);
-  color: var(--color-text-muted);
-  text-overflow: ellipsis;
-}
-
-.copy-link .btn--icon {
-  background: var(--color-surface);
 }
 
 .room-panel__message {

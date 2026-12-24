@@ -19,35 +19,33 @@ describe("RoomPanel", () => {
     expect(screen.getByRole("img", { name: copy.wordEntry.room.qrLabel("ABCD") })).toBeInTheDocument()
   })
 
-  it("shows the join link as text", () => {
+  it("has no join link to copy: guests join with the code", () => {
     render(<RoomPanel state={readyRoom} />)
 
-    const link = screen.getByLabelText(copy.wordEntry.room.joinLinkLabel)
-    expect(link).toHaveValue(joinUrl("ABCD"))
-    expect(link).toHaveAttribute("readonly")
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
+    expect(screen.queryByText(joinUrl("ABCD"))).not.toBeInTheDocument()
   })
 
-  it("copies the join link", async () => {
+  it("copies the room code, not the link", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
     render(<RoomPanel state={readyRoom} />)
 
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.room.copyLinkLabel }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.room.copyCodeLabel("ABCD") }))
 
-    expect(writeText).toHaveBeenCalledWith(joinUrl("ABCD"))
+    expect(writeText).toHaveBeenCalledWith("ABCD")
     expect(await screen.findByRole("button", { name: copy.wordEntry.room.copiedLabel })).toBeInTheDocument()
   })
 
-  it("selects the join link when copying is refused", async () => {
+  it("selects the code when copying is refused", async () => {
     const writeText = vi.fn().mockRejectedValue(new Error("Not allowed"))
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    vi.spyOn(console, "warn").mockImplementation(() => { })
     render(<RoomPanel state={readyRoom} />)
-    const link = screen.getByLabelText<HTMLInputElement>(copy.wordEntry.room.joinLinkLabel)
 
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.room.copyLinkLabel }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.room.copyCodeLabel("ABCD") }))
 
-    await waitFor(() => expect(link.selectionEnd).toBe(link.value.length))
-    expect(link.selectionStart).toBe(0)
-    expect(screen.getByRole("button", { name: copy.wordEntry.room.copyLinkLabel })).toBeInTheDocument()
+    await waitFor(() => expect(window.getSelection()?.toString()).toBe("ABCD"))
+    expect(screen.getByRole("button", { name: copy.wordEntry.room.copyCodeLabel("ABCD") })).toBeInTheDocument()
   })
 })

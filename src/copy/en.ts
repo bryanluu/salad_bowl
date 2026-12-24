@@ -291,16 +291,16 @@ export const copy = {
     editLabel: (word: string) => `Edit ${word}`,
     removeLabel: "Remove prompt",
     room: {
-      codeLabel: "Room code",
+      // Under the QR code, over the code itself.
+      codeLabel: "Or enter this code",
       codeTaken: `That room code was just taken, so add prompts on ${thisDevice}.`,
       copiedLabel: "Copied!",
-      copyLinkLabel: "Copy join link",
+      copyCodeLabel: (code: string) => `Copy room code ${code}`,
       creating: "Setting up a room…",
       failed: `Couldn't set up a room, so add prompts on ${thisDevice}.`,
       // The host chose to fill the bowl on this phone when the server was unreachable.
       givenUp: `Filling the bowl on ${thisDevice}: pass it around so everyone can add prompts.`,
-      help: "Scan or copy this code to add prompts",
-      joinLinkLabel: "Join link",
+      help: "Scan the QR code, or enter the code under Join game, to add prompts.",
       qrLabel: (code: string) => `QR code to join room ${code}`,
     },
     title: "Toss in your prompts!",
