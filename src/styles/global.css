@@ -550,10 +550,19 @@ button.footer__logo {
   width: 50%;
 }
 
-/* White, not the page's cream: on the start screen it sits on the page
-   itself, not a card, so it would blend in. */
+/* White, not the page's cream: on the start screen the field sits on the
+   page itself, not a card, so it would blend in. */
 .game-start .join-code .input {
   background: var(--color-surface);
+}
+
+/* Disabled controls fade to half opacity, which lets the cream through.
+   Keep Join white, and fade only its green. */
+.game-start .join-code .btn:disabled {
+  opacity: 1;
+  color: color-mix(in srgb, var(--color-accent-strong) 50%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 50%, var(--color-surface));
 }
 
 .game-start .join-code .btn {
