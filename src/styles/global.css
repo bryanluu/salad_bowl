@@ -329,16 +329,9 @@ button.footer__logo {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Only where hovering is real: a phone keeps :hover after a tap, which
-   would tint the waiting button as if it had been pressed. */
-@media (hover: hover) {
-  .turn-curtain__continue:hover {
-    background: var(--color-accent-soft);
-  }
-}
-
-.turn-curtain__continue--armed,
-.turn-curtain__continue--armed:hover {
+/* Stays white while waiting, even under the pointer: any tint would look
+   as if it had already been pressed. The green fill is the only change. */
+.turn-curtain__continue--armed {
   color: #fff;
   background: var(--color-accent);
   border-color: var(--color-accent);
