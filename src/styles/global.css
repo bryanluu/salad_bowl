@@ -1056,6 +1056,12 @@ button.footer__logo {
   transform: scale(1.08);
 }
 
+/* The swipe card has no knob, so no rail for one: just the two buttons. */
+.turn-stage--swipe .turn-controls {
+  background: none;
+  border-color: transparent;
+}
+
 .words-left {
   text-align: center;
   font-size: var(--fs-xs);
