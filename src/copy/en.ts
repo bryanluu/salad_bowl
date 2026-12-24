@@ -181,6 +181,10 @@ export const copy = {
     // Under the field while a saved prompt is being changed.
     editing: (word: string) => `Editing “${word}”.`,
     cancelEditButton: "Cancel",
+    // Only after the start screen's Join game, not a scanned QR code: on the
+    // closed, not found and unreachable messages, and on the prompt page.
+    returnButton: "Return to start",
+    exitButton: "Exit",
     counter: {
       // Each phone can add up to `limit`.
       limited: (count: number, limit: number) => {

@@ -39,3 +39,12 @@ export const sounds = {
 } as const
 
 export type SoundName = keyof typeof sounds
+
+// How long the tap sound lasts (0.1 s), with a little to spare.
+const tapSoundMs = 150
+
+// Opens url once a tap's sound has played: leaving a page stops its audio
+// at once.
+export function openAfterTap(url: string) {
+  window.setTimeout(() => window.location.assign(url), tapSoundMs)
+}

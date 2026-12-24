@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { copy } from "../copy/en.ts"
-import { joinUrl } from "../rooms/joinUrl.ts"
+import { joinUrl, joinUrlFromStart } from "../rooms/joinUrl.ts"
+import { openAfterTap } from "../sounds.ts"
 import { validateRoomCode } from "../validation/validateRoomCode.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
@@ -8,23 +9,33 @@ type JoinCodeFormProps = {
   // Opens the guest page for the code. By default it loads the same link the
   // QR code holds, so Back returns here.
   onJoin?: (code: string) => void
+  // Opened from the start screen, or a guest page that was: the guest page
+  // then offers a way back to it.
+  fromStart?: boolean
+  // Called when the field is left empty, to fold the form away.
+  onCancel?: () => void
+  // The button above the field, with its own label: on the start screen it
+  // takes Join game's place, as Join game, and the field opens below it, so
+  // nothing moves.
+  buttonFirst?: boolean
+  buttonLabel?: string
   autoFocus?: boolean
-}
-
-// How long the tap sound lasts (0.1 s), so loading the guest page doesn't cut
-// it off: leaving a page stops its audio at once.
-const tapSoundMs = 150
-
-function openJoinPage(code: string) {
-  window.setTimeout(() => window.location.assign(joinUrl(code)), tapSoundMs)
 }
 
 // A field for the room code the host reads out, for players who can't scan.
 // The guest page then says whether the game exists and is still open.
-function JoinCodeForm({ onJoin = openJoinPage, autoFocus = false }: JoinCodeFormProps) {
+function JoinCodeForm({ onJoin, fromStart = false, onCancel, buttonFirst = false, buttonLabel = copy.joinCode.button, autoFocus = false }: JoinCodeFormProps) {
   const { play } = useSoundEffects()
   const [code, setCode] = useState("")
   const valid = validateRoomCode(code).ok
+
+  // Outline, not solid: on the start screen it sits under Host game, and a
+  // screen has one solid green button.
+  const joinButton = (
+    <button className="btn btn--outline" type="submit" disabled={!valid}>
+      {buttonLabel}
+    </button>
+  )
 
   return (
     <form
@@ -33,9 +44,11 @@ function JoinCodeForm({ onJoin = openJoinPage, autoFocus = false }: JoinCodeForm
         event.preventDefault()
         if (!valid) return
         play("tap")
-        onJoin(code)
+        if (onJoin) onJoin(code)
+        else openAfterTap(fromStart ? joinUrlFromStart(code) : joinUrl(code))
       }}
     >
+      {buttonFirst && joinButton}
       <label className="sr-only" htmlFor="join-code-input">{copy.joinCode.inputLabel}</label>
       <input
         id="join-code-input"
@@ -49,14 +62,13 @@ function JoinCodeForm({ onJoin = openJoinPage, autoFocus = false }: JoinCodeForm
         autoCorrect="off"
         enterKeyHint="go"
         autoFocus={autoFocus}
+        // Only when empty: tapping Join also leaves the field, and on iPhone
+        // the button doesn't take focus, so this can't tell the two apart.
+        onBlur={() => { if (code === "") onCancel?.() }}
         // Spaces too, in case the code is typed as it's read out: "K B M G".
         onChange={(event) => setCode(event.target.value.toUpperCase().replace(/\s/g, ""))}
       />
-      {/* Outline, not solid: on the start screen it sits under Host game,
-          and a screen has one solid green button. */}
-      <button className="btn btn--outline" type="submit" disabled={!valid}>
-        {copy.joinCode.button}
-      </button>
+      {!buttonFirst && joinButton}
     </form>
   )
 }

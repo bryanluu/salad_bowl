@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { joinUrl, roomCodeFromUrl, startUrl } from "./joinUrl.ts"
+import { cameFromStart, joinUrl, joinUrlFromStart, roomCodeFromUrl, startUrl } from "./joinUrl.ts"
 import { setFlag } from "../test/flags.ts"
 
 describe("joinUrl", () => {
@@ -34,6 +34,15 @@ describe("roomCodeFromUrl", () => {
   it("is null without a room", () => {
     expect(roomCodeFromUrl("")).toBeNull()
     expect(roomCodeFromUrl("?other=1")).toBeNull()
+  })
+})
+
+describe("joinUrlFromStart", () => {
+  it("marks the join link as opened from the start screen", () => {
+    const url = joinUrlFromStart("ABCD", "https://example.com")
+    expect(url).toBe(`https://example.com${import.meta.env.BASE_URL}?room=ABCD&from=start`)
+    expect(cameFromStart(new URL(url).search)).toBe(true)
+    expect(cameFromStart(new URL(joinUrl("ABCD", "https://example.com")).search)).toBe(false)
   })
 })
 
