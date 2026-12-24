@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, ChevronsLeftRight } from "lucide-react"
 import { iconSize } from "./iconSize.ts"
 import type { Round, Team, Word } from "../types.ts"
 import { copy } from "../copy/en.ts"
+import { assetUrl } from "../assets.ts"
 import { useKeyPress } from "../hooks/useKeyPress.ts"
 import { interpolateColor, colorToRgbString, hexToColor, type Color } from "../colors/interpolateColor.ts"
 import { flags } from "../flags.ts"
@@ -389,10 +390,14 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
           {/* The deck's next card, under the prompt: dragging the prompt
               uncovers it, and the next prompt comes forward from it. Its
               text is a blurred placeholder (the next prompt isn't drawn
-              yet), and on the last prompt there's no next card. */}
-          {bowlLength > 0 &&
-            <div className="word-card word-card--next" aria-hidden="true">
+              yet). On the last prompt, an empty bowl takes its place. */}
+          {bowlLength > 0
+            ? <div className="word-card word-card--next" aria-hidden="true">
               <p className="word-card__word">{copy.gameplay.nextCardPlaceholder}</p>
+            </div>
+            : <div className="word-card word-card--next word-card--empty" aria-hidden="true">
+              <img className="word-card__empty-bowl" src={assetUrl("logo-empty.svg")} alt="" draggable={false} />
+              <p className="word-card__empty-text">{copy.gameplay.emptyBowl}</p>
             </div>}
           {wordCard}
           {thrownCards.map((card) => (

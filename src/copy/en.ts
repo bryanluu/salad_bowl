@@ -84,6 +84,8 @@ export const copy = {
     // blurred past reading, and only there to look like a prompt; the real
     // next prompt isn't drawn until this one is scored or skipped.
     nextCardPlaceholder: "Next prompt",
+    // Under the last prompt, beside an empty bowl.
+    emptyBowl: "Empty!",
     wordsLeft: (count: number) => `${plural(count, "prompt", "prompts")} left`,
     // Under the turn, on computers: the arrow keys skip and score.
     keysHint: "Or press ← to skip, → when they got it",

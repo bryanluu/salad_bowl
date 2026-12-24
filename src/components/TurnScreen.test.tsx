@@ -372,10 +372,14 @@ describe("TurnScreen", () => {
       expect(screen.getAllByRole("status")).toHaveLength(1)
     })
 
-    it("has no next card on the last prompt", () => {
+    it("has an empty bowl instead of a next card on the last prompt", () => {
       renderSwipeCard({ bowlLength: 0 })
 
-      expect(document.querySelector(".word-card--next")).toBeNull()
+      expect(document.querySelector(".word-card--next")).toHaveClass("word-card--empty")
+      expect(screen.queryByText(copy.gameplay.nextCardPlaceholder)).toBeNull()
+      const empty = document.querySelector(".word-card--empty")!
+      expect(empty).toHaveTextContent(copy.gameplay.emptyBowl)
+      expect(empty).toHaveAttribute("aria-hidden", "true")
     })
 
     it("shows the first card with the screen, and brings the next from the deck", () => {
