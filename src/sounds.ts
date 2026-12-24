@@ -20,7 +20,7 @@ import { assetUrl } from "./assets.ts"
 //   buzzer      the turn timer expires      — GameplayScreen.handleTimerExpiry
 //   celebration final scoreboard appears, one winner — ScoreboardScreen
 //   tie         final scoreboard appears, a tie      — ScoreboardScreen
-//   wall        a skip of the last prompt was tried, which isn't allowed —
+//   bump        a skip of the last prompt was tried, which isn't allowed —
 //               TurnScreen's onSkipBlocked, from GameplayScreen
 //   round       round-complete sting, every round including the last —
 //               GameplayScreen.endRound, the moment the last card of the
@@ -35,7 +35,7 @@ export const sounds = {
   celebration: assetUrl("sounds/celebration.mp3"),
   tie: assetUrl("sounds/tie.mp3"),
   round: assetUrl("sounds/round.mp3"),
-  wall: assetUrl("sounds/wall.mp3"),
+  bump: assetUrl("sounds/bump.mp3"),
 } as const
 
 export type SoundName = keyof typeof sounds
