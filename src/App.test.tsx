@@ -255,6 +255,24 @@ describe("App save & resume", () => {
       expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
     })
 
+    it("treats a visit to the flags page mid-turn as leaving the game, not a reload", () => {
+      saveGame(buildSavedGame())
+      setPlaying("turn")
+      window.history.replaceState(null, "", "?flags")
+      try {
+        const { unmount } = renderWithSound(<App />)
+        expect(window.confirm).not.toHaveBeenCalled()
+        unmount()
+      } finally {
+        window.history.replaceState(null, "", "/")
+      }
+
+      // Back from it: the game waits behind Resume, without asking.
+      renderWithSound(<App />)
+      expect(window.confirm).not.toHaveBeenCalled()
+      expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
+    })
+
     it("goes straight back between turns, without asking", () => {
       saveGame(buildSavedGame())
       setPlaying("between")

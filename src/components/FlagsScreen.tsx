@@ -1,30 +1,61 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { copy } from "../copy/en.ts"
-import { buildDefaults, flagNames, readOverrides, saveOverride, type FlagName } from "../flags.ts"
+import {
+  buildDefaults, flagNames, readDraft, readOverrides, saveDraft, saveOverrides, type FlagName, type Flags,
+} from "../flags.ts"
 
 type FlagsScreenProps = {
-  // Flags are read once when the app loads, so a change reloads it.
-  onChange?: () => void
+  // Flags are read once when the app loads, so saving reloads it.
+  onSave?: () => void
   storage?: Storage
+  // Where the unsaved form is kept through a reload of this page.
+  draftStorage?: Storage
 }
 
-// The hidden flags page (`?flags`): a switch for each feature flag, saved as
-// an override in this browser. See src/flags.ts.
-function FlagsScreen({ onChange = () => window.location.reload(), storage = window.localStorage }: FlagsScreenProps) {
-  const [overrides, setOverrides] = useState(() => readOverrides(storage))
+function sameOverrides(a: Partial<Flags>, b: Partial<Flags>): boolean {
+  return flagNames.every((name) => a[name] === b[name])
+}
+
+// The hidden flags page (`?flags`): a switch for each feature flag. Changes
+// are made in a form and saved together, as overrides in this browser. See
+// src/flags.ts.
+function FlagsScreen({
+  onSave = () => window.location.reload(),
+  storage = window.localStorage,
+  draftStorage = window.sessionStorage,
+}: FlagsScreenProps) {
+  const [saved] = useState(() => readOverrides(storage))
+  // The form: the overrides Save would write. A reload of this page keeps it.
+  const [draft, setDraft] = useState(() => readDraft(draftStorage) ?? saved)
   const [saveFailed, setSaveFailed] = useState(false)
-  // Saved, and the reload has started: lock the switches, so a slow reload
+  // Saved, and the reload has started: lock the form, so a slow reload
   // can't be mistaken for a change that didn't take.
   const [reloading, setReloading] = useState(false)
+  const changed = !sameOverrides(draft, saved)
 
-  function change(name: FlagName, on: boolean | null) {
-    if (!saveOverride(name, on, storage)) {
+  useEffect(function keepTheFormThroughAReload() {
+    saveDraft(changed ? draft : null, draftStorage)
+  }, [changed, draft, draftStorage])
+
+  // Ticking a switch back to its default drops the override, so the note
+  // says "by default" again: that's how a single flag is reset.
+  function toggle(name: FlagName, on: boolean) {
+    setDraft((current) => {
+      const next = { ...current }
+      if (on === buildDefaults[name]) delete next[name]
+      else next[name] = on
+      return next
+    })
+  }
+
+  function handleSave() {
+    if (!saveOverrides(draft, storage)) {
       setSaveFailed(true)
       return
     }
-    setOverrides(readOverrides(storage))
+    saveDraft(null, draftStorage)
     setReloading(true)
-    onChange()
+    onSave()
   }
 
   return (
@@ -35,7 +66,7 @@ function FlagsScreen({ onChange = () => window.location.reload(), storage = wind
       <p className="screen__hint">{copy.flags.hint}</p>
 
       {flagNames.map((name) => {
-        const override = overrides[name]
+        const override = draft[name]
         const on = override ?? buildDefaults[name]
         const descriptionId = `flag-${name}-description`
         const sourceId = `flag-${name}-source`
@@ -52,7 +83,7 @@ function FlagsScreen({ onChange = () => window.location.reload(), storage = wind
                 checked={on}
                 aria-describedby={`${descriptionId} ${sourceId}`}
                 disabled={reloading}
-                onChange={(e) => change(name, e.target.checked)}
+                onChange={(e) => toggle(name, e.target.checked)}
               />
             </div>
             <p className="screen__hint" id={descriptionId}>{copy.flags.descriptions[name]}</p>
@@ -61,22 +92,28 @@ function FlagsScreen({ onChange = () => window.location.reload(), storage = wind
                 ? copy.flags.source.build(on)
                 : copy.flags.source.override(on, buildDefaults[name])}
             </p>
-            {override !== undefined &&
-              <button
-                className="btn btn--secondary"
-                type="button"
-                aria-label={copy.flags.resetLabel(name)}
-                disabled={reloading}
-                onClick={() => change(name, null)}
-              >
-                {copy.flags.resetButton}
-              </button>}
           </div>
         )
       })}
 
       {saveFailed && <p className="flags__error" role="alert">{copy.flags.saveFailed}</p>}
-      <p className="flags__source" role="status">{reloading ? copy.flags.reloading : ""}</p>
+      <p className="flags__source" role="status">
+        {reloading ? copy.flags.reloading : changed ? copy.flags.unsaved : ""}
+      </p>
+
+      <div className="flags__actions">
+        <button className="btn btn--primary" type="button" disabled={!changed || reloading} onClick={handleSave}>
+          {copy.flags.saveButton}
+        </button>
+        <button
+          className="btn btn--secondary"
+          type="button"
+          disabled={Object.keys(draft).length === 0 || reloading}
+          onClick={() => setDraft({})}
+        >
+          {copy.flags.resetAllButton}
+        </button>
+      </div>
 
       <a className="flags__back" href={import.meta.env.BASE_URL}>{copy.flags.backLink}</a>
     </section>
