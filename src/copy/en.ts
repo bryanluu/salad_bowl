@@ -1,4 +1,4 @@
-import { thisDevice } from "../device.ts"
+import { press, thisDevice } from "../device.ts"
 
 // "1 prompt", "2 prompts".
 function plural(count: number, one: string, many: string): string {
@@ -58,8 +58,11 @@ export const copy = {
     timeRemainingLabel: (formatted: string) => `Time remaining: ${formatted}`,
     title: "Current turn",
     turnCurtain: {
-      goButton: (roundEnded: boolean) => roundEnded ? "Continue" : "Go",
-      holdingLabel: (secondsLeft: number) => `Hold… ${secondsLeft}`,
+      // Starting the next turn takes two presses ("Double-tap to go", then
+      // "Tap again to go"), so a stray tap can't start it.
+      goButton: (roundEnded: boolean) => `Double-${press} to ${roundEnded ? "continue" : "go"}`,
+      pressAgainButton: (roundEnded: boolean) =>
+        `${press === "tap" ? "Tap" : "Click"} again to ${roundEnded ? "continue" : "go"}`,
       readyPrompt: (team: string) => `Next player on ${team}, ready?`,
       resultLabel: (count: number) => `You got ${count} correct.`,
       roundOverLabel: (round: number) => `Round ${round} finished!`,

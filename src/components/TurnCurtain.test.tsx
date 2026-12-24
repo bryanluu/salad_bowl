@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest"
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest"
 import { screen, fireEvent, act } from "@testing-library/react"
 import TurnCurtain from "./TurnCurtain.tsx"
 import { copy } from "../copy/en.ts"
@@ -41,78 +41,68 @@ describe("TurnCurtain", () => {
     expect(screen.getByRole("button", { name: turnCurtain.goButton(true) })).toBeInTheDocument()
   })
 
-  it("does not call onNext on a quick pointer tap", () => {
-    const onNext = vi.fn()
+  describe("double press", () => {
+    beforeEach(() => { vi.useFakeTimers() })
+    afterEach(() => { vi.useRealTimers() })
 
-    renderWithSound(
-      <TurnCurtain
-        correctCount={0}
-        nextTeamName="Red Team"
-        roundEnded={false}
-        round={1}
-        onNext={onNext}
-      />
-    )
+    function renderCurtain() {
+      const onNext = vi.fn()
+      renderWithSound(
+        <TurnCurtain
+          correctCount={0}
+          nextTeamName="Red Team"
+          roundEnded={false}
+          round={1}
+          onNext={onNext}
+        />
+      )
+      // Past the presses that belong to the end of the turn.
+      act(() => { vi.advanceTimersByTime(500) })
+      return { onNext, button: screen.getByRole("button", { name: turnCurtain.goButton(false) }) }
+    }
 
-    const button = screen.getByRole("button", { name: turnCurtain.goButton(false) })
-    fireEvent.pointerDown(button, { isPrimary: true })
-    fireEvent.pointerUp(button, { isPrimary: true })
-    // A quick tap also dispatches a real click (detail >= 1), which must
-    // not be mistaken for the keyboard-instant path.
-    fireEvent.click(button, { detail: 1 })
-    expect(onNext).not.toHaveBeenCalled()
-  })
+    it("asks for another press after the first, and goes on the second", () => {
+      const { onNext, button } = renderCurtain()
 
-  it("calls onNext once the button has been held for the full duration", () => {
-    vi.useFakeTimers()
-    const onNext = vi.fn()
+      fireEvent.click(button, { detail: 1 })
+      expect(onNext).not.toHaveBeenCalled()
+      expect(button).toHaveAccessibleName(turnCurtain.pressAgainButton(false))
+      expect(button).toHaveClass("turn-curtain__continue--armed")
 
-    renderWithSound(
-      <TurnCurtain
-        correctCount={0}
-        nextTeamName="Red Team"
-        roundEnded={false}
-        round={1}
-        onNext={onNext}
-      />
-    )
+      fireEvent.click(button, { detail: 2 })
+      expect(onNext).toHaveBeenCalledTimes(1)
+    })
 
-    const button = screen.getByRole("button", { name: turnCurtain.goButton(false) })
-    fireEvent.pointerDown(button, { isPrimary: true })
-    expect(screen.getByRole("button", { name: turnCurtain.holdingLabel(3) })).toBeInTheDocument()
+    it("forgets the first press if the second doesn't come", () => {
+      const { onNext, button } = renderCurtain()
 
-    act(() => { vi.advanceTimersByTime(3000) })
-    expect(onNext).toHaveBeenCalledTimes(1)
+      fireEvent.click(button, { detail: 1 })
+      act(() => { vi.advanceTimersByTime(3000) })
+      expect(button).toHaveAccessibleName(turnCurtain.goButton(false))
 
-    vi.useRealTimers()
-  })
+      fireEvent.click(button, { detail: 1 })
+      expect(onNext).not.toHaveBeenCalled()
+    })
 
-  it("resets the hold instead of pausing it when released early", () => {
-    vi.useFakeTimers()
-    const onNext = vi.fn()
+    it("ignores presses as it appears, which belong to the turn's end", () => {
+      const onNext = vi.fn()
+      renderWithSound(
+        <TurnCurtain
+          correctCount={0}
+          nextTeamName="Red Team"
+          roundEnded={false}
+          round={1}
+          onNext={onNext}
+        />
+      )
+      const button = screen.getByRole("button", { name: turnCurtain.goButton(false) })
 
-    renderWithSound(
-      <TurnCurtain
-        correctCount={0}
-        nextTeamName="Red Team"
-        roundEnded={false}
-        round={1}
-        onNext={onNext}
-      />
-    )
+      fireEvent.click(button, { detail: 1 })
+      fireEvent.click(button, { detail: 2 })
 
-    const button = screen.getByRole("button", { name: turnCurtain.goButton(false) })
-    fireEvent.pointerDown(button, { isPrimary: true })
-    act(() => { vi.advanceTimersByTime(1000) })
-    fireEvent.pointerUp(button, { isPrimary: true })
-    expect(screen.getByRole("button", { name: turnCurtain.goButton(false) })).toBeInTheDocument()
-
-    fireEvent.pointerDown(button, { isPrimary: true })
-    act(() => { vi.advanceTimersByTime(2000) })
-    expect(onNext).not.toHaveBeenCalled()
-    expect(screen.getByRole("button", { name: turnCurtain.holdingLabel(1) })).toBeInTheDocument()
-
-    vi.useRealTimers()
+      expect(onNext).not.toHaveBeenCalled()
+      expect(button).toHaveAccessibleName(turnCurtain.goButton(false))
+    })
   })
 
   it("advances instantly on a keyboard-activated click (detail 0), autofocused for Enter", () => {

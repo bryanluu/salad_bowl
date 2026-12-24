@@ -40,3 +40,14 @@ describe("duplicate message", () => {
     expect(message(["Cats", "Dogs", "Mice"])).toBe('Someone already tossed in "Cats", "Dogs" and "Mice". Swap them for something else.')
   })
 })
+
+describe("the turn curtain's button", () => {
+  // jsdom has no touch screen, so this is the mouse wording; on a touch
+  // screen it says "Double-tap" and "Tap again".
+  it("asks for a double click, then one more", () => {
+    expect(copy.gameplay.turnCurtain.goButton(false)).toBe("Double-click to go")
+    expect(copy.gameplay.turnCurtain.goButton(true)).toBe("Double-click to continue")
+    expect(copy.gameplay.turnCurtain.pressAgainButton(false)).toBe("Click again to go")
+    expect(copy.gameplay.turnCurtain.pressAgainButton(true)).toBe("Click again to continue")
+  })
+})
