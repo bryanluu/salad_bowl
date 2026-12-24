@@ -1126,13 +1126,17 @@ button.footer__logo {
   gap: var(--space-2);
   font-size: var(--fs-base);
   font-weight: var(--fw-semibold);
-  position: relative;
 }
 
 /* With the swipe card, a tap area at least --tap-target tall, and a little
    wider, around the text: there's no pill, so Skip and Got it! are only a
    line tall, and they're pressed in a hurry. (Not with the knob, which sits
-   between them.) */
+   between them, and has to paint over them: positioning the buttons would
+   put Got it!, after it, on top.) */
+.turn-stage--swipe .turn-controls__side {
+  position: relative;
+}
+
 .turn-stage--swipe .turn-controls__side::before {
   content: '';
   position: absolute;
