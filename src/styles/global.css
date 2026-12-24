@@ -1128,6 +1128,21 @@ button.footer__logo {
   color: var(--color-text-muted);
 }
 
+/* The arrow keys' hint, only where there's likely a keyboard: a mouse or
+   trackpad. Hidden from screen readers too on phones, which have no keys. */
+.turn-keys {
+  display: none;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .turn-keys {
+    display: block;
+  }
+}
+
 /* -------------------------------------------------------------------------
    Screen: Scoreboard
    ------------------------------------------------------------------------- */

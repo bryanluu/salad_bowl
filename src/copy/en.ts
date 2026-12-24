@@ -78,6 +78,8 @@ export const copy = {
     // next prompt isn't drawn until this one is scored or skipped.
     nextCardPlaceholder: "Next prompt",
     wordsLeft: (count: number) => `${plural(count, "prompt", "prompts")} left`,
+    // Under the turn, on computers: the arrow keys skip and score.
+    keysHint: "Or press ← to skip, → when they got it",
   },
   gameSetup: {
     collectWordsFromPhonesLabel: "Allow prompts from other devices?",

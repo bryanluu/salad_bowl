@@ -47,6 +47,8 @@ describe("TurnScreen", () => {
     expect(screen.getByText("Banana")).toBeInTheDocument()
     // bowlLength (4) plus the word currently in play (1) = 5
     expect(screen.getByText(copy.gameplay.wordsLeft(5))).toBeInTheDocument()
+    // Shown only with a mouse, by CSS.
+    expect(screen.getByText(copy.gameplay.keysHint)).toHaveClass("turn-keys")
   })
 
   it("enables both buttons mid-bowl and reports skip/win on click", () => {

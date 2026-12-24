@@ -453,6 +453,8 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
       <p className="words-left">
         {copy.gameplay.wordsLeft(bowlLength + (currentWord ? 1 : 0))}
       </p>
+      {/* Only with a mouse (see .turn-keys): a phone has no arrow keys. */}
+      <p className="turn-keys">{copy.gameplay.keysHint}</p>
     </section>
   )
 }
