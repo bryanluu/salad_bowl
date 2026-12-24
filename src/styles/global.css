@@ -146,6 +146,9 @@ button.footer__logo {
   background: none;
   border: none;
   border-radius: var(--radius-md);
+  /* 28px tall: past WCAG's 24px, without the two links' tap areas
+     overlapping, as invisible 44px ones would. */
+  padding: var(--space-1) var(--space-2);
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
   cursor: pointer;
@@ -1080,6 +1083,17 @@ button.footer__logo {
   gap: var(--space-2);
   font-size: var(--fs-base);
   font-weight: var(--fw-semibold);
+  position: relative;
+}
+
+/* With the swipe card, a tap area at least --tap-target tall, and a little
+   wider, around the text: there's no pill, so Skip and Got it! are only a
+   line tall, and they're pressed in a hurry. (Not with the knob, which sits
+   between them.) */
+.turn-stage--swipe .turn-controls__side::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, (100% - var(--tap-target)) / 2) calc(-1 * var(--space-2));
 }
 
 .turn-controls__side--skip {
