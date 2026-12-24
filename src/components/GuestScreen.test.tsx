@@ -391,7 +391,9 @@ describe("GuestScreen", () => {
       renderWithSound(<GuestScreen code="PARTY" fromStart />)
       await screen.findByRole("heading", { name: title })
 
-      expect(screen.getByRole("button", { name: copy.guest.returnButton })).toBeInTheDocument()
+      // Red only where prompts are being added.
+      expect(screen.getByRole("button", { name: copy.guest.returnButton }))
+        .toHaveClass(found?.status === "open" ? "btn--outline-danger" : "btn--secondary")
     })
 
     it("offers it when the server can't be reached too", async () => {

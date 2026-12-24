@@ -43,8 +43,10 @@ function GuestScreen({ code, saveDelay, recheckDelay, onJoin, fromStart = false 
   // Bumped by "Try again" to load the room once more.
   const [attempt, setAttempt] = useState(0)
 
-  const returnButton = fromStart &&
-    <button className="btn btn--outline-danger" type="button" onClick={() => { play("tap"); openAfterTap(startUrl()) }}>
+  // Red while prompts can be added, so it isn't pressed casually; on the
+  // messages, going back is often the right next step.
+  const returnButton = (variant: "btn--secondary" | "btn--outline-danger") => fromStart &&
+    <button className={`btn ${variant}`} type="button" onClick={() => { play("tap"); openAfterTap(startUrl()) }}>
       {copy.guest.returnButton}
     </button>
 
@@ -85,14 +87,14 @@ function GuestScreen({ code, saveDelay, recheckDelay, onJoin, fromStart = false 
       return (
         <GuestMessage title={copy.guest.notFound.title} message={copy.guest.notFound.message}>
           <JoinCodeForm onJoin={onJoin} fromStart={fromStart} />
-          {returnButton}
+          {returnButton("btn--secondary")}
         </GuestMessage>
       )
     case "closed":
       return (
         <GuestMessage title={copy.guest.closed.title} message={copy.guest.closed.message}>
           <JoinCodeForm onJoin={onJoin} fromStart={fromStart} />
-          {returnButton}
+          {returnButton("btn--secondary")}
         </GuestMessage>
       )
     case "unreachable":
@@ -101,7 +103,7 @@ function GuestScreen({ code, saveDelay, recheckDelay, onJoin, fromStart = false 
           <button className="btn btn--primary" type="button" onClick={handleRetry}>
             {copy.guest.unreachable.retryButton}
           </button>
-          {returnButton}
+          {returnButton("btn--secondary")}
         </GuestMessage>
       )
     case "open":
@@ -120,7 +122,7 @@ function GuestScreen({ code, saveDelay, recheckDelay, onJoin, fromStart = false 
             recheckDelay={recheckDelay}
             onRoomGone={(status) => setState({ status })}
           />
-          {returnButton}
+          {returnButton("btn--outline-danger")}
         </section>
       )
   }
