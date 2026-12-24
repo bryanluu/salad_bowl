@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, type CSSProperties } from "react"
 import { ArrowLeft, ArrowRight, ChevronsLeftRight } from "lucide-react"
 import { iconSize } from "./iconSize.ts"
 import type { Round, Team, Word } from "../types.ts"
@@ -64,6 +64,13 @@ function formatTime(totalSeconds: number): string {
 // is game state, so none of it needs to live in GameplayScreen. Only the
 // bowl/team/timer values to display, and onSkip/onWin to report a
 // decision, cross the boundary.
+// The prompt's longest word, in letters, for the card to size its text by
+// (see .word-card__word), so a long word shrinks instead of breaking.
+function fitWord(word: string): CSSProperties {
+  const longest = Math.max(1, ...word.split(/\s+/).map((part) => part.length))
+  return { "--longest": longest } as CSSProperties
+}
+
 function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, onWin, onSkipBlocked, swipeCard = flags.swipeCard }: TurnScreenProps) {
   const inPlay = Boolean(currentWord) // only false when bowl is empty
   const [knobOffsetX, setKnobOffsetX] = useState<number | undefined>(undefined)
@@ -346,7 +353,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
           screen reader announces the new prompt whenever it changes on
           skip/win, without announcing anything on the color-only
           className changes above (those don't touch this text node). */}
-      <p className="word-card__word" role="status">{currentWord}</p>
+      <p className="word-card__word" role="status" style={fitWord(currentWord ?? "")}>{currentWord}</p>
     </div>
   )
 
@@ -400,7 +407,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
                 "--to-rotate": `${card.direction * 30}deg`,
               } as React.CSSProperties}
             >
-              <p className="word-card__word">{card.word}</p>
+              <p className="word-card__word" style={fitWord(card.word)}>{card.word}</p>
             </div>
           ))}
         </div>

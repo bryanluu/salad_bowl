@@ -905,6 +905,8 @@ button.footer__logo {
   border-radius: var(--radius-md);
   overflow: hidden;
   transition: background-color 200ms ease;
+  /* For .word-card__word's size, in cqi. */
+  container-type: inline-size;
 }
 
 .word-card--skip {
@@ -919,7 +921,10 @@ button.footer__logo {
 
 .word-card__word {
   font-family: var(--font-display);
-  font-size: var(--fs-word);
+  /* Small enough for the longest word to fit a line: the font's capitals
+     average 0.5 to 0.62em, so 0.66em each leaves room. A word of M's and
+     W's can still need break-word below. */
+  font-size: min(var(--fs-word), 100cqi / (var(--longest, 1) * 0.66));
   font-weight: var(--fw-bold);
   letter-spacing: -0.01em;
   text-align: center;

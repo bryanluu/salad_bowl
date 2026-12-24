@@ -7,6 +7,22 @@ import type { Team } from "../types.ts"
 const team: Team = { id: "t1", name: "Red Team", players: 3 }
 
 describe("TurnScreen", () => {
+  it("sizes the prompt by its longest word, so it shrinks rather than breaking", () => {
+    render(
+      <TurnScreen
+        round={1}
+        team={team}
+        timeLeft={90}
+        currentWord="Hippopotamus in a tutu"
+        bowlLength={4}
+        onSkip={vi.fn()}
+        onWin={vi.fn()}
+      />
+    )
+
+    expect(screen.getByText("Hippopotamus in a tutu").style.getPropertyValue("--longest")).toBe("12")
+  })
+
   it("renders round, timer, turn indicator, word, and words-left count", () => {
     render(
       <TurnScreen
