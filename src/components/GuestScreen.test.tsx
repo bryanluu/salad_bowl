@@ -382,18 +382,23 @@ describe("GuestScreen", () => {
   })
 
   describe("after the start screen's Join game", () => {
+    it("offers Exit, in red, from the prompt page", async () => {
+      renderWithSound(<GuestScreen code="PARTY" fromStart />)
+      await screen.findByRole("heading", { name: copy.guest.title })
+
+      expect(screen.getByRole("button", { name: copy.guest.exitButton })).toHaveClass("btn--danger")
+      expect(screen.queryByRole("button", { name: copy.guest.returnButton })).not.toBeInTheDocument()
+    })
+
     it.each([
-      ["an open room", { status: "open", wordLimit: 20, phoneWordLimit: 3 }, copy.guest.title],
       ["a closed room", { status: "closed", wordLimit: 20, phoneWordLimit: 3 }, copy.guest.closed.title],
       ["no such room", null, copy.guest.notFound.title],
-    ] as const)("offers a way back from %s", async (_name, found, title) => {
+    ] as const)("offers Return to start from %s", async (_name, found, title) => {
       room = found === null ? null : { ...found }
       renderWithSound(<GuestScreen code="PARTY" fromStart />)
       await screen.findByRole("heading", { name: title })
 
-      // Red only where prompts are being added.
-      expect(screen.getByRole("button", { name: copy.guest.returnButton }))
-        .toHaveClass(found?.status === "open" ? "btn--outline-danger" : "btn--secondary")
+      expect(screen.getByRole("button", { name: copy.guest.returnButton })).toHaveClass("btn--secondary")
     })
 
     it("offers it when the server can't be reached too", async () => {
@@ -409,5 +414,6 @@ describe("GuestScreen", () => {
     await renderOpenRoom()
 
     expect(screen.queryByRole("button", { name: copy.guest.returnButton })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.guest.exitButton })).not.toBeInTheDocument()
   })
 })
