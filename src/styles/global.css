@@ -524,7 +524,9 @@ button.footer__logo {
 }
 
 #game-start-title {
-  font-size: 48pt;
+  /* One line on small phones: "Salad Bowl" is 5.36em wide, and the page
+     has 2rem of side padding. */
+  font-size: min(48pt, (100vw - 2rem) / 5.6);
   text-align: center;
 }
 
