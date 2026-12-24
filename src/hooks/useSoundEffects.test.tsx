@@ -149,6 +149,26 @@ describe("useSoundEffects", () => {
     }
   })
 
+  it("plays the press that unlocks sound, rather than pausing it with the priming", async () => {
+    renderControlPanel()
+
+    // The first press: pointerdown primes every sound, and its click plays
+    // the tap before the priming has finished.
+    await act(async () => {
+      fireEvent.pointerDown(window)
+      play("tap")
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    const tap = byName("tap")!
+    expect(tap.playCalls).toBe(2) // the prime, then the real play
+    expect(tap.pauseCalls).toBe(0)
+    expect(tap.muted).toBe(false)
+    // The other sounds are primed as usual.
+    expect(byName("win")?.pauseCalls).toBe(1)
+  })
+
   it("keeps one element per sound across re-renders, rather than rebuilding them", async () => {
     renderControlPanel()
     await unlock()
