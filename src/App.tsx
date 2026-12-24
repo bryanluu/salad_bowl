@@ -183,7 +183,7 @@ function restoreEntry(): { entry: SavedEntry, source: LocalWordSource } | null {
   return { entry, source }
 }
 
-function App() {
+function Game() {
   const { play } = useSoundEffects()
   // A lobby from before a reload: the host goes straight back to it.
   const [restoredLobby] = useState(() => flags.phones ? loadLobby() : null)
@@ -445,17 +445,6 @@ function App() {
     }
   }
 
-  if (isFlagsPage()) {
-    return (
-      <main className="app">
-        <div className="app__inner">
-          <FlagsScreen />
-        </div>
-        <Footer showLogo={true} homeHref={startUrl()} />
-      </main>
-    )
-  }
-
   if (joinCode !== null) {
     return (
       <main className="app">
@@ -493,6 +482,27 @@ function App() {
       <Footer showLogo={started} onQuit={handleQuit} />
     </main>
   )
+}
+
+// The flags page runs none of the game's start-up, so visiting it, even
+// mid-turn, isn't taken for a reload: it leaves the game, like Quit. Back on
+// the start screen, the game waits behind Resume.
+function FlagsPage() {
+  useEffect(function leaveTheGame() {
+    setPlaying(null)
+  }, [])
+  return (
+    <main className="app">
+      <div className="app__inner">
+        <FlagsScreen />
+      </div>
+      <Footer showLogo={true} homeHref={startUrl()} />
+    </main>
+  )
+}
+
+function App() {
+  return isFlagsPage() ? <FlagsPage /> : <Game />
 }
 
 export default App
