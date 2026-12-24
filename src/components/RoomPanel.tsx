@@ -9,10 +9,11 @@ import { iconSize } from "./iconSize.ts"
 // How long the button shows "Copied!" before going back to the copy icon.
 const copiedDisplayMs = 2000
 
-// The join link as text, for players who can't scan the QR code.
-function CopyLink({ url }: { url: string }) {
+// The room code, as a button that copies it: guests who can't scan the QR
+// code enter it under Join game on the start screen.
+function CopyCode({ code }: { code: string }) {
   const [copied, setCopied] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const codeRef = useRef<HTMLSpanElement>(null)
 
   useEffect(function resetCopiedAfterAWhile() {
     if (!copied) return
@@ -22,42 +23,31 @@ function CopyLink({ url }: { url: string }) {
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(url)
+      await navigator.clipboard.writeText(code)
       setCopied(true)
     } catch (error) {
-      // Some browsers refuse clipboard access. Select the link instead, so
+      // Some browsers refuse clipboard access. Select the code instead, so
       // the host can copy it by hand.
-      console.warn("Could not copy the join link:", error)
-      inputRef.current?.select()
+      console.warn("Could not copy the room code:", error)
+      if (codeRef.current) window.getSelection()?.selectAllChildren(codeRef.current)
     }
   }
 
   return (
-    <div className="copy-link">
-      <label className="sr-only" htmlFor="join-link">{copy.wordEntry.room.joinLinkLabel}</label>
-      <input
-        className="input copy-link__input"
-        id="join-link"
-        type="text"
-        value={url}
-        ref={inputRef}
-        readOnly
-        onFocus={(event) => event.currentTarget.select()}
-      />
-      <button
-        className="btn btn--secondary btn--icon"
-        type="button"
-        aria-label={copied ? copy.wordEntry.room.copiedLabel : copy.wordEntry.room.copyLinkLabel}
-        title={copied ? copy.wordEntry.room.copiedLabel : copy.wordEntry.room.copyLinkLabel}
-        onClick={handleCopy}
-      >
-        {copied ? <Check size={iconSize} aria-hidden="true" /> : <Copy size={iconSize} aria-hidden="true" />}
-      </button>
-    </div>
+    <button
+      className="btn btn--secondary room-panel__copy"
+      type="button"
+      aria-label={copied ? copy.wordEntry.room.copiedLabel : copy.wordEntry.room.copyCodeLabel(code)}
+      title={copied ? copy.wordEntry.room.copiedLabel : copy.wordEntry.room.copyCodeLabel(code)}
+      onClick={handleCopy}
+    >
+      <span className="room-panel__code" ref={codeRef}>{code}</span>
+      {copied ? <Check size={iconSize} aria-hidden="true" /> : <Copy size={iconSize} aria-hidden="true" />}
+    </button>
   )
 }
 
-// The room's code, QR code and join link, or why there's no room.
+// The room's QR code and code, or why there's no room.
 function RoomPanel({ state }: { state: RoomState }) {
   if (state.status === "off") return null
   if (state.status !== "ready") {
@@ -79,8 +69,6 @@ function RoomPanel({ state }: { state: RoomState }) {
   return (
     <div className="room">
       <div className="room-panel room-panel--ready" role="status">
-        <p className="room-panel__label">{copy.wordEntry.room.codeLabel}</p>
-        <p className="room-panel__code">{state.room.code}</p>
         <div className="room-panel__qr">
           <QRCodeSVG
             value={url}
@@ -90,7 +78,8 @@ function RoomPanel({ state }: { state: RoomState }) {
             role="img"
           />
         </div>
-        <CopyLink url={url} />
+        <p className="room-panel__label">{copy.wordEntry.room.codeLabel}</p>
+        <CopyCode code={state.room.code} />
       </div>
       <p className="room__hint">{copy.wordEntry.room.help}</p>
     </div>

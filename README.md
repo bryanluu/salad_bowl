@@ -132,7 +132,7 @@ checks.
 SQLite, using Node's built-in [`node:sqlite`](https://nodejs.org/api/sqlite.html).
 With **Allow prompts from other devices?** ticked in game setup (it is by default), tapping
 **Create game** creates a room, and the host's phone shows the **lobby** instead
-of word entry: the room's code, a QR code, a copyable join link, and how many
+of word entry: the room's QR code, its code (a button that copies it, for Join game), and how many
 prompts are in so far. The count checks the server every 5 seconds while the
 page is visible. If the host's phone is a player too, the host can add their
 own prompts on the lobby's **My prompts** tab, the same way a guest does. The
