@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isFlagsPage, readFlags, readOverrides, saveOverride, type Flags } from "./flags.ts"
+import { isFlagsPage, readDraft, readFlags, readOverrides, saveDraft, saveOverrides, type Flags } from "./flags.ts"
 import { memoryStorage } from "./test/memoryStorage.ts"
 
 const off: Flags = { phones: false, swipeCard: false, flagsShortcut: false }
@@ -40,22 +40,33 @@ describe("readFlags", () => {
   })
 })
 
-describe("saveOverride", () => {
-  it("saves an override, and clears it back to the default", () => {
-    const storage = memoryStorage()
-    expect(saveOverride("phones", true, storage)).toBe(true)
-    expect(readOverrides(storage)).toEqual({ phones: true })
-    expect(readFlags("", storage, off)).toEqual(on)
-
-    saveOverride("phones", null, storage)
-    expect(readOverrides(storage)).toEqual({})
-    expect(readFlags("", storage, off)).toEqual(off)
+describe("saveOverrides", () => {
+  it("replaces every override, so a flag left out goes back to its default", () => {
+    const storage = memoryStorage({ "salad-bowl:flags": '{"phones":true,"swipeCard":true}' })
+    expect(saveOverrides({ swipeCard: false }, storage)).toBe(true)
+    expect(readOverrides(storage)).toEqual({ swipeCard: false })
   })
 
   it("reports storage it can't write", () => {
     const broken = memoryStorage()
     broken.setItem = () => { throw new Error("denied") }
-    expect(saveOverride("phones", true, broken)).toBe(false)
+    expect(saveOverrides({ phones: true }, broken)).toBe(false)
+  })
+})
+
+describe("the flags page's draft", () => {
+  it("is kept, read back, and cleared", () => {
+    const storage = memoryStorage()
+    expect(readDraft(storage)).toBeNull()
+    saveDraft({ phones: false }, storage)
+    expect(readDraft(storage)).toEqual({ phones: false })
+    saveDraft(null, storage)
+    expect(readDraft(storage)).toBeNull()
+  })
+
+  it("ignores bad data", () => {
+    expect(readDraft(memoryStorage({ "salad-bowl:flags-draft": "not json" }))).toBeNull()
+    expect(readDraft(memoryStorage({ "salad-bowl:flags-draft": '{"nope":true,"phones":"yes"}' }))).toEqual({})
   })
 })
 

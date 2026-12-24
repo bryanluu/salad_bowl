@@ -153,7 +153,7 @@ export const copy = {
   // The hidden flags page (`?flags`), for testing unreleased features.
   flags: {
     title: "Feature flags",
-    hint: "Hidden features, for testing. Changes apply to this browser only, and reload the game.",
+    hint: "Hidden features, for testing. Changes apply to this browser only. Saving reloads the game.",
     labels: {
       phones: "Devices",
       swipeCard: "Swipe card",
@@ -169,8 +169,9 @@ export const copy = {
       override: (on: boolean, defaultOn: boolean) =>
         `${on ? "On" : "Off"} in this browser (default: ${defaultOn ? "on" : "off"})`,
     },
-    resetButton: "Reset to default",
-    resetLabel: (name: string) => `Reset ${name} to default`,
+    saveButton: "Save",
+    resetAllButton: "Reset all to defaults",
+    unsaved: "Unsaved changes",
     saveFailed: "Couldn't save: this browser's storage is off.",
     reloading: "Saved. Reloading…",
     backLink: "Back to the game",

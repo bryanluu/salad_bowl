@@ -40,17 +40,28 @@ function isFlagName(name: string): name is FlagName {
   return (flagNames as string[]).includes(name)
 }
 
+// The flags page's unsaved changes: the whole set of overrides it would
+// save. Per tab (sessionStorage), so a reload of the page keeps them.
+const DRAFT_KEY = "salad-bowl:flags-draft"
+
 // This browser's overrides, like { "phones": true }. Anything malformed is
 // ignored, and storage that can't be read means no overrides.
 export function readOverrides(storage: Storage = window.localStorage): Partial<Flags> {
+  return readOverridesAt(STORAGE_KEY, storage) ?? {}
+}
+
+// Overrides saved under key, or null when there are none.
+function readOverridesAt(key: string, storage: Storage): Partial<Flags> | null {
   try {
-    const parsed: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? "{}")
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {}
+    const saved = storage.getItem(key)
+    if (saved === null) return null
+    const parsed: unknown = JSON.parse(saved)
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null
     return Object.fromEntries(
       Object.entries(parsed).filter(([name, on]) => isFlagName(name) && typeof on === "boolean"),
     )
   } catch {
-    return {}
+    return null
   }
 }
 
@@ -86,21 +97,29 @@ export function readFlags(
   return { ...defaults, ...overrides }
 }
 
-// Overrides a flag in this browser (true or false), or goes back to the
-// build's default (null). Returns false when storage can't be written.
-export function saveOverride(
-  name: FlagName,
-  on: boolean | null,
-  storage: Storage = window.localStorage,
-): boolean {
-  const overrides = readOverrides(storage)
-  if (on === null) delete overrides[name]
-  else overrides[name] = on
+// Replaces this browser's overrides; a flag left out goes back to the
+// build's default. Returns false when storage can't be written.
+export function saveOverrides(overrides: Partial<Flags>, storage: Storage = window.localStorage): boolean {
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(overrides))
     return true
   } catch {
     return false
+  }
+}
+
+// The flags page's unsaved changes, if any (see DRAFT_KEY).
+export function readDraft(storage: Storage = window.sessionStorage): Partial<Flags> | null {
+  return readOverridesAt(DRAFT_KEY, storage)
+}
+
+// Best-effort: without storage, the changes just don't survive a reload.
+export function saveDraft(draft: Partial<Flags> | null, storage: Storage = window.sessionStorage) {
+  try {
+    if (draft === null) storage.removeItem(DRAFT_KEY)
+    else storage.setItem(DRAFT_KEY, JSON.stringify(draft))
+  } catch {
+    // Nothing to do.
   }
 }
 

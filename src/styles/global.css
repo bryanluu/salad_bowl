@@ -782,6 +782,12 @@ button.footer__logo {
   color: var(--color-danger);
 }
 
+.flags__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .flags__back {
   color: var(--color-accent-strong);
   text-align: center;
