@@ -2,6 +2,7 @@ import { useState } from "react"
 import { copy } from "../copy/en.ts"
 import { joinUrl } from "../rooms/joinUrl.ts"
 import { validateRoomCode } from "../validation/validateRoomCode.ts"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
 type JoinCodeFormProps = {
   // Opens the guest page for the code. By default it loads the same link the
@@ -10,13 +11,18 @@ type JoinCodeFormProps = {
   autoFocus?: boolean
 }
 
+// How long the tap sound lasts (0.1 s), so loading the guest page doesn't cut
+// it off: leaving a page stops its audio at once.
+const tapSoundMs = 150
+
 function openJoinPage(code: string) {
-  window.location.assign(joinUrl(code))
+  window.setTimeout(() => window.location.assign(joinUrl(code)), tapSoundMs)
 }
 
 // A field for the room code the host reads out, for players who can't scan.
 // The guest page then says whether the game exists and is still open.
 function JoinCodeForm({ onJoin = openJoinPage, autoFocus = false }: JoinCodeFormProps) {
+  const { play } = useSoundEffects()
   const [code, setCode] = useState("")
   const valid = validateRoomCode(code).ok
 
@@ -25,7 +31,9 @@ function JoinCodeForm({ onJoin = openJoinPage, autoFocus = false }: JoinCodeForm
       className="join-code"
       onSubmit={(event) => {
         event.preventDefault()
-        if (valid) onJoin(code)
+        if (!valid) return
+        play("tap")
+        onJoin(code)
       }}
     >
       <label className="sr-only" htmlFor="join-code-input">{copy.joinCode.inputLabel}</label>

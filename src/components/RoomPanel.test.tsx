@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { renderWithSound } from "../test/renderWithSound.tsx"
 import RoomPanel from "./RoomPanel.tsx"
 import { copy } from "../copy/en.ts"
 import type { RoomState } from "../hooks/useRoom.ts"
@@ -13,14 +14,14 @@ afterEach(() => {
 
 describe("RoomPanel", () => {
   it("shows the room code and its QR code", () => {
-    render(<RoomPanel state={readyRoom} />)
+    renderWithSound(<RoomPanel state={readyRoom} />)
 
     expect(screen.getByText("ABCD")).toBeInTheDocument()
     expect(screen.getByRole("img", { name: copy.wordEntry.room.qrLabel("ABCD") })).toBeInTheDocument()
   })
 
   it("has no join link to copy: guests join with the code", () => {
-    render(<RoomPanel state={readyRoom} />)
+    renderWithSound(<RoomPanel state={readyRoom} />)
 
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
     expect(screen.queryByText(joinUrl("ABCD"))).not.toBeInTheDocument()
@@ -29,7 +30,7 @@ describe("RoomPanel", () => {
   it("copies the room code, not the link", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
-    render(<RoomPanel state={readyRoom} />)
+    renderWithSound(<RoomPanel state={readyRoom} />)
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.room.copyCodeLabel("ABCD") }))
 
@@ -41,7 +42,7 @@ describe("RoomPanel", () => {
     const writeText = vi.fn().mockRejectedValue(new Error("Not allowed"))
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
     vi.spyOn(console, "warn").mockImplementation(() => { })
-    render(<RoomPanel state={readyRoom} />)
+    renderWithSound(<RoomPanel state={readyRoom} />)
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.room.copyCodeLabel("ABCD") }))
 
