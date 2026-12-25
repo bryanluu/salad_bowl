@@ -289,6 +289,9 @@ export const copy = {
   },
   // The host's screen while players add prompts from their phones.
   lobby: {
+    // Leaves the lobby the way the footer's Quit does (with its confirmation),
+    // where people will look for it.
+    cancelButton: "Cancel game",
     // Gives up on the room: every prompt is added on the host's phone instead.
     addHereButton: `Fill the bowl on ${thisDevice}`,
     addHereConfirm: `Prompts from other devices won't be used. Fill the bowl on ${thisDevice} instead?`,

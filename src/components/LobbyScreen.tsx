@@ -268,7 +268,11 @@ function ReadyLobby({ room, ...startProps }: StartProps & { room: RoomState & { 
 
 // The host's screen while players add prompts from their own phones: the
 // room to join, how many prompts are in so far, and Start game.
-function LobbyScreen({ room, ...startProps }: StartProps & { room: RoomState }) {
+function LobbyScreen({ room, onCancel, ...startProps }: StartProps & {
+  room: RoomState
+  // Gives up on this game: the footer's Quit, confirmation included.
+  onCancel?: () => void
+}) {
   return (
     <section className="screen" aria-labelledby="lobby-title">
       <header className="screen__header">
@@ -280,6 +284,12 @@ function LobbyScreen({ room, ...startProps }: StartProps & { room: RoomState }) 
       {room.status === "ready"
         ? <ReadyLobby room={room} {...startProps} />
         : <RoomPanel state={room} />}
+
+      {/* Quit is also in the footer, by the logo, but that's easy to miss. */}
+      {onCancel &&
+        <button className="btn btn--secondary" type="button" onClick={onCancel}>
+          {copy.lobby.cancelButton}
+        </button>}
     </section>
   )
 }
