@@ -25,9 +25,9 @@ function RoundIntroCurtain({ round, nextTeamName, onBegin }: RoundIntroCurtainPr
   const { label, instructions } = copy.gameplay.round[round]
 
   return (
-    <section className="screen round-curtain" aria-labelledby="round-curtain-title">
+    <section className="screen round-curtain round-colour" data-round={round} aria-labelledby="round-curtain-title">
       <div className="round-curtain__meta">
-        <span className="badge">{copy.gameplay.roundCurtain.roundLabel(round)}</span>
+        <span className="badge badge--round">{copy.gameplay.roundCurtain.roundLabel(round)}</span>
       </div>
 
       <h1 className="round-curtain__round-name" id="round-curtain-title">

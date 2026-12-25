@@ -35,6 +35,19 @@
 
   --color-focus: #1c6fd6;
 
+  /* Each round's colour, so the round in play is plain to see (on its
+     curtains and its pill): a soft tint, a border, and text. Not green or
+     red, which mean "got it" and "skip". */
+  --round-1-soft: #fdf4d3;
+  --round-1-border: #ecd27e;
+  --round-1-text: #7a5a00;
+  --round-2-soft: #e4effc;
+  --round-2-border: #a9c8f0;
+  --round-2-text: #1d548f;
+  --round-3-soft: #efe7fb;
+  --round-3-border: #c9b2ee;
+  --round-3-text: #5c3a96;
+
   /* Type */
   --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   /* The prompts, on the card and in the lists: rounder and friendlier

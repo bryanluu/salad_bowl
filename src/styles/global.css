@@ -895,6 +895,44 @@ a.footer__logo {
    Round curtain (round intro, shown before a round's turns begin)
    ------------------------------------------------------------------------- */
 
+/* A round's colours (variables.css), for anything marked with its
+   data-round: the curtains between turns and rounds, and the round pill. */
+.round-colour[data-round="1"] {
+  --round-soft: var(--round-1-soft);
+  --round-border: var(--round-1-border);
+  --round-text: var(--round-1-text);
+}
+
+.round-colour[data-round="2"] {
+  --round-soft: var(--round-2-soft);
+  --round-border: var(--round-2-border);
+  --round-text: var(--round-2-text);
+}
+
+.round-colour[data-round="3"] {
+  --round-soft: var(--round-3-soft);
+  --round-border: var(--round-3-border);
+  --round-text: var(--round-3-text);
+}
+
+.screen.round-colour {
+  background: var(--round-soft);
+  border-color: var(--round-border);
+}
+
+/* .badge's own colours come later in this file. */
+.badge.badge--round {
+  color: var(--round-text);
+  background: var(--round-soft);
+  border-color: var(--round-border);
+  font-weight: var(--fw-semibold);
+}
+
+/* On a tinted curtain, the pill is white, so it still stands out. */
+.screen.round-colour .badge--round {
+  background: var(--color-surface);
+}
+
 .round-curtain {
   align-items: center;
   text-align: center;
