@@ -93,14 +93,14 @@ function GuestScreen({ code, saveDelay, recheckDelay, onJoin, fromStart = false 
     case "not-found":
       return (
         <GuestMessage title={copy.guest.notFound.title} message={copy.guest.notFound.message}>
-          <JoinCodeForm onJoin={onJoin} fromStart={fromStart} />
+          <JoinCodeForm onJoin={onJoin} fromStart={fromStart} solid />
           {returnButton(false)}
         </GuestMessage>
       )
     case "closed":
       return (
         <GuestMessage title={copy.guest.closed.title} message={copy.guest.closed.message}>
-          <JoinCodeForm onJoin={onJoin} fromStart={fromStart} />
+          <JoinCodeForm onJoin={onJoin} fromStart={fromStart} solid />
           {returnButton(false)}
         </GuestMessage>
       )
