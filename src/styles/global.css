@@ -106,6 +106,15 @@ button.footer__logo {
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
+  transition: transform var(--duration-release) var(--ease-standard);
+}
+
+/* Shrinks while pressed, like a button, and eases back (its face, during
+   a game, swaps at once: see below). */
+a.footer__logo:active,
+button.footer__logo:active {
+  transform: scale(0.92);
+  transition-duration: 0s;
 }
 
 .footer__logo .logo {
@@ -316,7 +325,8 @@ button.footer__logo {
 /* Every button shows its own press, so iOS's grey tap flash would only
    muddy it. */
 button,
-.checkbox {
+.checkbox,
+a.footer__logo {
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -1510,6 +1520,8 @@ button,
   .footer__link:active,
   .footer__link:hover,
   .footer__link:hover:active,
+  a.footer__logo:active,
+  button.footer__logo:active,
   .turn-controls__side--active,
   .turn-controls__side:not(.turn-controls__side--blocked):hover,
   .turn-controls__side:not(.turn-controls__side--blocked):active {
