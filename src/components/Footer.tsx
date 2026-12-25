@@ -1,3 +1,4 @@
+import { LogOut, Volume2, VolumeX } from "lucide-react"
 import { copy } from "../copy/en.ts"
 import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
@@ -44,20 +45,36 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
         {/* The sound preference is the one persisted setting (see
             useSoundEffects), so this link shows on every screen, start
             included — unlike Quit, which only exists once a game is
-            underway. The visible label states the current state and is
-            the button's accessible name, so there's deliberately no
-            aria-pressed on top of it (it would announce the state twice). */}
-        <button
-          type="button"
-          className="footer__link footer__sound"
-          onClick={() => setSoundOn(!soundOn)}
-        >
-          {copy.footer.soundLabel(soundOn)}
-        </button>
-        {showLogo && onQuit &&
-          <button type="button" className="footer__link footer__quit" onClick={onQuit}>
-            {copy.footer.quitLabel}
-          </button>}
+            underway. Its icon shows whether sound is on (a speaker, crossed
+            out when off); aria-pressed tells screen readers the same. */}
+        {/* A grid, so the links' icons line up in one column after their
+            text. */}
+        <div className="footer__links">
+          <button
+            type="button"
+            className="footer__link footer__sound"
+            aria-pressed={soundOn}
+            onClick={() => setSoundOn(!soundOn)}
+          >
+            {/* Room for its bold form, so a press doesn't move the icons
+                (see .footer__label). */}
+            <span className="footer__label" data-widest={copy.footer.soundLabel}>
+              {copy.footer.soundLabel}
+            </span>
+            {/* The usual speaker icons: decoration, as aria-pressed says the
+                same. */}
+            {soundOn
+              ? <Volume2 size="1.15em" aria-hidden="true" />
+              : <VolumeX size="1.15em" aria-hidden="true" />}
+          </button>
+          {showLogo && onQuit &&
+            <button type="button" className="footer__link footer__quit" onClick={onQuit}>
+              <span className="footer__label" data-widest={copy.footer.quitLabel}>
+                {copy.footer.quitLabel}
+              </span>
+              <LogOut size="1.15em" aria-hidden="true" />
+            </button>}
+        </div>
       </div>
       <span>© {currentYear} Bryan Luu</span>
     </footer>
