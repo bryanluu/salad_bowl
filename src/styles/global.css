@@ -730,8 +730,10 @@ a.footer__logo {
   transform: scale(0.94);
 }
 
+/* Wide enough for the widest value, a timer's "180s", so every stepper on
+   setup is the same width and their buttons line up in two columns. */
 .stepper__value {
-  min-width: 2ch;
+  min-width: 4ch;
   text-align: center;
   font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
@@ -829,6 +831,9 @@ a.footer__logo {
 .checkbox {
   appearance: none;
   -webkit-appearance: none;
+  /* The browser's own margin would sit it 3px in from the + buttons above:
+     without it, every control ends on the same edge. */
+  margin: 0;
   width: var(--control-size-sm);
   height: var(--control-size-sm);
   flex-shrink: 0;
