@@ -119,18 +119,27 @@ button.footer__logo {
   opacity: 0;
 }
 
-/* During a game the logo quits, so it frowns with Quit. :has() lets the
-   link (later in the DOM) drive the logo's crossfade. */
-.footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--smile,
+/* During a game the logo quits, so it frowns with Quit: while pressed or
+   focused, and on hover where there's a mouse (see Hover, below). :has()
+   lets the link (later in the DOM) drive the logo's crossfade. */
 .footer__group:has(.footer__quit:focus-visible, .footer__logo--quits:focus-visible) .logo--smile,
 .footer__group:has(.footer__quit:active, .footer__logo--quits:active) .logo--smile {
   opacity: 0;
 }
 
-.footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--frown,
 .footer__group:has(.footer__quit:focus-visible, .footer__logo--quits:focus-visible) .logo--frown,
 .footer__group:has(.footer__quit:active, .footer__logo--quits:active) .logo--frown {
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--smile {
+    opacity: 0;
+  }
+
+  .footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--frown {
+    opacity: 1;
+  }
 }
 
 /* Text-link-styled buttons shared by SFX and Quit. */
@@ -146,37 +155,45 @@ button.footer__logo {
   cursor: pointer;
 }
 
-.footer__link:hover,
 .footer__link:focus-visible,
 .footer__link:active {
   transform: scale(1.02);
   font-weight: bolder;
 }
 
-.footer__link:hover {
-  background: var(--color-bg);
-}
-
 .footer__link:active {
   transform: scale(0.98);
 }
 
-.footer__link:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* Hover color says what the link does: Quit is destructive, SFX isn't. */
-.footer__quit:hover,
+/* The color says what the link does: Quit is destructive, SFX isn't. */
 .footer__quit:focus-visible,
 .footer__quit:active {
   color: var(--color-danger);
 }
 
-.footer__sound:hover,
 .footer__sound:focus-visible,
 .footer__sound:active {
   color: var(--color-accent-strong);
+}
+
+@media (hover: hover) {
+  .footer__link:hover {
+    transform: scale(1.02);
+    font-weight: bolder;
+    background: var(--color-bg);
+  }
+
+  .footer__link:hover:active {
+    transform: scale(0.98);
+  }
+
+  .footer__quit:hover {
+    color: var(--color-danger);
+  }
+
+  .footer__sound:hover {
+    color: var(--color-accent-strong);
+  }
 }
 
 /* -------------------------------------------------------------------------
@@ -231,10 +248,37 @@ button.footer__logo {
    Disabled
    ------------------------------------------------------------------------- */
 
+/* No pointer events, so a disabled control is never hovered or pressed
+   either. */
 *:disabled {
   cursor: not-allowed;
   opacity: 0.5;
   pointer-events: none;
+}
+
+/* -------------------------------------------------------------------------
+   Hover, press and focus (SB-87)
+   - Hover effects go inside @media (hover: hover): only a mouse or trackpad
+     really hovers. iOS turns a tap into :hover and keeps it until the next
+     tap elsewhere, so there a hover effect would stick.
+     https://developer.mozilla.org/en-US/docs/Web/CSS/@media/hover
+   - Press feedback (:active) works everywhere: buttons shrink a little,
+     text-like controls change color.
+   - The keyboard gets one focus ring, below.
+   - With reduced motion, nothing grows or shrinks (see the end of the
+     file); colors still change.
+   ------------------------------------------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Every button shows its own press, so iOS's grey tap flash would only
+   muddy it. */
+button,
+.checkbox {
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* -------------------------------------------------------------------------
@@ -261,19 +305,10 @@ button.footer__logo {
   transform: scale(0.98);
 }
 
-.btn:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
 /* Focused as its screen appeared, before any key was pressed (see
    useQuietFocus). */
 .btn[data-quiet-focus]:focus-visible {
   outline: none;
-}
-
-.btn:disabled:active {
-  transform: none;
 }
 
 .btn--primary {
@@ -281,18 +316,10 @@ button.footer__logo {
   background: var(--color-accent);
 }
 
-.btn--primary:hover {
-  background: var(--color-accent-strong);
-}
-
 .btn--secondary {
   color: var(--color-text);
   background: var(--color-surface);
   border-color: var(--color-border-strong);
-}
-
-.btn--secondary:hover {
-  border-color: var(--color-text-faint);
 }
 
 /* A lighter green action: one that works, but isn't the usual path (Start
@@ -305,18 +332,10 @@ button.footer__logo {
   box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
-.btn--outline:hover {
-  background: var(--color-accent-soft);
-}
-
 /* Solid red: for leaving, so it isn't pressed casually. */
 .btn--danger {
   color: #fff;
   background: var(--color-danger);
-}
-
-.btn--danger:hover {
-  background: var(--color-danger-strong);
 }
 
 .btn--icon {
@@ -326,9 +345,27 @@ button.footer__logo {
   color: var(--color-text-muted);
 }
 
-.btn--icon:hover {
-  color: var(--color-text);
-  background: var(--color-bg);
+@media (hover: hover) {
+  .btn--primary:hover {
+    background: var(--color-accent-strong);
+  }
+
+  .btn--secondary:hover {
+    border-color: var(--color-text-faint);
+  }
+
+  .btn--outline:hover {
+    background: var(--color-accent-soft);
+  }
+
+  .btn--danger:hover {
+    background: var(--color-danger-strong);
+  }
+
+  .btn--icon:hover {
+    color: var(--color-text);
+    background: var(--color-bg);
+  }
 }
 
 /* TurnCurtain's continue button: outlined in green, and filled in green once
@@ -387,6 +424,8 @@ button.footer__logo {
   background: var(--color-bg);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
 }
 
 .stepper__btn::before {
@@ -397,8 +436,14 @@ button.footer__logo {
   inset: calc((var(--control-size) - var(--tap-target)) / 2 - 1px);
 }
 
-.stepper__btn:hover {
-  border-color: var(--color-text-faint);
+@media (hover: hover) {
+  .stepper__btn:hover {
+    border-color: var(--color-text-faint);
+  }
+}
+
+.stepper__btn:active {
+  transform: scale(0.94);
 }
 
 .stepper__value {
@@ -478,11 +523,18 @@ button.footer__logo {
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard);
+    border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
 }
 
-.checkbox:hover {
-  border-color: var(--color-text-faint);
+@media (hover: hover) {
+  .checkbox:hover {
+    border-color: var(--color-text-faint);
+  }
+}
+
+.checkbox:active {
+  transform: scale(0.9);
 }
 
 .checkbox:checked {
@@ -502,11 +554,6 @@ button.footer__logo {
   border: solid #fff;
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
-}
-
-.checkbox:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 /* -------------------------------------------------------------------------
@@ -655,16 +702,17 @@ button.footer__logo {
   text-transform: uppercase;
 }
 
-/* Black on hover, to show it can be tapped to edit. */
-.word-list__edit:hover {
+/* Black on hover and while pressed, to show it can be tapped to edit. */
+.word-list__edit:active {
   color: var(--color-text);
-  text-decoration: underline;
-  text-decoration-color: var(--color-text-faint);
 }
 
-.word-list__edit:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+@media (hover: hover) {
+  .word-list__edit:hover {
+    color: var(--color-text);
+    text-decoration: underline;
+    text-decoration-color: var(--color-text-faint);
+  }
 }
 
 .word-list__remove {
@@ -673,8 +721,14 @@ button.footer__logo {
   color: var(--color-text-faint);
 }
 
-.word-list__remove:hover {
+.word-list__remove:active {
   color: var(--color-danger);
+}
+
+@media (hover: hover) {
+  .word-list__remove:hover {
+    color: var(--color-danger);
+  }
 }
 
 /* Under the field while a saved prompt is being changed. */
@@ -1181,9 +1235,21 @@ button.footer__logo {
   color: var(--color-text-muted)
 }
 
-.turn-controls__side--active,
-.turn-controls__side:not(:disabled, .turn-controls__side--blocked):hover {
+/* Held from the keyboard (an arrow key), or hovered with a mouse. A tap
+   shrinks it instead, like any button. The last prompt's blocked Skip
+   doesn't: the card bumps instead. */
+.turn-controls__side--active {
   transform: scale(1.08);
+}
+
+@media (hover: hover) {
+  .turn-controls__side:not(.turn-controls__side--blocked):hover {
+    transform: scale(1.08);
+  }
+}
+
+.turn-controls__side:not(.turn-controls__side--blocked):active {
+  transform: scale(0.94);
 }
 
 /* The swipe card has no knob, so no rail for one: just the two buttons. */
@@ -1366,4 +1432,25 @@ button.footer__logo {
   font-family: var(--font-display);
   letter-spacing: 0.2em;
   text-transform: uppercase;
+}
+
+/* -------------------------------------------------------------------------
+   Reduced motion: presses and hovers change color only, without growing or
+   shrinking. Last in the file, and as specific as the rules it undoes, so
+   it wins over them.
+   ------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active,
+  .stepper__btn:active,
+  .checkbox:active,
+  .footer__link:focus-visible,
+  .footer__link:active,
+  .footer__link:hover,
+  .footer__link:hover:active,
+  .turn-controls__side--active,
+  .turn-controls__side:not(.turn-controls__side--blocked):hover,
+  .turn-controls__side:not(.turn-controls__side--blocked):active {
+    transform: none;
+  }
 }
