@@ -554,6 +554,13 @@ a.footer__logo {
   border-color: var(--color-accent);
 }
 
+/* Arming answers the first tap, so it fills at once, not after a
+   touchscreen's release hold. */
+.turn-curtain__continue--armed {
+  transition-duration: var(--duration-fast);
+  transition-delay: 0s;
+}
+
 /* -------------------------------------------------------------------------
    Shadows: button-shaped controls lift on a mouse's hover and look pushed
    in while pressed. Not on text-like controls (Skip, Got it!, the footer
