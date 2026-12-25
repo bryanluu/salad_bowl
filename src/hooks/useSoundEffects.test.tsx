@@ -71,6 +71,15 @@ describe("useSoundEffects", () => {
     expect(audio.contexts).toHaveLength(0)
   })
 
+  it("asks Safari for ambient sound: it mixes with music and respects the silent switch", async () => {
+    const audioSession = { type: "auto" }
+    vi.stubGlobal("navigator", { ...navigator, audioSession })
+
+    await renderLoaded()
+
+    expect(audioSession.type).toBe("ambient")
+  })
+
   it("plays nothing before a user gesture, and plays after one", async () => {
     await renderLoaded()
 

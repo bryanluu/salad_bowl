@@ -48,6 +48,12 @@ type Voice = { source: AudioBufferSourceNode, gain: GainNode }
 // cutting off with a click.
 const fadeOutSeconds = 0.02
 
+// Safari's Audio Session API: "ambient" sound mixes with other audio on the
+// phone (music keeps playing) and respects the silent switch, as games'
+// sound effects usually do. Not in TypeScript's DOM types yet.
+// https://w3c.github.io/audio-session/
+type NavigatorWithAudioSession = Navigator & { audioSession?: { type: string } }
+
 function decibelsToGain(decibels: number): number {
   return 10 ** (decibels / 20)
 }
@@ -83,6 +89,11 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   const [loaded] = useState(() => new Map<SoundName, LoadedSound>())
   const [failed] = useState(() => new Map<SoundName, FailedSound>())
   const [voices] = useState(() => new Map<SoundName, Voice>())
+
+  useEffect(function setAmbientAudioSession() {
+    const session = (navigator as NavigatorWithAudioSession).audioSession
+    if (session) session.type = "ambient"
+  }, [])
 
   useEffect(function loadEverySound() {
     // No Web Audio (jsdom in the tests): nothing to load, nothing plays.
