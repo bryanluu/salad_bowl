@@ -26,8 +26,10 @@ export const copy = {
     // For quitting before a game has started (setup, word entry): there's no
     // checkpoint for this game, so don't promise a resume.
     quitConfirmNoSave: "Quit and return to the start screen? Your progress won't be saved.",
-    // The logo's name for screen readers: it goes back to the start screen.
+    // The logo's name for screen readers: it goes back to the start screen,
+    // or during a game (and setup) quits to it, asking first.
     homeLabel: "Salad Bowl: back to the start screen",
+    quitLogoLabel: "Salad Bowl: quit to the start screen",
     quitLabel: "Quit",
     soundLabel: (on: boolean) => `SFX: ${on ? "On" : "Off"}`,
   },
