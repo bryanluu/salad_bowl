@@ -12,6 +12,7 @@ import WordList from "./WordList.tsx"
 import RoomPanel from "./RoomPanel.tsx"
 import GenerateButton, { type PromptButtonMode } from "./GenerateButton.tsx"
 import { validateWord } from "../validation/validateWord.ts"
+import { focusAtEnd } from "./focusAtEnd.ts"
 
 type WordEntryScreenProps = {
   config: GameConfig
@@ -26,8 +27,12 @@ type WordEntryScreenProps = {
 
 function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initialTurnWords = [] }: WordEntryScreenProps) {
   const { play } = useSoundEffects()
-  const { words, addWord, removeWord, count } = useWordSource(source)
+  const { words, addWord, removeWord, replaceWord, count } = useWordSource(source)
   const [candidateWord, setCandidateWord] = useState("")
+  // The prompt being changed: the field opens in its row.
+  const [editing, setEditing] = useState<Word | null>(null)
+  // What the field's prompt is checked against: all but the one it replaces.
+  const otherWords = editing === null ? words : words.filter((w) => w !== editing)
   const doneButtonRef = useRef<HTMLButtonElement>(null)
   const wordInputRef = useRef<HTMLInputElement>(null)
   const generateButtonRef = useRef<HTMLButtonElement>(null)
@@ -38,17 +43,15 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   // it, Generate's next press adds it.
   const [generatedWord, setGeneratedWord] = useState<Word | null>(null)
   const generatedInField = generatedWord !== null && candidateWord === generatedWord
-  // The button under the field: generate, add what it generated, or add
-  // what was typed (only once it could go in).
-  // A prompt tapped in the list is back in the field to change: until the
-  // field is emptied or the prompt goes back in, the button saves the change.
-  const [editing, setEditing] = useState<Word | null>(null)
+  // The button under the field: generate, add what it generated, add what
+  // was typed (only once it could go in), or save a change. Generate still
+  // fills an emptied edit.
   const promptButtonMode: PromptButtonMode =
     candidateWord === "" ? "generate"
       : editing !== null ? "save"
       : generatedInField ? "add-generated"
       : "add"
-  const canAddTyped = validateWord(candidateWord, words).ok
+  const canAddTyped = validateWord(candidateWord, otherWords).ok
   const passButtonRef = useRef<HTMLButtonElement>(null)
   // With hiding on, the phone goes from player to player: these are the
   // prompts the current player added, the only ones they see.
@@ -59,6 +62,9 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   const share = config.wordsPerPlayer
   const turnFull = hiding && turnWords.length >= share
   const [bowlFilledOnceAlready, setBowlFilledOnceAlready] = useState(false)
+  // Room for another prompt, so the list ends with an empty field.
+  const canAddMore = count < source.maxWords && !turnFull
+  const showField = editing !== null || canAddMore
 
   const bowlValidation = validateBowl(words, source.maxWords)
   const showBowlError = !bowlValidation.ok && bowlFilledOnceAlready
@@ -70,7 +76,9 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   }, [words, turnWords])
 
   useEffect(function focusNextControlAfterCountChanges() {
-    if (count >= source.maxWords) {
+    if (editing !== null) {
+      focusAtEnd(wordInputRef.current)
+    } else if (count >= source.maxWords) {
       doneButtonRef.current?.focus()
     } else if (turnFull) {
       passButtonRef.current?.focus()
@@ -79,11 +87,10 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
     } else {
       wordInputRef.current?.focus()
     }
-  }, [count, source, turnFull])
+  }, [count, source, turnFull, editing])
 
   function handleTyping(value: string) {
     addingGenerated.current = false
-    if (value === "") setEditing(null)
     setCandidateWord(value)
   }
 
@@ -108,18 +115,25 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
     setTurnWords(turnWords.filter((w) => w !== word))
   }
 
+  function stopEditing() {
+    setEditing(null)
+    setCandidateWord("")
+  }
+
   function handlePass() {
     play("tap")
     addingGenerated.current = false
-    setEditing(null)
+    stopEditing()
     // Render the empty list and the input first, then focus it.
     flushSync(() => setTurnWords([]))
     wordInputRef.current?.focus()
   }
 
-  // Back into the field to change. Whatever was typed there is replaced.
+  // The field opens in the prompt's row to change it, in place. Whatever
+  // was typed in the empty field is dropped.
   function handleEditWord(word: string) {
-    handleRemoveWord(word)
+    play("press")
+    addingGenerated.current = false
     setGeneratedWord(null)
     setEditing(word)
     setCandidateWord(word)
@@ -129,11 +143,17 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
     // The light `press`, not `tap`: prompts go in quickly, one after
     // another, and `tap` is for moving on (Done, Pass).
     play("press")
+    if (editing !== null) {
+      if (replaceWord(editing, candidateWord)) {
+        setTurnWords(turnWords.map((w) => (w === editing ? candidateWord : w)))
+        stopEditing()
+      }
+      return
+    }
     const success = addWord(candidateWord)
     if (success) {
       if (hiding) setTurnWords([...turnWords, candidateWord])
       setCandidateWord("")
-      setEditing(null)
       if (!bowlFilledOnceAlready && count + 1 === source.maxWords)
         setBowlFilledOnceAlready(true)
     }
@@ -143,6 +163,16 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
     play("tap")
     onSubmitWords()
   }
+
+  const field = showField &&
+    <WordInput
+      value={candidateWord}
+      onChange={handleTyping}
+      onAdd={handleAddWord}
+      words={otherWords}
+      inputRef={wordInputRef}
+      onCancel={editing === null ? undefined : () => { play("press"); stopEditing() }}
+    />
 
   return (
     <section className="screen" aria-labelledby="word-entry-title">
@@ -155,14 +185,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
         </h1>
       </header>
 
-      {count < source.maxWords && !turnFull &&
-        <WordInput
-          value={candidateWord}
-          onChange={handleTyping}
-          onAdd={handleAddWord}
-          words={words}
-          inputRef={wordInputRef}
-        />}
+
 
       {/* Guests' phones always show just their own prompts, whatever this
           setting says. When collecting from phones, the host sees the lobby
@@ -172,10 +195,10 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
           <p className="screen__hint">
             {count < source.maxWords ? copy.wordEntry.hiddenWords : copy.wordEntry.hiddenWordsLast}
           </p>
-          <WordList words={turnWords} onEdit={handleEditWord} onRemove={handleRemoveWord} />
+          <WordList words={turnWords} onEdit={handleEditWord} onRemove={handleRemoveWord} field={field} editing={editing} />
         </>
         :
-        <WordList words={words} onEdit={handleEditWord} onRemove={handleRemoveWord} />}
+        <WordList words={words} onEdit={handleEditWord} onRemove={handleRemoveWord} field={field} editing={editing} />}
 
       <p className="counter" id="word-entry-counter">
         {hiding
@@ -189,13 +212,13 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
         </p>
       )}
 
-      {count < source.maxWords && !turnFull &&
+      {showField &&
         <GenerateButton
           buttonRef={generateButtonRef}
           mode={promptButtonMode}
           onGenerate={handleGenerateWord}
           onAdd={handleAddWord}
-          disabled={count >= source.maxWords || (promptButtonMode !== "generate" && !canAddTyped)}
+          disabled={promptButtonMode !== "generate" && !canAddTyped}
         />}
 
       {/* With hiding on, Done passes the phone until the bowl is full.

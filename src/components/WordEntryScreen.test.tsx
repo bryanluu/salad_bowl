@@ -137,44 +137,82 @@ describe("WordEntryScreen focus", () => {
     expect(input()).toHaveFocus()
   })
 
-  it("puts a tapped prompt back in the field to change", () => {
-    renderScreen({ status: "off" })
-    fireEvent.change(input(), { target: { value: "Cats" } })
+  function addTyped(word: string) {
+    fireEvent.change(input(), { target: { value: word } })
     fireEvent.click(addButton())
+  }
+
+  const listed = () => screen.getAllByRole("listitem").map((item) => item.textContent)
+  const saveButton = () => screen.getByRole("button", { name: copy.wordEntry.saveEditButton })
+
+  it("opens a tapped prompt in its own row to change", () => {
+    renderScreen({ status: "off" })
+    addTyped("Cats")
+    addTyped("Dogs")
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
 
+    // One field, in the first row, with the caret after the prompt.
+    expect(screen.getAllByLabelText(copy.wordEntry.inputLabel)).toHaveLength(1)
+    const rows = screen.getAllByRole("listitem")
+    expect(rows[0]).toContainElement(input())
     expect(input()).toHaveValue("Cats")
     expect(input()).toHaveFocus()
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0)
+    expect((input() as HTMLInputElement).selectionStart).toBe(4)
   })
 
-  it("says Save change while a tapped prompt is back in the field", () => {
+  it("saves a change in place", () => {
     renderScreen({ status: "off" })
-    fireEvent.change(input(), { target: { value: "Cats" } })
-    fireEvent.click(addButton())
+    addTyped("Cats")
+    addTyped("Dogs")
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
-    const save = screen.getByRole("button", { name: copy.wordEntry.saveEditButton })
-    expect(save).toBeEnabled()
+    fireEvent.change(input(), { target: { value: "Kittens" } })
+    fireEvent.click(saveButton())
 
-    fireEvent.click(save)
-    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Cats"])
-    // A new prompt is an add again.
+    expect(listed()).toEqual(["Kittens", "Dogs"])
+    // The empty field is back under the list, ready for the next.
+    expect(input()).toHaveValue("")
+    expect(input()).toHaveFocus()
+  })
+
+  it("puts a prompt back as it was with the edit's × or Escape", () => {
+    renderScreen({ status: "off" })
+    addTyped("Cats")
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    fireEvent.change(input(), { target: { value: "Kitt" } })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.cancelEditButton }))
+    expect(listed()).toEqual(["Cats"])
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    fireEvent.keyDown(input(), { key: "Escape" })
+    expect(listed()).toEqual(["Cats"])
+    expect(input()).toHaveValue("")
+  })
+
+  it("says Save change while a prompt is being changed", () => {
+    renderScreen({ status: "off" })
+    addTyped("Cats")
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    expect(saveButton()).toBeEnabled()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.addButton })).not.toBeInTheDocument()
+
+    fireEvent.click(saveButton())
     fireEvent.change(input(), { target: { value: "Dogs" } })
     expect(addButton()).toBeEnabled()
   })
 
-  it("stops saying Save change once the field is emptied", () => {
+  it("won't save a change into a duplicate", () => {
     renderScreen({ status: "off" })
-    fireEvent.change(input(), { target: { value: "Cats" } })
-    fireEvent.click(addButton())
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    addTyped("Cats")
+    addTyped("Dogs")
 
-    fireEvent.change(input(), { target: { value: "" } })
-    fireEvent.change(input(), { target: { value: "Dogs" } })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Dogs") }))
+    fireEvent.change(input(), { target: { value: "cats" } })
 
-    expect(addButton()).toBeEnabled()
+    expect(saveButton()).toBeDisabled()
   })
 
   it("moves to Done once the bowl is full", () => {
@@ -213,6 +251,21 @@ describe("WordEntryScreen with prompts hidden", () => {
 
     expect(shownPrompts()).toEqual(["Cats"])
     expect(screen.getByText(copy.wordEntry.turnCounter(1, 2, 1, 4))).toBeInTheDocument()
+  })
+
+  it("lets a player change a prompt once their share is in, then pass", () => {
+    const source = renderHidden()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+    expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    fireEvent.change(input(), { target: { value: "Kittens" } })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.saveEditButton }))
+
+    expect(shownPrompts()).toEqual(["Kittens", "Dogs"])
+    expect(source.getWords()).toEqual(["Kittens", "Dogs"])
+    expect(passButton()).toHaveFocus()
   })
 
   it("hides them when the phone is passed, and keeps them in the bowl", () => {

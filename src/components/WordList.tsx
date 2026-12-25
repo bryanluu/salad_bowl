@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { X } from "lucide-react"
 import type { Word } from "../types.ts"
 import { normalizeWord } from "../words/normalizeWord.ts"
@@ -29,8 +30,7 @@ function WordListItem({ word, flagged, onEdit, onRemove, disabled }: WordListIte
 
 type WordListProps = {
   words: readonly Word[]
-  // Tapping a prompt's text: the parent takes it off the list and puts it
-  // back in the field to change.
+  // Tapping a prompt's text: the parent opens the field in its place.
   onEdit: (word: Word) => void
   onRemove: (word: Word) => void
   // Prompts to highlight, like ones another phone already sent. They're
@@ -38,24 +38,35 @@ type WordListProps = {
   flagged?: readonly Word[]
   // Locks editing and removing, like while the list is being saved.
   disabled?: boolean
+  // The prompt field (WordInput): right under the list, like its next row,
+  // so new prompts land just above it and the list grows downward. Outside
+  // the list itself, so screen readers count only prompts. While a prompt
+  // is being edited, it takes that prompt's row instead.
+  field?: ReactNode
+  editing?: Word | null
 }
 
-// The prompts typed so far, each with a button to remove it.
-function WordList({ words, onEdit, onRemove, flagged = [], disabled = false }: WordListProps) {
+// The prompts typed so far, each with a button to remove it, and the field
+// for the next one (or the one being changed).
+function WordList({ words, onEdit, onRemove, flagged = [], disabled = false, field, editing = null }: WordListProps) {
   const flaggedWords = new Set(flagged.map(normalizeWord))
   return (
+    <div className="word-list-group">
     <ul className="word-list">
-      {words.map((word) => (
-        <WordListItem
+      {words.map((word) => word === editing
+        ? <li key={`editing:${word}`} className="word-list__field word-list__field--editing">{field}</li>
+        : <WordListItem
           key={word}
           word={word}
           flagged={flaggedWords.has(normalizeWord(word))}
           onEdit={() => onEdit(word)}
           onRemove={() => onRemove(word)}
           disabled={disabled}
-        />
-      ))}
+        />)}
     </ul>
+    {editing === null && field &&
+      <div className="word-list__field">{field}</div>}
+    </div>
   )
 }
 

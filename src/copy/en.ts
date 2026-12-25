@@ -240,9 +240,6 @@ export const copy = {
   },
   // The page a guest's phone opens from the host's QR code, join link or code.
   guest: {
-    // Under the field while a saved prompt is being changed.
-    editing: (word: string) => `Editing “${word}”.`,
-    cancelEditButton: "Cancel",
     // Only after the start screen's Join game, not a scanned QR code: on the
     // closed, not found and unreachable messages, and on the prompt page.
     returnButton: "Return to start",
@@ -343,10 +340,12 @@ export const copy = {
   },
   wordEntry: {
     addButton: "Add prompt",
-    // The button under the field while a prompt from the list is being changed.
+    // The button under the list while a prompt is being changed in its row.
     saveEditButton: "Save change",
     // The × in the prompt field.
     clearInputButton: "Clear the field",
+    // The × in the field while a prompt is being changed: it goes back as it was.
+    cancelEditButton: "Stop editing",
     counter: (count: number, total: number) => `${count} of ${total} in the bowl`,
     errors: {
       duplicate: "Already in the bowl.",

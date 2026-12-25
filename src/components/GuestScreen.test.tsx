@@ -252,7 +252,7 @@ describe("GuestScreen", () => {
     const saves = savesSoFar()
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
-    expect(screen.getByText(copy.guest.editing("Cats"))).toBeInTheDocument()
+    expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toHaveValue("Cats")
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.saveEditButton }))
 
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Cats", "Dogs"])
@@ -260,21 +260,21 @@ describe("GuestScreen", () => {
     expect(savesSoFar()).toBe(saves)
   })
 
-  it("cancels an edit with Cancel or Escape, sending nothing", async () => {
+  it("cancels an edit with its × or Escape, sending nothing", async () => {
     await renderOpenRoom()
     addPrompt("Cats")
     await screen.findByText(copy.guest.status.saved)
     const saves = savesSoFar()
-    const input = screen.getByLabelText(copy.wordEntry.inputLabel)
+    const input = () => screen.getByLabelText(copy.wordEntry.inputLabel)
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
-    fireEvent.change(input, { target: { value: "Kitt" } })
-    fireEvent.click(screen.getByRole("button", { name: copy.guest.cancelEditButton }))
+    fireEvent.change(input(), { target: { value: "Kitt" } })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.cancelEditButton }))
     expect(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") })).toBeInTheDocument()
-    expect(input).toHaveValue("")
+    expect(input()).toHaveValue("")
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
-    fireEvent.keyDown(input, { key: "Escape" })
+    fireEvent.keyDown(input(), { key: "Escape" })
     expect(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") })).toBeInTheDocument()
 
     await new Promise((resolve) => setTimeout(resolve, 0))

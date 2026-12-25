@@ -19,7 +19,8 @@ type WordInputProps = {
   // Locks adding, like while the list is being saved. The field stays
   // open, so the next prompt can be typed and the keyboard doesn't close.
   addDisabled?: boolean
-  // Called on Escape, like to stop editing a prompt.
+  // Given while a prompt is being edited: Escape and the × stop editing,
+  // putting it back as it was.
   onCancel?: () => void
 }
 
@@ -56,9 +57,19 @@ function WordInput({ value, onChange, onAdd, words, inputRef, addDisabled = fals
           ref={inputRef}
           required
         />
-        {/* In the field, at its end, only when there's something to clear.
-            Back to the field after, ready for the next prompt. */}
-        {value !== "" &&
+        {/* In the field, at its end. While editing, it stops editing.
+            Otherwise it clears the field, only when there's something to
+            clear, and goes back to it, ready for the next prompt. */}
+        {onCancel
+          ? <button
+            className="input-add__clear"
+            type="button"
+            aria-label={copy.wordEntry.cancelEditButton}
+            onClick={onCancel}
+          >
+            <X size={iconSize} aria-hidden="true" />
+          </button>
+          : value !== "" &&
           <button
             className="input-add__clear"
             type="button"
