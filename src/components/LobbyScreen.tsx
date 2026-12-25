@@ -216,7 +216,10 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
       {ownPending && <p className="screen__hint" id="lobby-saving-own">{copy.lobby.savingOwn}</p>}
       {startFailed && <p className="lobby__error" id="lobby-start-failed" role="alert">{copy.lobby.startFailed}</p>}
 
+      {/* A new button when the style changes (key), so it doesn't fade
+          from green to white when the first count comes back short. */}
       <button
+        key={short ? "anyway" : "start"}
         className={short ? "btn btn--outline" : "btn btn--primary"}
         type="button"
         disabled={info === null || ownPending || starting}

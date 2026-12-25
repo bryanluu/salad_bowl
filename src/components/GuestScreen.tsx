@@ -47,6 +47,9 @@ function GuestScreen({ code, saveDelay, recheckDelay, onJoin, fromStart = false 
   // can be added, it's leaving: Exit, in red, so it isn't pressed casually.
   const returnButton = (leaving: boolean) => fromStart &&
     <button
+      // A new button when the style changes, so it doesn't fade between
+      // white and red as the room loads.
+      key={leaving ? "exit" : "return"}
       className={`btn ${leaving ? "btn--danger" : "btn--secondary"}`}
       type="button"
       onClick={() => { play("tap"); openAfterTap(startUrl()) }}
