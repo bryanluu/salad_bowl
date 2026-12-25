@@ -53,7 +53,7 @@ function JoinCodeForm({ onJoin, fromStart = false, onCancel, buttonFirst = false
     >
       {buttonFirst && joinButton}
       <label className="sr-only" htmlFor="join-code-input">{copy.joinCode.inputLabel}</label>
-      {/* The count sits under the field, so it's plain a code has 4 to 8
+      {/* The count sits in the field, at its end, so it's plain a code has 4 to 8
           letters: it turns green once there are enough. */}
       <div className="join-code__field">
       <input

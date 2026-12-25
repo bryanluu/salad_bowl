@@ -893,26 +893,34 @@ a.footer__logo {
 
 .join-code .btn {
   width: auto;
-  /* Beside the field, as tall as the field, not its count line too. */
-  align-self: flex-start;
 }
 
-/* The field, with its count in a small line underneath (in the field, it
-   would leave no room for 8 letters on a small phone). */
 .join-code__field {
+  position: relative;
   display: flex;
-  flex-direction: column;
   flex: 1;
   min-width: 0;
-  gap: var(--space-1);
 }
 
-/* Faint until the code is long enough. */
+/* The code starts at the left while the count sits at the end, so a full
+   8 letters never runs under it. */
+.join-code__field .input {
+  text-align: left;
+  text-indent: 0;
+  padding-inline-end: 2.75rem;
+}
+
+/* Inside the field, at its end, faint until the code is long enough. */
 .join-code__count {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--space-3);
+  display: flex;
+  align-items: center;
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
-  text-align: center;
   color: var(--color-text-faint);
+  pointer-events: none;
 }
 
 .join-code__count--enough {
@@ -924,10 +932,6 @@ a.footer__logo {
 .game-start .join-code {
   flex-direction: column;
   width: 50%;
-}
-
-.game-start .join-code .btn {
-  align-self: stretch;
 }
 
 /* White, not the page's cream: on the start screen the field sits on the
