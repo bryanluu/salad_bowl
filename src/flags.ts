@@ -14,7 +14,7 @@
 // A flag is temporary: once its feature ships, delete the flag and the checks
 // that read it (see "Feature flags" in the README).
 
-export type FlagName = "phones" | "swipeCard" | "flagsShortcut" | "debug" | "editInPlace" | "rankScores"
+export type FlagName = "phones" | "swipeCard" | "flagsShortcut" | "debug" | "editInPlace" | "rankScores" | "abTest"
 
 export type Flags = Record<FlagName, boolean>
 
@@ -35,6 +35,10 @@ export type Flags = Record<FlagName, boolean>
 //              compare the two with players.
 //   rankScores the score tables list teams by score, highest first (SB-103),
 //              instead of in setup's order. For A/B testing.
+//   abTest     each new game turns every A/B flag (abFlags in src/abTest.ts)
+//              on or off at random, and the debug log records which (SB-104).
+//              For testing variants with players; not a feature to ship,
+//              and off in development too.
 export const buildDefaults: Flags = {
   phones: import.meta.env.VITE_FLAG_PHONES === "on",
   swipeCard: import.meta.env.VITE_FLAG_SWIPE_CARD === "on",
@@ -42,6 +46,7 @@ export const buildDefaults: Flags = {
   debug: import.meta.env.VITE_FLAG_DEBUG === "on",
   editInPlace: import.meta.env.VITE_FLAG_EDIT_IN_PLACE === "on",
   rankScores: import.meta.env.VITE_FLAG_RANK_SCORES === "on",
+  abTest: import.meta.env.VITE_FLAG_AB_TEST === "on",
 }
 
 export const flagNames = Object.keys(buildDefaults) as FlagName[]

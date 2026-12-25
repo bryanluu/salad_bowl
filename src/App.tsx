@@ -33,6 +33,7 @@ import { clearLobby, loadLobby, saveLobby } from "./persistence/lobbyStorage.ts"
 import { clearEntry, loadEntry, saveEntry, type SavedEntry } from "./persistence/entryStorage.ts"
 import { clearSetup, loadSetup, saveSetup } from "./persistence/setupStorage.ts"
 import { flags, isFlagsPage } from "./flags.ts"
+import { startAbGame } from "./abTest.ts"
 import FlagsScreen from "./components/FlagsScreen.tsx"
 import { record } from "./debug/debugLog.ts"
 
@@ -343,6 +344,9 @@ function Game() {
 
   function handleSubmitConfig(newConfig: GameConfig) {
     record("setup", { config: newConfig })
+    // A new game: with the abTest flag, its A/B variants are drawn now, so
+    // prompt entry already uses them.
+    startAbGame()
     // A non-resume route into gameplay: make sure no old snapshot lingers.
     setResumeState(undefined)
     setRestoredTurnWords([])
