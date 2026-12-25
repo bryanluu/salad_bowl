@@ -1,3 +1,4 @@
+import { LogOut, Volume2, VolumeX } from "lucide-react"
 import { copy } from "../copy/en.ts"
 import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
@@ -52,10 +53,16 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
           className="footer__link footer__sound"
           onClick={() => setSoundOn(!soundOn)}
         >
+          {/* The usual speaker icons, showing the current state like the
+              label: decoration, so the label stays the name. */}
+          {soundOn
+            ? <Volume2 size="1.15em" aria-hidden="true" />
+            : <VolumeX size="1.15em" aria-hidden="true" />}
           {copy.footer.soundLabel(soundOn)}
         </button>
         {showLogo && onQuit &&
           <button type="button" className="footer__link footer__quit" onClick={onQuit}>
+            <LogOut size="1.15em" aria-hidden="true" />
             {copy.footer.quitLabel}
           </button>}
       </div>

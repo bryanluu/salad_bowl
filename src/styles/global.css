@@ -179,6 +179,10 @@ button.footer__logo:active {
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
   cursor: pointer;
+  /* An icon before the text says what it does at a glance. */
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .footer__link:focus-visible,
