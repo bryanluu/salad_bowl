@@ -12,6 +12,9 @@ export interface WordSource {
   addWord(word: Word): boolean
   // Removes a word from the bowl. Returns false if the word wasn't found.
   removeWord(word: Word): boolean
+  // Changes a word, keeping its place. Returns false if the old word wasn't
+  // found or the new one is rejected, as addWord would (the old word aside).
+  replaceWord(oldWord: Word, newWord: Word): boolean
   // Returns all words in the bowl
   getWords(): readonly Word[]
   // Count words in the bowl

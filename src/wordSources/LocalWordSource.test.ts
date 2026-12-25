@@ -74,6 +74,55 @@ describe("LocalWordSource", () => {
     })
   })
 
+  describe("replaceWord", () => {
+    it("changes a word in its place", () => {
+      const source = new LocalWordSource(5)
+      source.addWord("Cats")
+      source.addWord("Dogs")
+      source.addWord("Owls")
+
+      expect(source.replaceWord("Dogs", "Frogs")).toBe(true)
+
+      expect(source.getWords()).toEqual(["Cats", "Frogs", "Owls"])
+    })
+
+    it("works on a full bowl", () => {
+      const source = new LocalWordSource(2)
+      source.addWord("Cats")
+      source.addWord("Dogs")
+
+      expect(source.replaceWord("Cats", "Bats")).toBe(true)
+      expect(source.getWords()).toEqual(["Bats", "Dogs"])
+    })
+
+    it("allows a change of case or spacing to the same word", () => {
+      const source = new LocalWordSource(5)
+      source.addWord("cats")
+
+      expect(source.replaceWord("cats", "CATS")).toBe(true)
+      expect(source.getWords()).toEqual(["CATS"])
+    })
+
+    it("rejects a duplicate of another word, and a word that isn't there", () => {
+      const source = new LocalWordSource(5)
+      source.addWord("Cats")
+      source.addWord("Dogs")
+
+      expect(source.replaceWord("Dogs", "cats")).toBe(false)
+      expect(source.replaceWord("Owls", "Frogs")).toBe(false)
+      expect(source.getWords()).toEqual(["Cats", "Dogs"])
+    })
+
+    it("rejects an empty or too-short word", () => {
+      const source = new LocalWordSource(5)
+      source.addWord("Cats")
+
+      expect(source.replaceWord("Cats", "  ")).toBe(false)
+      expect(source.replaceWord("Cats", "ab")).toBe(false)
+      expect(source.getWords()).toEqual(["Cats"])
+    })
+  })
+
   describe("getWords", () => {
     it("returns an empty array for a new source", () => {
       expect(source.getWords()).toEqual([])
