@@ -260,7 +260,8 @@ function PendingLobby({ room }: { room: RoomState & { status: "creating" } }) {
   return (
     <>
       <LobbyTabs room={room} onPendingChange={() => { }} onSaved={() => { }} />
-      <div className="lobby__count" role="status">
+      {/* Not checking yet: there's no room. Hidden, but keeping its place. */}
+      <div className="lobby__count lobby__count--waiting" aria-hidden="true">
         <p className="lobby__count-number">{copy.lobby.checking}</p>
       </div>
       <button className="btn btn--outline" type="button" disabled>

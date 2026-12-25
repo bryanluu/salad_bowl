@@ -99,6 +99,8 @@
   /* Motion */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --duration-fast: 120ms;
+  /* Content arriving where a placeholder was, such as the room's QR code. */
+  --duration-appear: 300ms;
   /* Leaving a hover or press, a control holds its look for
      --delay-release, then fades back over --duration-release. Quick for a
      cursor; longer after a tap (below). */

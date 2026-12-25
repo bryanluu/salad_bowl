@@ -1038,6 +1038,17 @@ a.footer__logo {
   font-weight: 700;
 }
 
+/* While the room is set up: its place kept, nothing shown. */
+.lobby__count--waiting {
+  visibility: hidden;
+}
+
+/* Once the room is ready, the count fades in where it was kept. Only on the
+   ready lobby's first render: later counts just change. */
+.lobby__count:not(.lobby__count--waiting) {
+  animation: fade-in var(--duration-appear) var(--ease-standard);
+}
+
 .lobby__tabs {
   display: flex;
   flex-direction: column;
@@ -1694,6 +1705,19 @@ a.footer__logo {
 .room-panel__copy--loading {
   color: var(--color-text-faint);
   cursor: default;
+}
+
+/* The QR code and code fade in over their placeholders once the room is
+   ready (each is a new element then, so this runs once). */
+.room-panel__qr:not(.room-panel__qr--loading),
+.room-panel__copy:not(.room-panel__copy--loading) {
+  animation: fade-in var(--duration-appear) var(--ease-standard);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .room-panel__code--blank {
