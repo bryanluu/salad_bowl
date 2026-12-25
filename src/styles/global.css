@@ -1669,6 +1669,60 @@ a.footer__logo {
   line-height: 0;
 }
 
+/* Where the QR code will be, while the room is set up: a spinner and a
+   line on a white tile of the same size (set inline from qrSize). */
+.room-panel__qr--loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  /* The inline size is the code's; the tile's border goes outside it, as
+     around the code. */
+  box-sizing: content-box;
+  background: var(--color-surface);
+  /* The tile sets 0, to fit the code's SVG snugly. */
+  line-height: normal;
+}
+
+.room-panel__loading {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+/* The code's button, blank until there's a code. */
+.room-panel__copy--loading {
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+.room-panel__code--blank {
+  visibility: hidden;
+}
+
+/* A ring that turns, for something on its way. */
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Slower with reduced motion: it still shows something is happening. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
 .room-panel__message {
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
