@@ -311,7 +311,6 @@ describe("GuestScreen", () => {
     expect(screen.getByRole("button", { name: copy.wordEntry.addButton })).toBeDisabled()
     expect(screen.getByRole("button", { name: copy.wordEntry.removeLabel })).toBeDisabled()
     expect(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") })).toBeDisabled()
-    expect(screen.getByRole("button", { name: copy.wordEntry.generateButton })).toBeDisabled()
 
     releaseSave()
 

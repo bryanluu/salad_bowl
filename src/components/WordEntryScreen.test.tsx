@@ -109,8 +109,21 @@ describe("WordEntryScreen focus", () => {
 
     fireEvent.change(input(), { target: { value: "Cats" } })
 
-    expect(generateButton()).toBeInTheDocument()
+    // It adds what's there now, like any typed prompt.
+    expect(addButton()).toBeEnabled()
     expect(screen.queryByRole("button", { name: copy.wordEntry.addGeneratedButton })).not.toBeInTheDocument()
+  })
+
+  it("offers to generate again once the field is cleared with ×", () => {
+    renderScreen({ status: "off" })
+    expect(screen.queryByRole("button", { name: copy.wordEntry.clearInputButton })).not.toBeInTheDocument()
+    fireEvent.change(input(), { target: { value: "Cats" } })
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.clearInputButton }))
+
+    expect(input()).toHaveValue("")
+    expect(input()).toHaveFocus()
+    expect(generateButton()).toBeInTheDocument()
   })
 
   it("goes back to the field after adding a typed prompt", () => {
@@ -140,7 +153,7 @@ describe("WordEntryScreen focus", () => {
     renderScreen({ status: "off" }, new LocalWordSource(1))
 
     fireEvent.click(generateButton())
-    fireEvent.click(addButton())
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addGeneratedButton }))
 
     expect(screen.getByRole("button", { name: copy.wordEntry.startButton })).toHaveFocus()
   })

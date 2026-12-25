@@ -1,5 +1,5 @@
 import type { Ref } from "react"
-import { Plus } from "lucide-react"
+import { X } from "lucide-react"
 import { maxWordLength, minWordLength, type Word } from "../types.ts"
 import { validateWord } from "../validation/validateWord.ts"
 import { copy } from "../copy/en.ts"
@@ -10,28 +10,34 @@ type WordInputProps = {
   // (the Generate button) and clear it after adding.
   value: Word
   onChange: (value: Word) => void
-  // Called only when the prompt is valid.
+  // Called only when the prompt is valid: on Enter. The button under the
+  // field adds too (GenerateButton).
   onAdd: () => void
   // The prompts already added, to catch duplicates.
   words: readonly Word[]
   inputRef?: Ref<HTMLInputElement>
-  // Lets the parent move focus to +, e.g. after generating a prompt.
-  addButtonRef?: Ref<HTMLButtonElement>
-  // Locks +, like while the list is being saved. The field stays open, so
-  // the next prompt can be typed and the phone's keyboard doesn't close.
+  // Locks adding, like while the list is being saved. The field stays
+  // open, so the next prompt can be typed and the keyboard doesn't close.
   addDisabled?: boolean
   // Called on Escape, like to stop editing a prompt.
   onCancel?: () => void
 }
 
-// The prompt field, its + button and the reason a prompt can't be added.
-function WordInput({ value, onChange, onAdd, words, inputRef, addButtonRef, addDisabled = false, onCancel }: WordInputProps) {
+// The prompt field, an × to clear it, and the reason a prompt can't be
+// added.
+function WordInput({ value, onChange, onAdd, words, inputRef, addDisabled = false, onCancel }: WordInputProps) {
   const validation = validateWord(value, words)
   const showError = !validation.ok && validation.reason !== "empty"
 
   return (
     <>
-      <form className="input-add" onSubmit={(event) => event.preventDefault()}>
+      <form
+        className="input-add"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (validation.ok && !addDisabled) onAdd()
+        }}
+      >
         <label className="sr-only" htmlFor="word-input">
           {copy.wordEntry.inputLabel}
         </label>
@@ -50,16 +56,20 @@ function WordInput({ value, onChange, onAdd, words, inputRef, addButtonRef, addD
           ref={inputRef}
           required
         />
-        <button
-          className="btn btn--secondary btn--icon"
-          type="submit"
-          ref={addButtonRef}
-          aria-label={copy.wordEntry.addButton}
-          onClick={() => validation.ok && !addDisabled && onAdd()}
-          disabled={!validation.ok || addDisabled}
-        >
-          <Plus size={iconSize} aria-hidden="true" />
-        </button>
+        {/* In the field, at its end, only when there's something to clear.
+            Back to the field after, ready for the next prompt. */}
+        {value !== "" &&
+          <button
+            className="input-add__clear"
+            type="button"
+            aria-label={copy.wordEntry.clearInputButton}
+            onClick={() => {
+              onChange("")
+              if (inputRef && typeof inputRef === "object") inputRef.current?.focus()
+            }}
+          >
+            <X size={iconSize} aria-hidden="true" />
+          </button>}
       </form>
 
       {showError && (

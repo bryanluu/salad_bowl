@@ -338,6 +338,8 @@ export const copy = {
   },
   wordEntry: {
     addButton: "Add prompt",
+    // The × in the prompt field.
+    clearInputButton: "Clear the field",
     counter: (count: number, total: number) => `${count} of ${total} in the bowl`,
     errors: {
       duplicate: "Already in the bowl.",

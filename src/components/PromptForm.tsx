@@ -8,7 +8,8 @@ import { generateNewWord } from "../words/generateWord.ts"
 import WordInput from "./WordInput.tsx"
 import WordList from "./WordList.tsx"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
-import GenerateButton from "./GenerateButton.tsx"
+import GenerateButton, { type PromptButtonMode } from "./GenerateButton.tsx"
+import { validateWord } from "../validation/validateWord.ts"
 
 // How long the list must stay unchanged before it's saved. None: each change
 // is sent right away, and the list's buttons lock until the server answers,
@@ -93,7 +94,6 @@ function PromptForm({
   // What had focus when the last save started (see giveFocusBackAfterSaving).
   const focusedBeforeSave = useRef<Element | null>(null)
   const wordInputRef = useRef<HTMLInputElement>(null)
-  const addButtonRef = useRef<HTMLButtonElement>(null)
   const generateButtonRef = useRef<HTMLButtonElement>(null)
   // True while the prompt in the field came from Generate, so after adding
   // it, focus goes back to Generate for the next one.
@@ -102,9 +102,14 @@ function PromptForm({
   // it, Generate's next press adds it.
   const [generatedWord, setGeneratedWord] = useState<Word | null>(null)
   const generatedInField = generatedWord !== null && candidateWord === generatedWord
+  // The button under the field: generate, add what it generated, or add
+  // what was typed (only once it could go in).
+  const promptButtonMode: PromptButtonMode =
+    candidateWord === "" ? "generate" : generatedInField ? "add-generated" : "add"
 
   // The list as shown: without the prompt that's in the field.
   const shownWords = editing === null ? words : words.filter((w) => w !== editing)
+  const canAddTyped = validateWord(candidateWord, shownWords).ok
   const count = shownWords.length
   const full = count >= phoneWordLimit
   const unsaved = !sameWords(words, savedList)
@@ -267,7 +272,6 @@ function PromptForm({
           onAdd={handleAddWord}
           words={shownWords}
           inputRef={wordInputRef}
-          addButtonRef={addButtonRef}
           addDisabled={saving}
           onCancel={editing === null ? undefined : handleCancelEdit}
         />}
@@ -295,10 +299,10 @@ function PromptForm({
       {!full &&
         <GenerateButton
           buttonRef={generateButtonRef}
-          armed={generatedInField}
+          mode={promptButtonMode}
           onGenerate={handleGenerateWord}
           onAdd={handleAddWord}
-          disabled={saving}
+          disabled={saving || (promptButtonMode !== "generate" && !canAddTyped)}
         />}
 
       <div className="guest__save">

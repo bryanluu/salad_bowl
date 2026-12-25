@@ -10,7 +10,8 @@ import type { RoomState } from "../hooks/useRoom.ts"
 import WordInput from "./WordInput.tsx"
 import WordList from "./WordList.tsx"
 import RoomPanel from "./RoomPanel.tsx"
-import GenerateButton from "./GenerateButton.tsx"
+import GenerateButton, { type PromptButtonMode } from "./GenerateButton.tsx"
+import { validateWord } from "../validation/validateWord.ts"
 
 type WordEntryScreenProps = {
   config: GameConfig
@@ -29,7 +30,6 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   const [candidateWord, setCandidateWord] = useState("")
   const doneButtonRef = useRef<HTMLButtonElement>(null)
   const wordInputRef = useRef<HTMLInputElement>(null)
-  const addButtonRef = useRef<HTMLButtonElement>(null)
   const generateButtonRef = useRef<HTMLButtonElement>(null)
   // True while the prompt in the field came from Generate, so after adding
   // it, focus goes back to Generate for the next one.
@@ -38,6 +38,11 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   // it, Generate's next press adds it.
   const [generatedWord, setGeneratedWord] = useState<Word | null>(null)
   const generatedInField = generatedWord !== null && candidateWord === generatedWord
+  // The button under the field: generate, add what it generated, or add
+  // what was typed (only once it could go in).
+  const promptButtonMode: PromptButtonMode =
+    candidateWord === "" ? "generate" : generatedInField ? "add-generated" : "add"
+  const canAddTyped = validateWord(candidateWord, words).ok
   const passButtonRef = useRef<HTMLButtonElement>(null)
   // With hiding on, the phone goes from player to player: these are the
   // prompts the current player added, the only ones they see.
@@ -146,7 +151,6 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
           onAdd={handleAddWord}
           words={words}
           inputRef={wordInputRef}
-          addButtonRef={addButtonRef}
         />}
 
       {/* Guests' phones always show just their own prompts, whatever this
@@ -177,10 +181,10 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
       {count < source.maxWords && !turnFull &&
         <GenerateButton
           buttonRef={generateButtonRef}
-          armed={generatedInField}
+          mode={promptButtonMode}
           onGenerate={handleGenerateWord}
           onAdd={handleAddWord}
-          disabled={count >= source.maxWords}
+          disabled={count >= source.maxWords || (promptButtonMode !== "generate" && !canAddTyped)}
         />}
 
       {/* With hiding on, Done passes the phone until the bowl is full.
