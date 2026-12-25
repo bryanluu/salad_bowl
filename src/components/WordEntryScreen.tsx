@@ -40,8 +40,14 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   const generatedInField = generatedWord !== null && candidateWord === generatedWord
   // The button under the field: generate, add what it generated, or add
   // what was typed (only once it could go in).
+  // A prompt tapped in the list is back in the field to change: until the
+  // field is emptied or the prompt goes back in, the button saves the change.
+  const [editing, setEditing] = useState<Word | null>(null)
   const promptButtonMode: PromptButtonMode =
-    candidateWord === "" ? "generate" : generatedInField ? "add-generated" : "add"
+    candidateWord === "" ? "generate"
+      : editing !== null ? "save"
+      : generatedInField ? "add-generated"
+      : "add"
   const canAddTyped = validateWord(candidateWord, words).ok
   const passButtonRef = useRef<HTMLButtonElement>(null)
   // With hiding on, the phone goes from player to player: these are the
@@ -77,6 +83,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
 
   function handleTyping(value: string) {
     addingGenerated.current = false
+    if (value === "") setEditing(null)
     setCandidateWord(value)
   }
 
@@ -104,6 +111,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   function handlePass() {
     play("tap")
     addingGenerated.current = false
+    setEditing(null)
     // Render the empty list and the input first, then focus it.
     flushSync(() => setTurnWords([]))
     wordInputRef.current?.focus()
@@ -112,6 +120,8 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   // Back into the field to change. Whatever was typed there is replaced.
   function handleEditWord(word: string) {
     handleRemoveWord(word)
+    setGeneratedWord(null)
+    setEditing(word)
     setCandidateWord(word)
   }
 
@@ -123,6 +133,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
     if (success) {
       if (hiding) setTurnWords([...turnWords, candidateWord])
       setCandidateWord("")
+      setEditing(null)
       if (!bowlFilledOnceAlready && count + 1 === source.maxWords)
         setBowlFilledOnceAlready(true)
     }

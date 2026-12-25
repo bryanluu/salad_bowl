@@ -56,6 +56,12 @@ function addPrompt(word: string) {
   fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
 }
 
+// Types a change into the prompt being edited, and saves it.
+function saveEdit(word: string) {
+  fireEvent.change(screen.getByLabelText(copy.wordEntry.inputLabel), { target: { value: word } })
+  fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.saveEditButton }))
+}
+
 function savesSoFar() {
   return fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT").length
 }
@@ -218,7 +224,7 @@ describe("GuestScreen", () => {
     expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toHaveValue("Cats")
     // Still says what to fix, until it's fixed.
     expect(screen.getByText(copy.guest.errors["duplicate-words"](["Cats"]))).toBeInTheDocument()
-    addPrompt("Kittens")
+    saveEdit("Kittens")
 
     await waitFor(() => expect([...phoneWords.values()]).toEqual([["Kittens"]]))
     expect(screen.queryByText(copy.guest.errors["duplicate-words"](["Cats"]))).not.toBeInTheDocument()
@@ -231,7 +237,7 @@ describe("GuestScreen", () => {
     await waitFor(() => expect([...phoneWords.values()]).toEqual([["Cats", "Dogs"]]))
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
-    addPrompt("Kittens")
+    saveEdit("Kittens")
 
     await waitFor(() => expect([...phoneWords.values()]).toEqual([["Kittens", "Dogs"]]))
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Kittens", "Dogs"])
@@ -247,7 +253,7 @@ describe("GuestScreen", () => {
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
     expect(screen.getByText(copy.guest.editing("Cats"))).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.saveEditButton }))
 
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Cats", "Dogs"])
     await new Promise((resolve) => setTimeout(resolve, 0))

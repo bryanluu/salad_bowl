@@ -343,6 +343,8 @@ export const copy = {
   },
   wordEntry: {
     addButton: "Add prompt",
+    // The button under the field while a prompt from the list is being changed.
+    saveEditButton: "Save change",
     // The × in the prompt field.
     clearInputButton: "Clear the field",
     counter: (count: number, total: number) => `${count} of ${total} in the bowl`,

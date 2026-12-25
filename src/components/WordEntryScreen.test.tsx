@@ -149,6 +149,34 @@ describe("WordEntryScreen focus", () => {
     expect(screen.queryAllByRole("listitem")).toHaveLength(0)
   })
 
+  it("says Save change while a tapped prompt is back in the field", () => {
+    renderScreen({ status: "off" })
+    fireEvent.change(input(), { target: { value: "Cats" } })
+    fireEvent.click(addButton())
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    const save = screen.getByRole("button", { name: copy.wordEntry.saveEditButton })
+    expect(save).toBeEnabled()
+
+    fireEvent.click(save)
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Cats"])
+    // A new prompt is an add again.
+    fireEvent.change(input(), { target: { value: "Dogs" } })
+    expect(addButton()).toBeEnabled()
+  })
+
+  it("stops saying Save change once the field is emptied", () => {
+    renderScreen({ status: "off" })
+    fireEvent.change(input(), { target: { value: "Cats" } })
+    fireEvent.click(addButton())
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+
+    fireEvent.change(input(), { target: { value: "" } })
+    fireEvent.change(input(), { target: { value: "Dogs" } })
+
+    expect(addButton()).toBeEnabled()
+  })
+
   it("moves to Done once the bowl is full", () => {
     renderScreen({ status: "off" }, new LocalWordSource(1))
 
@@ -219,7 +247,8 @@ describe("WordEntryScreen with prompts hidden", () => {
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Dgos") }))
     expect(input()).toHaveValue("Dgos")
-    addPrompt("Dogs")
+    fireEvent.change(input(), { target: { value: "Dogs" } })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.saveEditButton }))
 
     expect(shownPrompts()).toEqual(["Cats", "Dogs"])
     expect(source.getWords()).toEqual(["Cats", "Dogs"])
