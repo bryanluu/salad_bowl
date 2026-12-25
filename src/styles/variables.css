@@ -84,6 +84,13 @@
 
   /* Elevation */
   --shadow-card: 0 1px 2px rgba(28, 27, 24, 0.04), 0 8px 24px rgba(28, 27, 24, 0.06);
+  /* Button-shaped controls: raised on a mouse's hover, pushed in while
+     pressed (stronger on the dark green and red, to show). */
+  --shadow-raised: 0 2px 6px rgba(28, 27, 24, 0.12);
+  /* Solid green and red darken on hover too, which hides a soft shadow. */
+  --shadow-raised-dark: 0 3px 8px rgba(28, 27, 24, 0.26);
+  --shadow-pressed: inset 0 2px 5px rgba(28, 27, 24, 0.16);
+  --shadow-pressed-dark: inset 0 2px 6px rgba(0, 0, 0, 0.3);
 
   /* Layout */
   --app-max-width: 420px;
@@ -92,4 +99,32 @@
   /* Motion */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --duration-fast: 120ms;
+  /* Leaving a hover or press, a control holds its look for
+     --delay-release, then fades back over --duration-release. Quick for a
+     cursor; longer after a tap (below). */
+  --delay-release: 0ms;
+  --duration-release: var(--duration-fast);
+  /* How long the footer logo keeps frowning after Quit (or the logo) is
+     let go; then it smiles at once. None for a cursor; longer after a tap
+     (below), so the frown isn't over before the finger is out of the way. */
+  --frown-hold: 0ms;
+}
+
+/* After a tap: the finger covers the control while it's pressed, so the
+   pressed look stays a moment after the finger lifts, then fades. Set by
+   trackPointer (src/device.ts), so on an iPad a trackpad's cursor still
+   gets the quick fade. Before any input, a phone (no hover) counts as
+   touch. */
+:root[data-pointer="touch"] {
+  --delay-release: 250ms;
+  --duration-release: 400ms;
+  --frown-hold: 600ms;
+}
+
+@media (hover: none) {
+  :root:not([data-pointer]) {
+    --delay-release: 250ms;
+    --duration-release: 400ms;
+    --frown-hold: 600ms;
+  }
 }
