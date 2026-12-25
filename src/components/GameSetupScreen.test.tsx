@@ -96,6 +96,31 @@ describe("GameSetupScreen reset", () => {
     expect(shuffle().checked).toBe(false)
   })
 
+  it("can't be pressed, and asks nothing, while the settings are the defaults", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    renderWithSound(<GameSetupScreen config={defaults} onSubmit={vi.fn()} defaults={defaults} />)
+    const reset = screen.getByRole("button", { name: copy.gameSetup.resetButton })
+    expect(reset).toBeDisabled()
+
+    // Changing a setting makes it available; changing it back doesn't.
+    fireEvent.click(shuffle())
+    expect(reset).toBeEnabled()
+    fireEvent.click(shuffle())
+    expect(reset).toBeDisabled()
+    expect(window.confirm).not.toHaveBeenCalled()
+  })
+
+  it("can't be pressed again right after a reset", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    renderWithDefaults()
+    const reset = screen.getByRole("button", { name: copy.gameSetup.resetButton })
+
+    fireEvent.click(reset)
+
+    expect(window.confirm).toHaveBeenCalledTimes(1)
+    expect(reset).toBeDisabled()
+  })
+
   it("isn't offered without defaults", () => {
     renderSetup()
 
