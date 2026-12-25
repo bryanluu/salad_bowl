@@ -1,8 +1,8 @@
 // Reading the debug log (SB-86): a timeline to read through a game, totals
 // per turn and per prompt, and restoring a checkpoint to replay from it.
 
-import { detailsOf, type DebugEntry } from "./debugLog.ts"
-import { saveGame, setPlaying, isSavedGame } from "../persistence/gameStorage.ts"
+import { detailsOf, isEntry, record, type DebugEntry } from "./debugLog.ts"
+import { isFinished, isSavedGame, saveGame, setPlaying, type SavedGame } from "../persistence/gameStorage.ts"
 import { clearLobby } from "../persistence/lobbyStorage.ts"
 import { clearEntry } from "../persistence/entryStorage.ts"
 import { clearSetup } from "../persistence/setupStorage.ts"
@@ -12,7 +12,7 @@ function clock(seconds: unknown): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
 }
 
-function time(t: number): string {
+export function time(t: number): string {
   return new Date(t).toLocaleTimeString([], { hour12: false })
 }
 
@@ -178,12 +178,61 @@ export function summary(log: readonly DebugEntry[]): { turns: TurnSummary[], pro
   return { turns, prompts: [...prompts.values()] }
 }
 
+// A log read from a file or pasted text, such as another device's download:
+// its entries, or null if it isn't a debug log at all.
+export function parseLog(text: string): DebugEntry[] | null {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (!Array.isArray(parsed)) return null
+  const entries = parsed.filter(isEntry)
+  return entries.length > 0 || parsed.length === 0 ? entries : null
+}
+
+export type Checkpoint = DebugEntry & { save: SavedGame }
+
+// The checkpoints this build can restore, oldest first. A save from a build
+// with another SAVE_VERSION is left out: the game would refuse it.
+export function checkpoints(log: readonly DebugEntry[]): Checkpoint[] {
+  return log.filter((entry): entry is Checkpoint => entry.type === "checkpoint" && isSavedGame(entry.save))
+}
+
+// The checkpoints by game, newest game first and newest checkpoint first in
+// each: the ones most likely wanted. `started` is when its game started, if
+// the log goes back that far.
+export function checkpointsByGame(log: readonly DebugEntry[]): { started?: number, checkpoints: Checkpoint[] }[] {
+  const games: { started?: number, checkpoints: Checkpoint[] }[] = [{ checkpoints: [] }]
+  const restorable = new Set(checkpoints(log))
+  for (const entry of log) {
+    if (entry.type === "game-start" && !entry.resumed) games.push({ started: entry.t, checkpoints: [] })
+    if (restorable.has(entry as Checkpoint)) games[games.length - 1].checkpoints.unshift(entry as Checkpoint)
+  }
+  return games.filter((game) => game.checkpoints.length > 0).reverse()
+}
+
+// Where a checkpoint is in its game, for picking one, like
+// "#17 · Round 1 · Team 2 up next". Short, to fit a phone's select: the
+// select's groups say when each game started.
+export function describeCheckpoint({ n, save }: Checkpoint): string {
+  const team = save.teams[save.turn]?.name ?? ""
+  const where = isFinished(save) ? "Final scores"
+    : save.roundJustEnded ? `Scores after round ${save.round - 1}`
+      : save.currentWord === null ? `Round ${save.round} · ${team} begins`
+        : `Round ${save.round} · ${team} up next`
+  return `#${n} · ${where}`
+}
+
 // Puts checkpoint n back as the game save, as if the game had just reached
-// it, so a reload goes straight to that moment. Returns false if entry n
-// isn't a checkpoint with a valid save. Doesn't reload: the caller does.
-export function restoreCheckpoint(log: readonly DebugEntry[], n: number): boolean {
-  const entry = log.find((e) => e.n === n && e.type === "checkpoint")
-  if (!entry || !isSavedGame(entry.save)) return false
+// it, so a reload goes straight to that moment. The log can be this
+// device's or another's. Returns false if entry n isn't a checkpoint with a
+// valid save. Doesn't reload: the caller does.
+export function restoreCheckpoint(log: readonly DebugEntry[], n: number, source = "this device"): boolean {
+  const entry = checkpoints(log).find((e) => e.n === n)
+  if (!entry) return false
+  record("restore", { checkpoint: n, source })
   // Anything a reload would come back to before a game goes first.
   clearLobby()
   clearEntry()

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import type { DebugEntry } from "./debugLog.ts"
-import { restoreCheckpoint, summary, timeline } from "./report.ts"
-import { loadGame, SAVE_VERSION, wasPlaying, type SavedGame } from "../persistence/gameStorage.ts"
+import { checkpoints, checkpointsByGame, describeCheckpoint, parseLog, restoreCheckpoint, summary, timeline, type Checkpoint } from "./report.ts"
+import { readLog } from "./debugLog.ts"
+import { loadGame, wasPlaying } from "../persistence/gameStorage.ts"
+import { savedGame as save } from "../test/savedGame.ts"
 
 let n = 0
 function entry(type: string, t: number, details: Record<string, unknown> = {}): DebugEntry {
@@ -23,32 +25,6 @@ function turnLog(): DebugEntry[] {
   ]
 }
 
-const save: SavedGame = {
-  version: SAVE_VERSION,
-  config: {
-    totalPlayers: 4,
-    teams: [{ id: "a", name: "Team 1", players: 2 }, { id: "b", name: "Team 2", players: 2 }],
-    timerSeconds: 60,
-    wordsPerPlayer: 1,
-    shuffleTeamOrder: false,
-    hideWordsDuringEntry: true,
-    generateAllWords: false,
-    collectWordsFromPhones: false,
-    limitWordsPerPhone: true,
-    useCustomRoomCode: false,
-    customRoomCode: "",
-  },
-  sourceWords: ["Banana", "Cherry", "Durian", "Elderberry"],
-  teams: [{ id: "a", name: "Team 1", players: 2 }, { id: "b", name: "Team 2", players: 2 }],
-  round: 1,
-  turn: 1,
-  bowl: ["Cherry", "Elderberry"],
-  currentWord: "Durian",
-  wonWords: { a: ["Banana"], onTurn: ["Banana"] },
-  scores: [{ id: "a", name: "Team 1", rounds: [] }, { id: "b", name: "Team 2", rounds: [] }],
-  turnEnded: true,
-  roundJustEnded: false,
-}
 
 describe("timeline", () => {
   it("reads as the game went, with the round, turn, time left and time taken", () => {
@@ -116,10 +92,12 @@ describe("restoreCheckpoint", () => {
     n = 3
     const log = [entry("checkpoint", 0, { save })]
 
-    expect(restoreCheckpoint(log, 3)).toBe(true)
+    expect(restoreCheckpoint(log, 3, "phone.json")).toBe(true)
 
     expect(loadGame()).toEqual(save)
     expect(wasPlaying()).toBe("between")
+    // Noted in this device's log, with where it came from.
+    expect(readLog().at(-1)).toMatchObject({ type: "restore", checkpoint: 3, source: "phone.json" })
   })
 
   it("clears setup, prompt entry and the lobby, which a reload would show first", () => {
@@ -139,5 +117,66 @@ describe("restoreCheckpoint", () => {
     expect(restoreCheckpoint(log, 1)).toBe(false)
     expect(restoreCheckpoint(log, 9)).toBe(false)
     expect(loadGame()).toBeNull()
+  })
+})
+
+describe("parseLog", () => {
+  it("reads a download, keeping only real entries", () => {
+    n = 0
+    const log = [entry("prompt", 0, { word: "Banana" }), entry("checkpoint", 0, { save })]
+
+    expect(parseLog(JSON.stringify([...log, { junk: true }]))).toEqual(log)
+    expect(parseLog("[]")).toEqual([])
+  })
+
+  it("refuses anything that isn't a debug log", () => {
+    expect(parseLog("{not json")).toBeNull()
+    expect(parseLog(JSON.stringify({ log: [] }))).toBeNull()
+    expect(parseLog(JSON.stringify([{ word: "Banana" }]))).toBeNull()
+  })
+})
+
+describe("checkpoints", () => {
+  it("lists the checkpoints this version can restore, and describes each", () => {
+    n = 0
+    const log = [
+      entry("checkpoint", 0, { save: { ...save, turnEnded: false, currentWord: null, turn: 0 } }),
+      entry("prompt", 0, { word: "Banana" }),
+      entry("checkpoint", 0, { save: { ...save, version: "2020-01-01-old" } }),
+      entry("checkpoint", 0, { save }),
+      entry("checkpoint", 0, { save: { ...save, round: 2, roundJustEnded: true, turnEnded: false } }),
+    ]
+
+    const found = checkpoints(log)
+
+    expect(found.map((checkpoint) => checkpoint.n)).toEqual([0, 3, 4])
+    expect(found.map((checkpoint: Checkpoint) => describeCheckpoint(checkpoint).replace(/^#\d+ · /, ""))).toEqual([
+      "Round 1 · Team 1 begins",
+      "Round 1 · Team 2 up next",
+      "Scores after round 1",
+    ])
+  })
+})
+
+describe("checkpointsByGame", () => {
+  it("groups the checkpoints by game, newest first", () => {
+    n = 0
+    const log = [
+      entry("checkpoint", 0, { save }),
+      entry("game-start", 1000, { resumed: false }),
+      entry("checkpoint", 1000, { save }),
+      entry("checkpoint", 2000, { save }),
+      entry("game-start", 3000, { resumed: true }),
+      entry("checkpoint", 3000, { save }),
+      entry("game-start", 4000, { resumed: false }),
+      entry("game-start", 5000, { resumed: false }),
+      entry("checkpoint", 5000, { save }),
+    ]
+
+    expect(checkpointsByGame(log).map((game) => [game.started, game.checkpoints.map((c) => c.n)])).toEqual([
+      [5000, [8]],
+      [1000, [5, 3, 2]],
+      [undefined, [0]],
+    ])
   })
 })

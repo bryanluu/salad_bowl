@@ -207,6 +207,23 @@ export const copy = {
       copied: "Copied.",
       copyFailed: "Couldn't copy: try Download instead.",
       cleared: "Cleared.",
+      // Restoring a checkpoint: a full game save the log took, from this
+      // device or another device's download.
+      restoreTitle: "Restore a checkpoint",
+      fromThisDevice: "From this device's log.",
+      fromFile: (name: string) => `From ${name}.`,
+      notALog: "That file isn't a debug log.",
+      checkpointLabel: "Checkpoint",
+      // Groups the checkpoints by game, by when it started.
+      gameFrom: (time: string) => `Game from ${time}`,
+      earlierGame: "An earlier game",
+      noCheckpoints: "No checkpoints to restore.",
+      otherVersions: (count: number) =>
+        `${plural(count, "checkpoint", "checkpoints")} from another version of the game can't be restored.`,
+      restoreButton: "Restore",
+      restoreConfirm: (checkpoint: string) => `Replace the saved game with ${checkpoint}, and go to it?`,
+      loadFileButton: "Load a file",
+      thisDeviceButton: "Use this device's log",
     },
   },
   // The page a guest's phone opens from the host's QR code, join link or code.

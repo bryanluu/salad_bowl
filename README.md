@@ -150,6 +150,10 @@ only records. With the flag off, nothing is recorded or stored.
 - **Getting it off the phone:** the flags page (`?flags`) has a Debug log
   section, to download it as JSON, copy it, or clear it. It says how many
   games haven't been downloaded or copied yet.
+- **Replaying a checkpoint:** the same section restores any checkpoint, from
+  this device's log or from another device's download (**Load a file**),
+  and opens the game there. Checkpoints from a build with another
+  `SAVE_VERSION` can't be restored.
 - **Reading it,** in the browser console (Safari's Web Inspector, for an
   iPhone):
   - `saladBowlDebug.timeline()` prints the game as lines like
@@ -158,6 +162,9 @@ only records. With the flag off, nothing is recorded or stored.
     screen, skips, and who won it.
   - `saladBowlDebug.restore(n)` puts checkpoint `n` (its number in the
     timeline) back as the saved game and reloads there, to replay from it.
+  - `timeline`, `summary` and `restore` read another device's log too: pass
+    its download as the last argument, as JSON text or the parsed array, like
+    `saladBowlDebug.restore(17, downloadedJson)`.
   - `saladBowlDebug.log()`, `.download()` and `.clear()`.
 
 ## Server

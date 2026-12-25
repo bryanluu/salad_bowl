@@ -4,6 +4,8 @@ import DebugLogPanel from "./DebugLogPanel.tsx"
 import FlagsScreen from "./FlagsScreen.tsx"
 import { copy } from "../copy/en.ts"
 import { forgetLoadedLog, readLog, record } from "../debug/debugLog.ts"
+import { loadGame } from "../persistence/gameStorage.ts"
+import { savedGame } from "../test/savedGame.ts"
 import { setFlag } from "../test/flags.ts"
 import { memoryStorage } from "../test/memoryStorage.ts"
 
@@ -80,5 +82,75 @@ describe("DebugLogPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: debugLog.clearButton }))
     expect(readLog()).toEqual([])
     expect(screen.getByText(debugLog.count(0))).toBeInTheDocument()
+  })
+
+  describe("restoring a checkpoint", () => {
+    function loadFile(name: string, contents: string) {
+      const file = new File([contents], name, { type: "application/json" })
+      fireEvent.change(screen.getByTestId("debug-log-file"), { target: { files: [file] } })
+    }
+    const another = [
+      { n: 4, t: 0, type: "checkpoint", save: { ...savedGame, turn: 0, turnEnded: false, currentWord: null } },
+      { n: 9, t: 0, type: "checkpoint", save: savedGame },
+      { n: 12, t: 0, type: "checkpoint", save: { ...savedGame, version: "2020-01-01-old" } },
+    ]
+
+    it("offers this device's checkpoints, newest first", () => {
+      record("checkpoint", { save: { ...savedGame, turn: 0, turnEnded: false, currentWord: null } })
+      record("checkpoint", { save: savedGame })
+      render(<DebugLogPanel />)
+
+      expect(screen.getByText(debugLog.fromThisDevice)).toBeInTheDocument()
+      const options = screen.getAllByRole("option").map((option) => option.textContent)
+      expect(options).toHaveLength(2)
+      expect(options[0]).toMatch(/Team 2 up next$/)
+    })
+
+    it("has nothing to restore without checkpoints", () => {
+      render(<DebugLogPanel />)
+
+      expect(screen.getByText(debugLog.noCheckpoints)).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: debugLog.restoreButton })).toBeDisabled()
+    })
+
+    it("restores a checkpoint from another device's download, once confirmed", async () => {
+      vi.spyOn(window, "confirm").mockReturnValue(true)
+      const onRestore = vi.fn()
+      render(<DebugLogPanel onRestore={onRestore} />)
+
+      loadFile("phone.json", JSON.stringify(another))
+      expect(await screen.findByText(debugLog.fromFile("phone.json"))).toBeInTheDocument()
+      expect(screen.getByText(debugLog.otherVersions(1))).toBeInTheDocument()
+      fireEvent.change(screen.getByRole("combobox", { name: debugLog.checkpointLabel }), { target: { value: "4" } })
+      fireEvent.click(screen.getByRole("button", { name: debugLog.restoreButton }))
+
+      expect(onRestore).toHaveBeenCalled()
+      expect(loadGame()).toEqual(another[0].save)
+      expect(readLog().at(-1)).toMatchObject({ type: "restore", checkpoint: 4, source: "phone.json" })
+    })
+
+    it("restores nothing if not confirmed", async () => {
+      vi.spyOn(window, "confirm").mockReturnValue(false)
+      const onRestore = vi.fn()
+      render(<DebugLogPanel onRestore={onRestore} />)
+
+      loadFile("phone.json", JSON.stringify(another))
+      fireEvent.click(await screen.findByRole("button", { name: debugLog.restoreButton }))
+
+      expect(onRestore).not.toHaveBeenCalled()
+      expect(loadGame()).toBeNull()
+    })
+
+    it("says so when a file isn't a debug log, and goes back to this device's", async () => {
+      render(<DebugLogPanel />)
+
+      loadFile("notes.json", "{not json")
+      expect(await screen.findByRole("alert")).toHaveTextContent(debugLog.notALog)
+
+      loadFile("phone.json", JSON.stringify(another))
+      fireEvent.click(await screen.findByRole("button", { name: debugLog.thisDeviceButton }))
+      expect(screen.getByText(debugLog.fromThisDevice)).toBeInTheDocument()
+      expect(screen.queryByRole("alert")).toBeNull()
+    })
   })
 })

@@ -63,7 +63,7 @@ function loaded(): DebugEntry[] {
   return entries
 }
 
-function isEntry(value: unknown): value is DebugEntry {
+export function isEntry(value: unknown): value is DebugEntry {
   if (typeof value !== "object" || value === null) return false
   const { n, t, type } = value as Record<string, unknown>
   return typeof n === "number" && typeof t === "number" && typeof type === "string"

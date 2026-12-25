@@ -8,21 +8,34 @@
 // fetch returns.
 
 import { clearLog, markSaved, readLog, record, saveNow, type DebugEntry } from "./debugLog.ts"
-import { restoreCheckpoint, summary, timeline } from "./report.ts"
+import { parseLog, restoreCheckpoint, summary, timeline } from "./report.ts"
 import { flags } from "../flags.ts"
 
 export type DebugConsole = {
   // Every entry, oldest first.
   log: () => readonly DebugEntry[]
+  // The rest read this device's log, or another's: pass its download, as
+  // the parsed array or the JSON text.
   // Prints the game as readable lines, and returns them.
-  timeline: () => string[]
+  timeline: (from?: LogSource) => string[]
   // Prints totals per turn and per prompt, and returns them.
-  summary: () => ReturnType<typeof summary>
+  summary: (from?: LogSource) => ReturnType<typeof summary>
   // Puts checkpoint n (its number in the timeline) back and reloads there.
-  restore: (n: number) => boolean
+  restore: (n: number, from?: LogSource) => boolean
   // Saves the log as a JSON file.
   download: () => void
   clear: () => void
+}
+
+type LogSource = readonly DebugEntry[] | string
+
+// The log to read: this device's, or one given in the console.
+function logFrom(from?: LogSource): readonly DebugEntry[] {
+  if (from === undefined) return readLog()
+  if (typeof from !== "string") return from
+  const parsed = parseLog(from)
+  if (!parsed) throw new Error("That isn't a debug log: pass a download's JSON, or its parsed array.")
+  return parsed
 }
 
 declare global {
@@ -106,20 +119,20 @@ function timeFetch() {
 function exposeConsole() {
   window.saladBowlDebug = {
     log: readLog,
-    timeline: () => {
-      const lines = timeline(readLog())
+    timeline: (from) => {
+      const lines = timeline(logFrom(from))
       console.log(lines.join("\n"))
       return lines
     },
-    summary: () => {
-      const totals = summary(readLog())
+    summary: (from) => {
+      const totals = summary(logFrom(from))
       console.table(totals.turns)
       console.table(totals.prompts)
       return totals
     },
-    restore: (n: number) => {
+    restore: (n, from) => {
+      const restored = restoreCheckpoint(logFrom(from), n, from === undefined ? "this device" : "console")
       saveNow()
-      const restored = restoreCheckpoint(readLog(), n)
       if (restored) location.reload()
       else console.warn(`Entry ${n} isn't a checkpoint with a game save.`)
       return restored
