@@ -1,7 +1,8 @@
 // Debug mode's start-up (SB-86), run once by main.tsx when the `debug` flag
 // is on, and never otherwise. Records the session, listens for what the game
-// itself doesn't see (errors, the page hiding, going offline), times every
-// server request, and puts `saladBowlDebug` in the console.
+// itself doesn't see (errors, the page hiding or losing focus, an undo, going
+// offline), times every server request, and puts `saladBowlDebug` in the
+// console.
 //
 // Every listener only records: none prevents a default or changes a value,
 // and fetch is wrapped to time requests, returning exactly what the real
@@ -93,8 +94,38 @@ function listen() {
     record("page-hide")
     saveNow()
   })
+  // SB-100: iOS's shake to undo shows a native alert ("Undo Typing") over
+  // the game. Whether the page loses focus while it's up, and whether an
+  // undo reaches the page, decide what the game could do about it. Only
+  // the page's own focus events count: they come from no element.
+  addEventListener("blur", (event) => {
+    if (!(event.target instanceof Node)) record("focus", { state: "lost", activeElement: describeElement(document.activeElement) })
+  })
+  addEventListener("focus", (event) => {
+    if (!(event.target instanceof Node)) record("focus", { state: "back" })
+  })
+  for (const type of ["beforeinput", "input"] as const) {
+    document.addEventListener(type, (event) => {
+      const inputType = (event as InputEvent).inputType
+      if (!inputType?.startsWith("history")) return
+      record("undo", {
+        event: type,
+        inputType,
+        target: describeElement(event.target),
+        connected: event.target instanceof Node && event.target.isConnected,
+        cancelable: event.cancelable,
+      })
+    }, true)
+  }
   addEventListener("online", () => record("online"))
   addEventListener("offline", () => record("offline"))
+}
+
+// An element as a short label: its tag, and its name or label if any.
+function describeElement(element: EventTarget | null): string | null {
+  if (!(element instanceof Element)) return null
+  const name = element.getAttribute("name") ?? element.getAttribute("aria-label") ?? element.id
+  return name ? `${element.tagName.toLowerCase()} ${name}` : element.tagName.toLowerCase()
 }
 
 // Times each request: its method, address, status and duration. Bodies are

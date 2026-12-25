@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen, fireEvent, act } from "@testing-library/react"
 import { SoundProvider, useSoundEffects } from "./useSoundEffects.tsx"
 import { soundLevels, sounds, type SoundName } from "../sounds.ts"
+import { clearLog, readLog } from "../debug/debugLog.ts"
 import { fakeSampleRate, fakeSilentSamples, installFakeAudio, settleAudio, type FakeAudio } from "../test/fakeAudio.ts"
 
 let audio: FakeAudio
@@ -120,6 +121,16 @@ describe("useSoundEffects", () => {
 
     expect(context().resume).toHaveBeenCalledTimes(2)
     expect(audio.contexts).toHaveLength(1)
+  })
+
+  it("records each change of the audio's state in the debug log", async () => {
+    clearLog()
+    await renderLoaded()
+    gesture()
+    await act(async () => { await Promise.resolve() })
+
+    const states = readLog().filter((entry) => entry.type === "audio").map((entry) => entry.state)
+    expect(states).toEqual(["suspended", "running"])
   })
 
   it("starts each sound past its file's leading silence", async () => {
@@ -291,6 +302,19 @@ describe("useSoundEffects", () => {
       await act(async () => { gesture(); await Promise.resolve() })
 
       expect(started()[0].stoppedAt).not.toBeNull()
+    })
+
+    it("records the sound it dropped in the debug log", async () => {
+      await pausedAudio()
+      clearLog()
+      const now = vi.spyOn(performance, "now").mockReturnValue(1000)
+      context().resume.mockImplementationOnce(async () => { })
+      play("tick")
+
+      now.mockReturnValue(1300)
+      await act(async () => { gesture(); await Promise.resolve() })
+
+      expect(readLog()).toContainEqual(expect.objectContaining({ type: "audio", dropped: "tick", waitedMs: 300 }))
     })
 
     it("plays a sound once audio comes back right away", async () => {
