@@ -318,7 +318,7 @@ button.footer__logo:active {
 .word-list__edit,
 .word-list__remove,
 .turn-controls__side {
-  transition-property: color, background-color, border-color, transform, font-weight;
+  transition-property: color, background-color, border-color, box-shadow, transform, font-weight;
   transition-duration: var(--duration-release);
   transition-delay: var(--delay-release);
   transition-timing-function: var(--ease-standard);
@@ -392,6 +392,9 @@ a.footer__logo {
   color: var(--color-text);
   background: var(--color-surface);
   border-color: var(--color-border-strong);
+  /* Shadows animate (a gradient couldn't), so a press holds and fades on
+     a touchscreen like the rest. */
+  box-shadow: 0 0 0 transparent, inset 0 0 0 transparent;
 }
 
 /* A lighter green action: one that works, but isn't the usual path (Start
@@ -422,11 +425,12 @@ a.footer__logo {
   background: var(--color-accent-strong);
 }
 
-/* Plain white buttons tint too, a little more while pressed, so a press is
-   clear on them as well. */
+/* Plain white buttons: raised (a drop shadow) on a mouse's hover, pushed in
+   (an inner shadow at the top, on a greyer face) while pressed. */
 .btn--secondary:active {
   border-color: var(--color-text-faint);
-  background: color-mix(in srgb, var(--color-border) 60%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-border) 35%, var(--color-surface));
+  box-shadow: 0 0 0 transparent, inset 0 2px 5px rgba(28, 27, 24, 0.16);
 }
 
 .btn--outline:active {
@@ -449,12 +453,12 @@ a.footer__logo {
 
   .btn--secondary:hover {
     border-color: var(--color-text-faint);
-    /* Not --color-bg: on the page's background it would vanish into it. */
-    background: color-mix(in srgb, var(--color-border) 30%, var(--color-surface));
+    box-shadow: 0 2px 6px rgba(28, 27, 24, 0.12), inset 0 0 0 transparent;
   }
 
   .btn--secondary:hover:active {
-    background: color-mix(in srgb, var(--color-border) 60%, var(--color-surface));
+    background: color-mix(in srgb, var(--color-border) 35%, var(--color-surface));
+    box-shadow: 0 0 0 transparent, inset 0 2px 5px rgba(28, 27, 24, 0.16);
   }
 
   .btn--outline:hover {
