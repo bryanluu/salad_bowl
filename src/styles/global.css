@@ -183,8 +183,8 @@ button.footer__logo:active {
 
 /* SFX and Quit, one above the other: text, then an icon that says what it
    does at a glance. The links share the grid's two columns (subgrid), so
-   the icons line up, the text sits against them, and both links are the
-   same width. */
+   the text starts at one edge, the icons line up in one column, and both
+   links are the same width. */
 .footer__links {
   display: grid;
   grid-template-columns: auto auto;
@@ -196,12 +196,8 @@ button.footer__logo:active {
   display: grid;
   grid-template-columns: subgrid;
   align-items: center;
-  justify-items: end;
+  justify-items: start;
   column-gap: var(--space-1);
-}
-
-.footer__link svg {
-  justify-self: start;
 }
 
 /* Never wraps, and keeps room for the widest text it can show, in bold (an
@@ -211,7 +207,6 @@ button.footer__logo:active {
 .footer__label {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
   white-space: nowrap;
 }
 
