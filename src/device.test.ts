@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isPhone } from "./device.ts"
+import { isPhone, trackPointer } from "./device.ts"
 
 describe("isPhone", () => {
   it("is true for phones", () => {
@@ -16,5 +16,25 @@ describe("isPhone", () => {
   it("is false for computers", () => {
     expect(isPhone("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")).toBe(false)
     expect(isPhone("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")).toBe(false)
+  })
+})
+
+describe("trackPointer", () => {
+  // jsdom has no PointerEvent: a MouseEvent with pointerType stands in.
+  function pointer(type: string, pointerType: string): Event {
+    return Object.assign(new MouseEvent(type, { bubbles: true }), { pointerType })
+  }
+
+  it("marks the page with the last pointer used, a finger or a cursor", () => {
+    const root = document.createElement("div")
+    const button = root.appendChild(document.createElement("button"))
+    trackPointer(root)
+    expect(root.dataset.pointer).toBeUndefined()
+
+    button.dispatchEvent(pointer("pointerdown", "touch"))
+    expect(root.dataset.pointer).toBe("touch")
+
+    button.dispatchEvent(pointer("pointermove", "mouse"))
+    expect(root.dataset.pointer).toBe("mouse")
   })
 })

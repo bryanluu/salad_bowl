@@ -66,11 +66,11 @@ describe("Footer", () => {
     expect(onQuit).toHaveBeenCalledTimes(1)
   })
 
-  it("quits from the logo during a game, like the Quit link", () => {
+  it("quits from the logo during a game, like the Quit link, and says so", () => {
     const onQuit = vi.fn()
     renderWithSound(<Footer showLogo={true} onQuit={onQuit} />)
 
-    fireEvent.click(screen.getByRole("button", { name: copy.footer.homeLabel }))
+    fireEvent.click(screen.getByRole("button", { name: copy.footer.quitLogoLabel }))
 
     expect(onQuit).toHaveBeenCalledTimes(1)
     // The faces inside are decoration: the button's name says what it does.
