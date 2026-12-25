@@ -439,13 +439,12 @@ function Game() {
   }
 
   function handleQuit() {
-    // A distinct, lower-key sound than the generic tap — leaving is a
-    // different event from acting. On the press, before any dialog: one
-    // blocks the page, and the sound would come once it closed.
-    play("quit")
+    // Leaving has its own sound, distinct and lower-key than the tap. When
+    // it goes without asking, that plays on the press.
     // Nothing is lost by leaving setup: its settings are kept as they're
     // edited, and no game has started. So it goes home without asking.
     if (activeScreen === "game-setup") {
+      play("quit")
       goHome()
       return
     }
@@ -457,6 +456,7 @@ function Game() {
     // A finished game's save is its final scores (and the last recap before
     // them): nothing is lost, so leave like their Home button.
     if (saved && isFinished(saved)) {
+      play("quit")
       leaveFinalScores()
       return
     }
@@ -466,9 +466,13 @@ function Game() {
     const message = lobbyShowing
       ? copy.lobby.cancelConfirm
       : canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
+    // When it asks: a tap on the press, played out before the dialog blocks
+    // the page, and the quit sound once it's confirmed.
+    play("tap")
     askAfterSound(message, (quit) => {
       record("quit", { screen: activeScreen, confirmed: quit })
       if (!quit) return
+      play("quit")
       // Nobody can come back to this lobby, so stop guests adding to it.
       if (inLobby) {
         closeRoom(room.room).catch((error: unknown) => console.warn("Could not close the room:", error))

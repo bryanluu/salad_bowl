@@ -13,8 +13,9 @@ import { assetUrl } from "./assets.ts"
 //   press       a lighter tap, for small changes: setup's steppers and
 //               switches, editing or removing a prompt, and the first
 //               press of TurnCurtain's press-twice button
-//   quit        the footer quit button and logo, on the press (before
-//               any confirm dialog: deliberately distinct, lower-key)
+//   quit        the footer quit button and logo (deliberately distinct,
+//               lower-key): on the press when it leaves at once, or once
+//               the dialog is confirmed, after a tap on the press
 //   win         a word is won               — GameplayScreen.winWord
 //   skip        a word is skipped           — GameplayScreen.skipWord
 //   tick        a beat at the start of every turn (startTurn/startRound),
