@@ -1630,6 +1630,12 @@ a.footer__logo {
   border-bottom: 1px solid var(--color-border);
 }
 
+/* A round's header is a small pill in its colour (.badge--round). */
+.score-table__round {
+  padding: 0.1em 0.6em;
+  font-size: inherit;
+}
+
 .score-table tbody td {
   border-bottom: 1px solid var(--color-border);
 }

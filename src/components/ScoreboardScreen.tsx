@@ -97,7 +97,12 @@ function ScoreboardScreen({ scores, onNext = () => { }, onHome }:
           <tr>
             <th scope="col">{copy.gameplay.scoreboard.tableHeader.team}</th>
             {scores[0].rounds.map((_score, idx) => {
-              return <th scope="col" key={idx}>{copy.gameplay.scoreboard.tableHeader.round(idx + 1)}</th>
+              // Each round's column wears its colour, like its pill in play.
+              return <th scope="col" key={idx}>
+                <span className="badge badge--round round-colour score-table__round" data-round={idx + 1}>
+                  {copy.gameplay.scoreboard.tableHeader.round(idx + 1)}
+                </span>
+              </th>
             })}
             <th scope="col">{copy.gameplay.scoreboard.tableHeader.total}</th>
           </tr>
