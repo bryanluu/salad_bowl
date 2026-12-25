@@ -896,23 +896,27 @@ a.footer__logo {
    ------------------------------------------------------------------------- */
 
 /* A round's colours (variables.css), for anything marked with its
-   data-round: the curtains between turns and rounds, and the round pill. */
+   data-round: the curtains, the turn screen and the scoreboard between
+   rounds, and the round pill. */
 .round-colour[data-round="1"] {
   --round-soft: var(--round-1-soft);
   --round-border: var(--round-1-border);
-  --round-text: var(--round-1-text);
+  --round-solid: var(--round-1-solid);
+  --round-on-solid: var(--round-1-on-solid);
 }
 
 .round-colour[data-round="2"] {
   --round-soft: var(--round-2-soft);
   --round-border: var(--round-2-border);
-  --round-text: var(--round-2-text);
+  --round-solid: var(--round-2-solid);
+  --round-on-solid: var(--round-2-on-solid);
 }
 
 .round-colour[data-round="3"] {
   --round-soft: var(--round-3-soft);
   --round-border: var(--round-3-border);
-  --round-text: var(--round-3-text);
+  --round-solid: var(--round-3-solid);
+  --round-on-solid: var(--round-3-on-solid);
 }
 
 .screen.round-colour {
@@ -922,15 +926,24 @@ a.footer__logo {
 
 /* .badge's own colours come later in this file. */
 .badge.badge--round {
-  color: var(--round-text);
-  background: var(--round-soft);
-  border-color: var(--round-border);
+  color: var(--round-on-solid);
+  background: var(--round-solid);
+  border-color: var(--round-solid);
   font-weight: var(--fw-semibold);
 }
 
-/* On a tinted curtain, the pill is white, so it still stands out. */
-.screen.round-colour .badge--round {
+/* The scoreboard's table is white on a tinted screen, so its rows (a
+   lead's green, a tie's yellow) don't blend into the round's colour. */
+.screen.round-colour .score-table {
   background: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+
+/* The prompt card is white on a tinted turn screen, so it stands out.
+   Not while it flashes red or green for a skip or a point. */
+.screen.round-colour .word-card:not(.word-card--skip, .word-card--correct) {
+  background-color: var(--color-surface);
+  border-color: var(--round-border);
 }
 
 .round-curtain {

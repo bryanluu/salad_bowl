@@ -79,7 +79,13 @@ function ScoreboardScreen({ scores, onNext = () => { }, onHome }:
   }, [])
 
   return (
-    <section className="screen" aria-labelledby="scoreboard-title">
+    // Between rounds, the round that just ended keeps its colour, like the
+    // curtain before it. The final scoreboard stays plain: it's the game's.
+    <section
+      className={round < 3 ? "screen round-colour" : "screen"}
+      data-round={round < 3 ? round : undefined}
+      aria-labelledby="scoreboard-title"
+    >
       <header className="screen__header">
         <h1 className="screen__title" id="scoreboard-title">
           {copy.gameplay.scoreboard.title(round)}
