@@ -109,8 +109,13 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
   if (roomCodeAvailability === "available") roomCodeHelp = copy.gameSetup.customRoomCode.available
   if (roomCodeAvailability === "unreachable") roomCodeHelp = copy.gameSetup.customRoomCode.unreachable
 
+  // Nothing to reset (or lose) when every setting is already its default.
+  // Field by field, so the order the fields were saved in doesn't matter.
+  const atDefaults = defaults !== undefined && (Object.keys(defaults) as (keyof GameConfig)[])
+    .every((field) => JSON.stringify(newConfig[field]) === JSON.stringify(defaults[field]))
+
   function handleReset() {
-    if (!defaults || !window.confirm(copy.gameSetup.resetConfirm)) return
+    if (!defaults || atDefaults || !window.confirm(copy.gameSetup.resetConfirm)) return
     play("tap")
     setNewConfig({ ...defaults })
   }
@@ -372,7 +377,7 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
         </button>
 
         {defaults &&
-          <button className="btn btn--secondary" type="button" onClick={handleReset}>
+          <button className="btn btn--secondary" type="button" disabled={atDefaults} onClick={handleReset}>
             {copy.gameSetup.resetButton}
           </button>}
       </form>
