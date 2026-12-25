@@ -1,15 +1,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { Dice5 } from "lucide-react"
 import type { Word } from "../types.ts"
 import { copy } from "../copy/en.ts"
 import { sendPhoneWords, type SendRefusal } from "../rooms/roomsApi.ts"
 import { phoneIdFor } from "../persistence/phoneIds.ts"
 import { generateNewWord } from "../words/generateWord.ts"
-import { iconSize } from "./iconSize.ts"
 import WordInput from "./WordInput.tsx"
 import WordList from "./WordList.tsx"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
+import GenerateButton from "./GenerateButton.tsx"
 
 // How long the list must stay unchanged before it's saved. None: each change
 // is sent right away, and the list's buttons lock until the server answers,
@@ -99,6 +98,10 @@ function PromptForm({
   // True while the prompt in the field came from Generate, so after adding
   // it, focus goes back to Generate for the next one.
   const addingGenerated = useRef(false)
+  // The prompt Generate last put in the field: while the field still holds
+  // it, Generate's next press adds it.
+  const [generatedWord, setGeneratedWord] = useState<Word | null>(null)
+  const generatedInField = generatedWord !== null && candidateWord === generatedWord
 
   // The list as shown: without the prompt that's in the field.
   const shownWords = editing === null ? words : words.filter((w) => w !== editing)
@@ -202,11 +205,17 @@ function PromptForm({
     setCandidateWord(value)
   }
 
+  // The generate button's first press: a random prompt in the field. Its
+  // second adds it (GenerateButton). The button changes to "Add this
+  // prompt", a new element: render it, then give it focus.
   function handleGenerateWord() {
-    play("tap")
-    // + is disabled until the field has a prompt: render it first, then focus it.
-    flushSync(() => setCandidateWord(generateNewWord(words)))
-    addButtonRef.current?.focus()
+    play("press")
+    const word = generateNewWord(words)
+    flushSync(() => {
+      setCandidateWord(word)
+      setGeneratedWord(word)
+    })
+    generateButtonRef.current?.focus()
     addingGenerated.current = true
   }
 
@@ -284,15 +293,13 @@ function PromptForm({
       </p>
 
       {!full &&
-        <button
-          className="btn btn--secondary"
-          type="button"
-          ref={generateButtonRef}
-          onClick={handleGenerateWord}
+        <GenerateButton
+          buttonRef={generateButtonRef}
+          armed={generatedInField}
+          onGenerate={handleGenerateWord}
+          onAdd={handleAddWord}
           disabled={saving}
-        >
-          {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
-        </button>}
+        />}
 
       <div className="guest__save">
         <p className={problem || failed ? "guest__status guest__status--problem" : "guest__status"} role="status">

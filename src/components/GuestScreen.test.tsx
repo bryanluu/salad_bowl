@@ -156,16 +156,16 @@ describe("GuestScreen", () => {
     expect(screen.getByText(copy.guest.counter.limited(3, 3))).toBeInTheDocument()
   })
 
-  it("moves to + after generating, then back to Generate after adding", async () => {
+  it("generates a prompt on the first press, and adds it on the second", async () => {
     await renderOpenRoom()
-    const generateButton = screen.getByRole("button", { name: copy.wordEntry.generateButton })
-    const addButton = screen.getByRole("button", { name: copy.wordEntry.addButton })
 
-    fireEvent.click(generateButton)
-    expect(addButton).toHaveFocus()
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.generateButton }))
+    const add = screen.getByRole("button", { name: copy.wordEntry.addGeneratedButton })
+    expect(add).toHaveFocus()
 
-    fireEvent.click(addButton)
-    expect(generateButton).toHaveFocus()
+    fireEvent.click(add)
+    expect(screen.getAllByRole("listitem")).toHaveLength(1)
+    expect(screen.getByRole("button", { name: copy.wordEntry.generateButton })).toHaveFocus()
   })
 
   it("highlights prompts another phone already sent, and stops saving", async () => {
