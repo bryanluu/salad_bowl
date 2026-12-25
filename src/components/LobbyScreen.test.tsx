@@ -78,6 +78,21 @@ describe("LobbyScreen", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it("offers Cancel game, while the room is set up and once it's ready", () => {
+    const onCancel = vi.fn()
+    const creating = renderWithSound(
+      <LobbyScreen room={{ status: "creating" }} onStart={vi.fn()} onAddHere={vi.fn()} onCancel={onCancel} />,
+    )
+    fireEvent.click(screen.getByRole("button", { name: copy.lobby.cancelButton }))
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    creating.unmount()
+
+    serverWith(3)
+    renderWithSound(<LobbyScreen room={readyRoom} onStart={vi.fn()} onAddHere={vi.fn()} onCancel={onCancel} />)
+    fireEvent.click(screen.getByRole("button", { name: copy.lobby.cancelButton }))
+    expect(onCancel).toHaveBeenCalledTimes(2)
+  })
+
   it("shows the room and how many prompts are in", async () => {
     serverWith(7)
     renderLobby()

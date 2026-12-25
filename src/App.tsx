@@ -57,6 +57,8 @@ type ScreenProps = {
   restoredTurnWords: Word[]
   onStartFromPhones: (words: string[]) => void
   onAddWordsHere: () => void
+  // Leaves the game from a button on the screen: the footer's Quit.
+  onQuit: () => void
   // The snapshot a resumed gameplay screen should start from, or undefined
   // for a fresh game.
   initialState?: GameplaySnapshot
@@ -78,6 +80,7 @@ function renderScreen(screenId: ScreenId,
     restoredTurnWords,
     onStartFromPhones,
     onAddWordsHere,
+    onQuit,
     initialState,
   }: ScreenProps) {
   switch (screenId) {
@@ -96,7 +99,8 @@ function renderScreen(screenId: ScreenId,
         return <LobbyScreen
           room={room}
           onStart={onStartFromPhones}
-          onAddHere={onAddWordsHere} />
+          onAddHere={onAddWordsHere}
+          onCancel={onQuit} />
       }
       return <WordEntryScreen
         config={config}
@@ -451,7 +455,11 @@ function Game() {
       return
     }
     const canResume = saved !== null
-    const message = canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
+    // The lobby shows while its room is set up, too (see renderScreen).
+    const lobbyShowing = activeScreen === "word-entry" && (room.status === "creating" || room.status === "ready")
+    const message = lobbyShowing
+      ? copy.lobby.cancelConfirm
+      : canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
     const quit = window.confirm(message)
     record("quit", { screen: activeScreen, confirmed: quit })
     if (quit) {
@@ -496,6 +504,7 @@ function Game() {
             restoredTurnWords,
             onStartFromPhones: handleStartFromPhones,
             onAddWordsHere: handleAddWordsHere,
+            onQuit: handleQuit,
             onPlay: handlePlayFromStart,
             onNewGame: handleNewGameAfterFinal,
             onGoHome: leaveFinalScores,
