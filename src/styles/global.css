@@ -1662,11 +1662,11 @@ a.footer__logo {
 }
 
 .score-table tr.is-tied {
-  background: var(--color-warning-soft);
+  background: var(--color-tie-soft);
 }
 
 .score-table tr.is-tied td {
-  color: var(--color-warning-strong);
+  color: var(--color-text);
 }
 
 /* -------------------------------------------------------------------------

@@ -25,6 +25,8 @@
   --color-warning: #ffc107;
   --color-warning-soft: #fff3cd;
   --color-warning-strong: #664d03;
+  /* A tie on the scoreboard: grey, as no one is ahead (yellow is round 1's). */
+  --color-tie-soft: #ebeae7;
 
   --color-danger: #c1443c;
   --color-danger-strong: #9e342d;
