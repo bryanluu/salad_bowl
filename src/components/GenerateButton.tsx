@@ -1,5 +1,5 @@
 import type { Ref } from "react"
-import { Dice5, Plus } from "lucide-react"
+import { Check, Dice5, Plus } from "lucide-react"
 import { copy } from "../copy/en.ts"
 import { iconSize } from "./iconSize.ts"
 
@@ -8,7 +8,8 @@ import { iconSize } from "./iconSize.ts"
 // - "add-generated": the field holds the prompt it just generated; it adds
 //   it, so a run of random prompts is press, press, press, press.
 // - "add": something was typed; it adds that.
-export type PromptButtonMode = "generate" | "add-generated" | "add"
+// - "save": a prompt is being changed in its row; it saves the change.
+export type PromptButtonMode = "generate" | "add-generated" | "add" | "save"
 
 type GenerateButtonProps = {
   mode: PromptButtonMode
@@ -34,6 +35,8 @@ function GenerateButton({ mode, onGenerate, onAdd, disabled = false, buttonRef }
     >
       {generating
         ? <>{copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" /></>
+        : mode === "save"
+        ? <>{copy.wordEntry.saveEditButton} <Check size={iconSize} aria-hidden="true" /></>
         : <>
           {mode === "add-generated" ? copy.wordEntry.addGeneratedButton : copy.wordEntry.addButton}
           {" "}<Plus size={iconSize} aria-hidden="true" />

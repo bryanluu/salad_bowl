@@ -104,8 +104,12 @@ function PromptForm({
   const generatedInField = generatedWord !== null && candidateWord === generatedWord
   // The button under the field: generate, add what it generated, or add
   // what was typed (only once it could go in).
+  // While a saved prompt is being changed, it saves the change.
   const promptButtonMode: PromptButtonMode =
-    candidateWord === "" ? "generate" : generatedInField ? "add-generated" : "add"
+    candidateWord === "" ? "generate"
+      : editing !== null ? "save"
+      : generatedInField ? "add-generated"
+      : "add"
 
   // The list as shown: without the prompt that's in the field.
   const shownWords = editing === null ? words : words.filter((w) => w !== editing)
