@@ -261,6 +261,28 @@ button.footer__logo:active {
   color: var(--color-danger);
 }
 
+/* SFX's icon is what sound is now; hovering or pressing shows what a press
+   changes it to, stacked in the same spot so nothing moves. */
+.footer__icons {
+  display: inline-grid;
+}
+
+.footer__icons > * {
+  grid-area: 1 / 1;
+  display: inline-flex;
+}
+
+.footer__icon-next,
+.footer__sound:focus-visible .footer__icon-now,
+.footer__sound:active .footer__icon-now {
+  visibility: hidden;
+}
+
+.footer__sound:focus-visible .footer__icon-next,
+.footer__sound:active .footer__icon-next {
+  visibility: visible;
+}
+
 @media (any-hover: hover) {
   :where(:root:not([data-pointer="touch"])) {
     .footer__link:hover {
@@ -283,6 +305,14 @@ button.footer__logo:active {
 
     .footer__sound[aria-pressed="true"]:hover {
       color: var(--color-danger);
+    }
+
+    .footer__sound:hover .footer__icon-now {
+      visibility: hidden;
+    }
+
+    .footer__sound:hover .footer__icon-next {
+      visibility: visible;
     }
   }
 }
@@ -863,6 +893,38 @@ a.footer__logo {
 
 .join-code .btn {
   width: auto;
+}
+
+.join-code__field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The code starts at the left while the count sits at the end, so a full
+   8 letters never runs under it. */
+.join-code__field .input {
+  text-align: left;
+  text-indent: 0;
+  padding-inline-end: 2.75rem;
+}
+
+/* Inside the field, at its end, faint until the code is long enough. */
+.join-code__count {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--space-3);
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-faint);
+  pointer-events: none;
+}
+
+.join-code__count--enough {
+  color: var(--color-accent-strong);
 }
 
 /* The same column as the buttons it replaces, so the field and Join stack:
