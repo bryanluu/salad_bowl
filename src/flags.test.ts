@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest"
-import { isFlagsPage, readDraft, readFlags, readOverrides, saveDraft, saveOverrides, type Flags } from "./flags.ts"
+import { flagNames, isFlagsPage, readDraft, readFlags, readOverrides, saveDraft, saveOverrides, type Flags } from "./flags.ts"
 import { memoryStorage } from "./test/memoryStorage.ts"
 
-const off: Flags = { phones: false, swipeCard: false, flagsShortcut: false, debug: false }
+// Built from the real flags, so a flag added later is covered too.
+function everyFlag(on: boolean): Flags {
+  return Object.fromEntries(flagNames.map((name) => [name, on])) as Flags
+}
+const off: Flags = everyFlag(false)
 // Only phones: the tests below override that one flag.
-const on: Flags = { phones: true, swipeCard: false, flagsShortcut: false, debug: false }
+const on: Flags = { ...off, phones: true }
 
 describe("readFlags", () => {
   it("uses the build's defaults", () => {
@@ -23,14 +27,14 @@ describe("readFlags", () => {
   })
 
   it("turns every flag on with all, and remembers each", () => {
-    const every: Flags = { phones: true, swipeCard: true, flagsShortcut: true, debug: true }
+    const every = everyFlag(true)
     const storage = memoryStorage()
     expect(readFlags("?flags=all", storage, off)).toEqual(every)
     expect(readFlags("", storage, off)).toEqual(every)
   })
 
   it("applies what follows all, so a flag can be left out", () => {
-    expect(readFlags("?flags=all,-debug", memoryStorage(), off)).toEqual({ phones: true, swipeCard: true, flagsShortcut: true, debug: false })
+    expect(readFlags("?flags=all,-debug", memoryStorage(), off)).toEqual({ ...everyFlag(true), debug: false })
   })
 
   it("keeps working with a join link's other parameters", () => {
