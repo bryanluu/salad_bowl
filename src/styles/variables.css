@@ -103,8 +103,9 @@
   --delay-release: 0ms;
   --duration-release: var(--duration-fast);
   /* How long the footer logo keeps frowning after Quit (or the logo) is
-     released, so the frown can be seen; then it smiles at once. */
-  --frown-hold: 600ms;
+     let go; then it smiles at once. None for a cursor; longer after a tap
+     (below), so the frown isn't over before the finger is out of the way. */
+  --frown-hold: 0ms;
 }
 
 /* After a tap: the finger covers the control while it's pressed, so the
@@ -115,11 +116,13 @@
 :root[data-pointer="touch"] {
   --delay-release: 250ms;
   --duration-release: 400ms;
+  --frown-hold: 600ms;
 }
 
 @media (hover: none) {
   :root:not([data-pointer]) {
     --delay-release: 250ms;
     --duration-release: 400ms;
+    --frown-hold: 600ms;
   }
 }
