@@ -261,6 +261,28 @@ button.footer__logo:active {
   color: var(--color-danger);
 }
 
+/* SFX's icon is what sound is now; hovering or pressing shows what a press
+   changes it to, stacked in the same spot so nothing moves. */
+.footer__icons {
+  display: inline-grid;
+}
+
+.footer__icons > * {
+  grid-area: 1 / 1;
+  display: inline-flex;
+}
+
+.footer__icon-next,
+.footer__sound:focus-visible .footer__icon-now,
+.footer__sound:active .footer__icon-now {
+  visibility: hidden;
+}
+
+.footer__sound:focus-visible .footer__icon-next,
+.footer__sound:active .footer__icon-next {
+  visibility: visible;
+}
+
 @media (any-hover: hover) {
   :where(:root:not([data-pointer="touch"])) {
     .footer__link:hover {
@@ -283,6 +305,14 @@ button.footer__logo:active {
 
     .footer__sound[aria-pressed="true"]:hover {
       color: var(--color-danger);
+    }
+
+    .footer__sound:hover .footer__icon-now {
+      visibility: hidden;
+    }
+
+    .footer__sound:hover .footer__icon-next {
+      visibility: visible;
     }
   }
 }

@@ -62,10 +62,16 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
               {copy.footer.soundLabel}
             </span>
             {/* The usual speaker icons: decoration, as aria-pressed says the
-                same. */}
-            {soundOn
-              ? <Volume2 size="1.15em" aria-hidden="true" />
-              : <VolumeX size="1.15em" aria-hidden="true" />}
+                same. Both are here: hovering or pressing shows the one a
+                press will change it to (CSS swaps them). */}
+            <span className="footer__icons" aria-hidden="true">
+              <span className="footer__icon-now">
+                {soundOn ? <Volume2 size="1.15em" /> : <VolumeX size="1.15em" />}
+              </span>
+              <span className="footer__icon-next">
+                {soundOn ? <VolumeX size="1.15em" /> : <Volume2 size="1.15em" />}
+              </span>
+            </span>
           </button>
           {showLogo && onQuit &&
             <button type="button" className="footer__link footer__quit" onClick={onQuit}>
