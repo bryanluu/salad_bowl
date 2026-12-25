@@ -48,7 +48,9 @@ export const copy = {
     },
     roundCurtain: {
       beginButton: "Begin",
-      readyPrompt: (team: string) => `Ready, ${team}?`,
+      // With the players flag, the player's number within the team (SB-72).
+      readyPrompt: (team: string, player?: number) =>
+        player === undefined ? `Ready, ${team}?` : `Ready, Player ${player} on ${team}?`,
       roundLabel: (roundNumber: number) => `Round ${roundNumber}`,
     },
     roundLabel: (number: number, type: string) => `Round ${number} · ${type}`,
@@ -82,12 +84,14 @@ export const copy = {
       goButton: (roundEnded: boolean) => `Double-${press} to ${roundEnded ? "continue" : "go"}`,
       pressAgainButton: (roundEnded: boolean) =>
         `${press === "tap" ? "Tap" : "Click"} again to ${roundEnded ? "continue" : "go"}`,
-      readyPrompt: (team: string) => `Next player on ${team}, ready?`,
+      readyPrompt: (team: string, player?: number) =>
+        player === undefined ? `Next player on ${team}, ready?` : `Player ${player} on ${team}, ready?`,
       resultLabel: (count: number) => `You got ${count} correct.`,
       roundOverLabel: (round: number) => `Round ${round} finished!`,
       turnOverLabel: "Turn over!",
     },
-    turnIndicator: (team: string) => `${team}'s turn`,
+    turnIndicator: (team: string, player?: number) =>
+      player === undefined ? `${team}'s turn` : `${team} · Player ${player}`,
     // Swipe card: the blurred text on the card behind the prompt. It's
     // blurred past reading, and only there to look like a prompt; the real
     // next prompt isn't drawn until this one is scored or skipped.
@@ -192,6 +196,7 @@ export const copy = {
       editInPlace: "Edit in place",
       rankScores: "Rank the scores",
       abTest: "A/B test",
+      players: "Players",
     },
     descriptions: {
       phones: "Collect prompts from guests' devices, with a room code and QR code.",
@@ -201,6 +206,7 @@ export const copy = {
       editInPlace: "Type prompts at the end of the list, and change one in its own row.",
       rankScores: "Score tables list teams by score, highest first, instead of in setup's order.",
       abTest: "Each new game turns the A/B features on or off at random. Their own switches are ignored meanwhile.",
+      players: "Name the player whose turn it is: Player 2 on Team 1. Each team's players take turns in order.",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,

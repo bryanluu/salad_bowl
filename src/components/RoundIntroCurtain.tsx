@@ -8,6 +8,9 @@ type RoundIntroCurtainProps = {
   // Name of the team whose turn is about to start. Purely display — the
   // caller owns the actual turn/team state, this component doesn't touch it.
   nextTeamName: string
+  // The next player's number within that team, with the players flag
+  // (SB-72); undefined names the team only.
+  nextPlayer?: number
   // Fired when the player taps "Begin". The caller decides what that means
   // (close the curtain, start the timer, etc.) — no state transition is
   // wired up here.
@@ -19,7 +22,7 @@ type RoundIntroCurtainProps = {
 // setup, and names who goes first. Swaps in for the gameplay screen's
 // content rather than overlaying it, matching how the other `.screen`
 // cards are composed.
-function RoundIntroCurtain({ round, nextTeamName, onBegin }: RoundIntroCurtainProps) {
+function RoundIntroCurtain({ round, nextTeamName, nextPlayer, onBegin }: RoundIntroCurtainProps) {
   const { play } = useSoundEffects()
   const quietFocus = useQuietFocus()
   const { label, instructions } = copy.gameplay.round[round]
@@ -37,7 +40,7 @@ function RoundIntroCurtain({ round, nextTeamName, onBegin }: RoundIntroCurtainPr
       <p className="round-curtain__instructions">{instructions}</p>
 
       <p className="round-curtain__ready" role="status">
-        {copy.gameplay.roundCurtain.readyPrompt(nextTeamName)}
+        {copy.gameplay.roundCurtain.readyPrompt(nextTeamName, nextPlayer)}
       </p>
 
       <button className="btn btn--primary" type="button" onClick={() => { play("tap"); onBegin() }} autoFocus {...quietFocus}>

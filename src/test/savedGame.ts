@@ -21,6 +21,7 @@ export const savedGame: SavedGame = {
   teams: [{ id: "a", name: "Team 1", players: 2 }, { id: "b", name: "Team 2", players: 2 }],
   round: 1,
   turn: 1,
+  playerUp: [1, 0],
   bowl: ["Cherry", "Elderberry"],
   currentWord: "Durian",
   wonWords: { a: ["Banana"], onTurn: ["Banana"] },

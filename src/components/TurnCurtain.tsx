@@ -17,6 +17,9 @@ type TurnCurtainProps = {
   correctCount: number
   // Name of the team whose turn is about to start.
   nextTeamName: string
+  // The next player's number within that team, with the players flag
+  // (SB-72); undefined names the team only.
+  nextPlayer?: number
   // Whether this is a round-ending turn that just finished
   roundEnded: boolean,
   // The round number that just finished
@@ -31,7 +34,7 @@ type TurnCurtainProps = {
 // team changes. Recaps how many words the team that just played won, then
 // names who's up next. Mirrors RoundIntroCurtain's structure and swaps in
 // for the gameplay screen's content the same way, rather than overlaying it.
-function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: TurnCurtainProps) {
+function TurnCurtain({ correctCount, nextTeamName, nextPlayer, round, roundEnded, onNext }: TurnCurtainProps) {
   const { play } = useSoundEffects()
   const quietFocus = useQuietFocus()
   const [armed, setArmed] = useState(false)
@@ -91,7 +94,7 @@ function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: 
 
       {
         roundEnded || <p className="turn-curtain__ready">
-          {copy.gameplay.turnCurtain.readyPrompt(nextTeamName)}
+          {copy.gameplay.turnCurtain.readyPrompt(nextTeamName, nextPlayer)}
         </p>
       }
 

@@ -33,6 +33,7 @@ function buildSavedGame(overrides: Partial<SavedGame> = {}): SavedGame {
     teams: [teamA, teamB],
     round: 1,
     turn: 0,
+    playerUp: [0, 0],
     bowl: ["Banana", "Cherry"],
     currentWord: "Apple",
     wonWords: { "team-a": ["Grape"], onTurn: ["Fruit"] },
@@ -148,6 +149,13 @@ describe("gameStorage", () => {
       expectRejected((game) => { game.scores = [{ id: "team-a", name: "Red" }] })
     })
 
+    it("rejects a playerUp that doesn't match the teams", () => {
+      expectRejected((game) => { delete game.playerUp })
+      expectRejected((game) => { game.playerUp = [0] })
+      expectRejected((game) => { game.playerUp = [0, -1] })
+      expectRejected((game) => { game.playerUp = [0, 1.5] })
+    })
+
     it("rejects non-boolean turnEnded / roundJustEnded", () => {
       expectRejected((game) => { game.turnEnded = "yes" })
       expectRejected((game) => { game.roundJustEnded = 0 })
@@ -258,7 +266,7 @@ describe("SAVE_VERSION", () => {
       { version: SAVE_VERSION, fields: listSavedFields(buildSavedGame()) },
       "The saved fields changed: change SAVE_VERSION, then update this test",
     ).toEqual({
-      version: "2026-12-23-full-bowl",
+      version: "2026-12-26-players",
       fields: [
         "bowl[]: string",
         "config.collectWordsFromPhones: boolean",
@@ -275,6 +283,7 @@ describe("SAVE_VERSION", () => {
         "config.useCustomRoomCode: boolean",
         "config.wordsPerPlayer: number",
         "currentWord: string",
+        "playerUp[]: number",
         "round: number",
         "roundJustEnded: boolean",
         "scores[].id: string",

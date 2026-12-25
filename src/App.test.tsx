@@ -41,6 +41,7 @@ function buildSavedGame(overrides: Partial<SavedGame> = {}): SavedGame {
     teams: [teamA, teamB],
     round: 1,
     turn: 1,
+    playerUp: [1, 0],
     bowl: ["Banana"],
     currentWord: "Apple",
     wonWords: { "team-a": ["Apple"], onTurn: ["Apple"] },
@@ -61,6 +62,8 @@ function click(name: string) {
 
 describe("App save & resume", () => {
   beforeEach(() => {
+    // These name teams only; "players" has its own tests below.
+    setFlag("players", false)
     localStorage.clear()
   })
 
