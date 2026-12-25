@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { sounds, type SoundName } from "../sounds.ts"
+import { soundLevels, soundStart, sounds, type SoundName } from "../sounds.ts"
 
 // The one deliberate exception to the no-persistence architecture (see the
 // comment on App's handleQuit): sound on/off is a user preference, not game
@@ -36,8 +36,9 @@ function readStoredSoundOn(): boolean {
   }
 }
 
-// A sound ready to play: decoded once.
-type LoadedSound = { buffer: AudioBuffer }
+// A sound ready to play: decoded once, with where it really starts (past
+// the file's leading silence) and its volume.
+type LoadedSound = { buffer: AudioBuffer, offset: number, gain: number }
 // A sound that couldn't be loaded, and why: warned about when it's played.
 type FailedSound = { reason: string }
 // One sound playing now, so it can be faded out.
@@ -47,13 +48,18 @@ type Voice = { source: AudioBufferSourceNode, gain: GainNode }
 // cutting off with a click.
 const fadeOutSeconds = 0.02
 
+function decibelsToGain(decibels: number): number {
+  return 10 ** (decibels / 20)
+}
 
 // Plays the game's sounds through the Web Audio API.
 // https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API
 //
 // Each file is fetched and decoded once, when the app loads, so a sound
 // starts the moment it's asked for: no element to rewind or reload, which
-// is what made <audio> sounds late or silently skipped on iOS.
+// is what made <audio> sounds late or silently skipped on iOS. Playback
+// starts past each file's leading silence (soundStart), at its level
+// (soundLevels).
 //
 // Browsers keep audio off until the page has had a gesture, so the audio
 // context is created on the first press or key. iOS also suspends it when
@@ -95,7 +101,12 @@ export function SoundProvider({ children }: { children: ReactNode }) {
         .then((data) => decoder.decodeAudioData(data))
         .then((buffer) => {
           if (cancelled) return
-          loaded.set(name, { buffer })
+          const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i))
+          loaded.set(name, {
+            buffer,
+            offset: soundStart(channels, buffer.sampleRate),
+            gain: decibelsToGain(soundLevels[name]),
+          })
         })
         .catch((error: unknown) => {
           if (cancelled) return
@@ -170,15 +181,15 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     fadeOut(name)
     const source = context.createBufferSource()
     source.buffer = sound.buffer
-    // Through a gain node, so it can be faded out.
     const gain = context.createGain()
+    gain.gain.value = sound.gain
     source.connect(gain).connect(context.destination)
     const voice = { source, gain }
     source.onended = () => {
       if (voices.get(name) === voice) voices.delete(name)
     }
     voices.set(name, voice)
-    source.start(0)
+    source.start(0, sound.offset)
   }, [loaded, failed, voices, fadeOut])
 
   const stop = useCallback(function stopSound(name: SoundName) {

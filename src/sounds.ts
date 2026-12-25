@@ -1,9 +1,10 @@
 import { assetUrl } from "./assets.ts"
 
 // Swap any file in public/sounds/ for a different sound — the names here
-// are the contract, nothing else needs to change. A sound whose file can't
-// be loaded or decoded plays nothing, with a console warning each time it's
-// asked for (see src/hooks/useSoundEffects.tsx). Where each sound is called:
+// are the contract, nothing else needs to change (set its level in
+// soundLevels below). A sound whose file can't be loaded or decoded plays
+// nothing, with a console warning each time it's asked for (see
+// src/hooks/useSoundEffects.tsx). Where each sound is called:
 //
 //   tap         generic action buttons — Start "Play", Setup "Start game",
 //               WordEntry "Done" / "Start game", RoundIntroCurtain
@@ -38,6 +39,48 @@ export const sounds = {
 } as const
 
 export type SoundName = keyof typeof sounds
+
+// Each sound's volume change, in decibels, so the set sounds even: quick
+// feedback (tap, tick, skip, bump, quit) at one level, the bigger moments
+// (win, round, buzzer, the final scores) a little louder. The files came
+// from different places at very different levels: these were set from
+// each file's loudest moment (ffmpeg's ebur128 filter, momentary max),
+// aiming at about -20 LUFS for feedback and -14 for moments, without
+// pushing a peak past -1 dBFS. Tune by ear here; the files stay unchanged.
+export const soundLevels: Record<SoundName, number> = {
+  tap: 5,
+  quit: 0,
+  win: -2,
+  skip: 4,
+  tick: 10,
+  buzzer: -2,
+  celebration: 0,
+  tie: 0,
+  round: -1,
+  bump: 0,
+}
+
+// Quieter than this counts as silence: -50 dBFS.
+const silenceThreshold = 10 ** (-50 / 20)
+// Kept before the first sound, so its attack isn't cut.
+const leadInSeconds = 0.005
+
+// Where a sound really starts, in seconds: most of the files open with
+// silence (up to a quarter second for the tick), which made them feel
+// late. Playback starts here instead of at 0.
+export function soundStart(channels: Float32Array[], sampleRate: number): number {
+  let first = Infinity
+  for (const samples of channels) {
+    for (let i = 0; i < samples.length && i < first; i++) {
+      if (Math.abs(samples[i]) > silenceThreshold) {
+        first = i
+        break
+      }
+    }
+  }
+  if (first === Infinity) return 0
+  return Math.max(0, first / sampleRate - leadInSeconds)
+}
 
 // How long the tap sound lasts (0.1 s), with a little to spare.
 const tapSoundMs = 150

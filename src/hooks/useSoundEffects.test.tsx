@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen, fireEvent, act } from "@testing-library/react"
 import { SoundProvider, useSoundEffects } from "./useSoundEffects.tsx"
-import { sounds, type SoundName } from "../sounds.ts"
-import { installFakeAudio, settleAudio, type FakeAudio } from "../test/fakeAudio.ts"
+import { soundLevels, sounds, type SoundName } from "../sounds.ts"
+import { fakeSampleRate, fakeSilentSamples, installFakeAudio, settleAudio, type FakeAudio } from "../test/fakeAudio.ts"
 
 let audio: FakeAudio
 
@@ -111,6 +111,29 @@ describe("useSoundEffects", () => {
 
     expect(context().resume).toHaveBeenCalledTimes(2)
     expect(audio.contexts).toHaveLength(1)
+  })
+
+  it("starts each sound past its file's leading silence", async () => {
+    await renderLoaded()
+    gesture()
+
+    play("tick")
+
+    // The fake files' silence, less the 5 ms lead-in that keeps the attack.
+    expect(started()[0].startedAt?.[0]).toBe(0)
+    expect(started()[0].startedAt?.[1]).toBeCloseTo(fakeSilentSamples / fakeSampleRate - 0.005)
+  })
+
+  it("plays each sound at its own level", async () => {
+    await renderLoaded()
+    gesture()
+
+    play("tick")
+    play("win")
+
+    const [tick, win] = audio.gains
+    expect(tick.gain.value).toBeCloseTo(10 ** (soundLevels.tick / 20))
+    expect(win.gain.value).toBeCloseTo(10 ** (soundLevels.win / 20))
   })
 
   it("lets two different sounds play at the same time", async () => {
