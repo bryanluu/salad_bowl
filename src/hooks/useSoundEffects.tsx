@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react"
 import { soundLevels, soundStart, sounds, type SoundName } from "../sounds.ts"
+import { record } from "../debug/debugLog.ts"
 
 // The one deliberate exception to the no-persistence architecture (see the
 // comment on App's handleQuit): sound on/off is a user preference, not game
@@ -61,7 +62,8 @@ const fadeOutSeconds = 0.02
 // phone (music keeps playing) and respects the silent switch, as games'
 // sound effects usually do. Not in TypeScript's DOM types yet.
 // https://w3c.github.io/audio-session/
-type NavigatorWithAudioSession = Navigator & { audioSession?: { type: string } }
+type AudioSession = EventTarget & { type: string, state?: string }
+type NavigatorWithAudioSession = Navigator & { audioSession?: AudioSession }
 
 function decibelsToGain(decibels: number): number {
   return 10 ** (decibels / 20)
@@ -101,7 +103,18 @@ export function SoundProvider({ children }: { children: ReactNode }) {
 
   useEffect(function setAmbientAudioSession() {
     const session = (navigator as NavigatorWithAudioSession).audioSession
-    if (session) session.type = "ambient"
+    if (!session) return
+    session.type = "ambient"
+    // Debug mode (SB-100): iOS can interrupt the session (a call, Siri,
+    // another app's audio), which may be when sound came back quieter.
+    function recordSessionState() {
+      record("audio-session", { state: session?.state })
+    }
+    recordSessionState()
+    // Not in every version that has audioSession.
+    if (typeof session.addEventListener !== "function") return
+    session.addEventListener("statechange", recordSessionState)
+    return () => session.removeEventListener("statechange", recordSessionState)
   }, [])
 
   useEffect(function loadEverySound() {
@@ -143,6 +156,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
       for (const [name, voice] of voices) {
         if (voice.queuedAt === null) continue
         if (now - voice.queuedAt > staleAfterMs) {
+          record("audio", { dropped: name, waitedMs: Math.round(now - voice.queuedAt) })
           voices.delete(name)
           voice.source.stop()
         } else {
@@ -159,6 +173,18 @@ export function SoundProvider({ children }: { children: ReactNode }) {
         context = new AudioContext({ latencyHint: "interactive" })
         contextRef.current = context
         context.addEventListener("statechange", dropStaleSounds)
+        // Debug mode (SB-100): each change of state, with the rates, as
+        // iOS can bring audio back after an interruption at another
+        // sample rate, which may be why sound went quiet until a reload.
+        const created = context
+        const recordContextState = () => record("audio", {
+          state: created.state,
+          sampleRate: created.sampleRate,
+          baseLatency: created.baseLatency,
+          outputLatency: created.outputLatency,
+        })
+        recordContextState()
+        context.addEventListener("statechange", recordContextState)
       }
       // Suspended before the first gesture, and by iOS after the app was
       // in the background ("interrupted"). Resuming inside the gesture is
