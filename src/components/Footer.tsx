@@ -56,7 +56,11 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
             className="footer__link footer__sound"
             onClick={() => setSoundOn(!soundOn)}
           >
-            {copy.footer.soundLabel(soundOn)}
+            {/* Room for the widest it gets, bold "SFX: Off", so pressing or
+                switching it doesn't move the icons (see .footer__label). */}
+            <span className="footer__label" data-widest={copy.footer.soundLabel(false)}>
+              {copy.footer.soundLabel(soundOn)}
+            </span>
             {/* The usual speaker icons, showing the current state like the
                 label: decoration, so the label stays the name. */}
             {soundOn
@@ -65,7 +69,9 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
           </button>
           {showLogo && onQuit &&
             <button type="button" className="footer__link footer__quit" onClick={onQuit}>
-              {copy.footer.quitLabel}
+              <span className="footer__label" data-widest={copy.footer.quitLabel}>
+                {copy.footer.quitLabel}
+              </span>
               <LogOut size="1.15em" aria-hidden="true" />
             </button>}
         </div>
