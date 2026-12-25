@@ -196,6 +196,42 @@ button.footer__logo:active {
   cursor: pointer;
 }
 
+/* SFX and Quit, one above the other: text, then an icon that says what it
+   does at a glance. The links share the grid's two columns (subgrid), so
+   the text starts at one edge, the icons line up in one column, and both
+   links are the same width. */
+.footer__links {
+  display: grid;
+  grid-template-columns: auto auto;
+  row-gap: var(--space-1);
+}
+
+.footer__link {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  justify-items: start;
+  column-gap: 0.25em;
+}
+
+/* Never wraps, and keeps room for its text in bold (an invisible,
+   zero-height copy of data-widest), so a press turns it bold without the
+   column changing width. */
+.footer__label {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+
+.footer__label::after {
+  content: attr(data-widest);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: bolder;
+}
+
 .footer__link:focus-visible,
 .footer__link:active {
   transform: scale(1.02);
@@ -213,9 +249,16 @@ button.footer__logo:active {
   color: var(--color-danger);
 }
 
+/* SFX shows what pressing it will do: red while sound is on (it mutes),
+   green while it's off (it turns sound back on). */
 .footer__sound:focus-visible,
 .footer__sound:active {
   color: var(--color-accent-strong);
+}
+
+.footer__sound[aria-pressed="true"]:focus-visible,
+.footer__sound[aria-pressed="true"]:active {
+  color: var(--color-danger);
 }
 
 @media (any-hover: hover) {
@@ -236,6 +279,10 @@ button.footer__logo:active {
 
     .footer__sound:hover {
       color: var(--color-accent-strong);
+    }
+
+    .footer__sound[aria-pressed="true"]:hover {
+      color: var(--color-danger);
     }
   }
 }
