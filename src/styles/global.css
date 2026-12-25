@@ -430,9 +430,6 @@ a.footer__logo {
   color: var(--color-text);
   background: var(--color-surface);
   border-color: var(--color-border-strong);
-  /* Shadows animate (a gradient couldn't), so a press holds and fades on
-     a touchscreen like the rest. */
-  box-shadow: 0 0 0 transparent, inset 0 0 0 transparent;
 }
 
 /* A lighter green action: one that works, but isn't the usual path (Start
@@ -442,7 +439,8 @@ a.footer__logo {
   color: var(--color-accent-strong);
   background: var(--color-surface);
   border-color: var(--color-accent);
-  box-shadow: inset 0 0 0 1px var(--color-accent);
+  /* Plus an inset 1px ring (see Shadows, below) that thickens the border
+     without changing the button's size. */
 }
 
 /* Solid red: for leaving, so it isn't pressed casually. */
@@ -463,12 +461,11 @@ a.footer__logo {
   background: var(--color-accent-strong);
 }
 
-/* Plain white buttons: raised (a drop shadow) on a mouse's hover, pushed in
-   (an inner shadow at the top, on a greyer face) while pressed. */
+/* Plain white buttons press to a slightly greyer face (and, like every
+   button-shaped control, look pushed in: see Shadows, below). */
 .btn--secondary:active {
   border-color: var(--color-text-faint);
   background: color-mix(in srgb, var(--color-border) 35%, var(--color-surface));
-  box-shadow: 0 0 0 transparent, inset 0 2px 5px rgba(28, 27, 24, 0.16);
 }
 
 .btn--outline:active {
@@ -491,12 +488,10 @@ a.footer__logo {
 
   .btn--secondary:hover {
     border-color: var(--color-text-faint);
-    box-shadow: 0 2px 6px rgba(28, 27, 24, 0.12), inset 0 0 0 transparent;
   }
 
   .btn--secondary:hover:active {
     background: color-mix(in srgb, var(--color-border) 35%, var(--color-surface));
-    box-shadow: 0 0 0 transparent, inset 0 2px 5px rgba(28, 27, 24, 0.16);
   }
 
   .btn--outline:hover {
@@ -549,6 +544,66 @@ a.footer__logo {
   color: #fff;
   background: var(--color-accent);
   border-color: var(--color-accent);
+}
+
+/* -------------------------------------------------------------------------
+   Shadows: button-shaped controls lift on a mouse's hover and look pushed
+   in while pressed. Not on text-like controls (Skip, Got it!, the footer
+   links, the prompt list, icon buttons), where a shadow would only smudge
+   the text. Every state lists the same shadows, so they fade between
+   each other (a gradient couldn't), and a press holds and fades on a
+   touchscreen like the rest.
+   ------------------------------------------------------------------------- */
+
+.btn--primary,
+.btn--secondary,
+.btn--danger,
+.turn-curtain__continue,
+.stepper__btn {
+  box-shadow: 0 0 0 transparent, inset 0 0 0 transparent;
+}
+
+/* The outline button's thicker border is a shadow too, kept in the middle. */
+.btn--outline {
+  box-shadow: 0 0 0 transparent, inset 0 0 0 1px var(--color-accent), inset 0 0 0 transparent;
+}
+
+@media (hover: hover) {
+  .btn--primary:hover,
+  .btn--secondary:hover,
+  .btn--danger:hover,
+  .turn-curtain__continue:hover,
+  .stepper__btn:hover {
+    box-shadow: var(--shadow-raised), inset 0 0 0 transparent;
+  }
+
+  .btn--outline:hover {
+    box-shadow: var(--shadow-raised), inset 0 0 0 1px var(--color-accent), inset 0 0 0 transparent;
+  }
+}
+
+/* Pressed (with or without a mouse over it). */
+.btn--secondary:active,
+.turn-curtain__continue:active,
+.stepper__btn:active,
+.btn--secondary:hover:active,
+.turn-curtain__continue:hover:active,
+.stepper__btn:hover:active {
+  box-shadow: 0 0 0 transparent, var(--shadow-pressed);
+}
+
+.btn--primary:active,
+.btn--danger:active,
+.turn-curtain__continue--armed:active,
+.btn--primary:hover:active,
+.btn--danger:hover:active,
+.turn-curtain__continue--armed:hover:active {
+  box-shadow: 0 0 0 transparent, var(--shadow-pressed-dark);
+}
+
+.btn--outline:active,
+.btn--outline:hover:active {
+  box-shadow: 0 0 0 transparent, inset 0 0 0 1px var(--color-accent), var(--shadow-pressed);
 }
 
 /* -------------------------------------------------------------------------
