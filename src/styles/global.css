@@ -117,6 +117,21 @@ button.footer__logo:active {
   transition-duration: 0s;
 }
 
+/* With a mouse, a slight lift, like the footer links. */
+@media (hover: hover) {
+  a.footer__logo:hover,
+  button.footer__logo:hover {
+    transform: scale(1.04);
+    transition-duration: var(--duration-fast);
+  }
+
+  a.footer__logo:hover:active,
+  button.footer__logo:hover:active {
+    transform: scale(0.92);
+    transition-duration: 0s;
+  }
+}
+
 .footer__logo .logo {
   position: absolute;
   inset: 0;
@@ -1522,6 +1537,10 @@ a.footer__logo {
   .footer__link:hover:active,
   a.footer__logo:active,
   button.footer__logo:active,
+  a.footer__logo:hover,
+  button.footer__logo:hover,
+  a.footer__logo:hover:active,
+  button.footer__logo:hover:active,
   .turn-controls__side--active,
   .turn-controls__side:not(.turn-controls__side--blocked):hover,
   .turn-controls__side:not(.turn-controls__side--blocked):active {

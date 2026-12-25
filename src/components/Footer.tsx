@@ -33,7 +33,7 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
             focused or pressed (the :has() rules in global.css); at rest it
             smiles, so the group doesn't read as sad. */}
         {showLogo && (onQuit
-          ? <button type="button" className="footer__logo footer__logo--quits" aria-label={copy.footer.homeLabel} onClick={onQuit} {...holdForFlags}>
+          ? <button type="button" className="footer__logo footer__logo--quits" aria-label={copy.footer.quitLogoLabel} onClick={onQuit} {...holdForFlags}>
             <LogoFaces />
           </button>
           : homeHref
