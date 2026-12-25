@@ -1800,3 +1800,57 @@ a.footer__logo {
     transform: none;
   }
 }
+
+/* -------------------------------------------------------------------------
+   Confirm dialog (ConfirmDialog): the app's own OK/Cancel question
+   ------------------------------------------------------------------------- */
+
+.confirm {
+  width: min(calc(100% - 2 * var(--space-6)), var(--app-max-width));
+  margin: auto;
+  padding: var(--space-6);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  animation: confirm-appear var(--duration-fast) var(--ease-standard);
+}
+
+.confirm::backdrop {
+  background: rgba(28, 27, 24, 0.4);
+  animation: confirm-fade var(--duration-fast) var(--ease-standard);
+}
+
+.confirm__message {
+  margin-bottom: var(--space-6);
+  font-size: var(--fs-lg);
+  line-height: 1.4;
+}
+
+/* Side by side, OK on the right, as in the system's own dialogs. */
+.confirm__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+@keyframes confirm-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes confirm-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm,
+  .confirm::backdrop {
+    animation: none;
+  }
+}

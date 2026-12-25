@@ -11,3 +11,13 @@ import { setAllFlags } from "./flags.ts"
 beforeEach(() => {
   setAllFlags(true)
 })
+
+// jsdom has <dialog> but not its methods: open and close it by attribute.
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "")
+  }
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute("open")
+  }
+}

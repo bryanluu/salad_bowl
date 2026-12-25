@@ -4,6 +4,7 @@ import LobbyScreen from "./LobbyScreen.tsx"
 import { copy } from "../copy/en.ts"
 import type { RoomState } from "../hooks/useRoom.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
+import { answerQuestion, openQuestion } from "../test/dialog.ts"
 
 const fetchMock = vi.fn()
 const readyRoom: RoomState = { status: "ready", room: { code: "ABCD", hostToken: "secret" } }
@@ -59,7 +60,6 @@ beforeEach(() => {
   vi.stubEnv("VITE_API_URL", "https://api.example")
   vi.stubGlobal("fetch", fetchMock)
   vi.spyOn(console, "warn").mockImplementation(() => {})
-  vi.spyOn(window, "confirm").mockReturnValue(true)
 })
 
 afterEach(() => {
@@ -120,8 +120,8 @@ describe("LobbyScreen", () => {
     const button = screen.getByRole("button", { name: copy.lobby.addHereButton })
     expect(button).toHaveAccessibleDescription(copy.lobby.addHereNote)
     fireEvent.click(button)
+    answerQuestion(true, copy.lobby.addHereConfirm)
 
-    expect(window.confirm).toHaveBeenCalledWith(copy.lobby.addHereConfirm)
     expect(onAddHere).toHaveBeenCalled()
   })
 
@@ -139,10 +139,10 @@ describe("LobbyScreen", () => {
 
   it("keeps the lobby when the host says no to filling the bowl here", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
-    vi.mocked(window.confirm).mockReturnValue(false)
     const { onAddHere } = renderLobby()
 
     fireEvent.click(await screen.findByRole("button", { name: copy.lobby.addHereButton }))
+    answerQuestion(false, copy.lobby.addHereConfirm)
 
     expect(onAddHere).not.toHaveBeenCalled()
   })
@@ -155,7 +155,7 @@ describe("LobbyScreen", () => {
     fireEvent.click(startButton())
 
     await waitFor(() => expect(onStart).toHaveBeenCalledWith(["Apple", "Banana"]))
-    expect(window.confirm).not.toHaveBeenCalled()
+    expect(openQuestion()).toBeNull()
     const [url, init] = closeCalls()[0]
     expect(url).toBe("https://api.example/rooms/ABCD/close")
     expect(init.headers).toEqual({ Authorization: "Bearer secret" })
@@ -185,18 +185,18 @@ describe("LobbyScreen", () => {
     await screen.findByText(copy.lobby.count(17, 20))
 
     fireEvent.click(startButton())
+    answerQuestion(true, copy.lobby.startShortConfirm(17, 20))
 
-    expect(window.confirm).toHaveBeenCalledWith(copy.lobby.startShortConfirm(17, 20))
     await waitFor(() => expect(onStart).toHaveBeenCalledWith(["Apple"]))
   })
 
   it("keeps waiting when the host says no to a short bowl", async () => {
-    vi.mocked(window.confirm).mockReturnValue(false)
     serverWith(17)
     const { onStart } = renderLobby()
     await screen.findByText(copy.lobby.count(17, 20))
 
     fireEvent.click(startButton())
+    answerQuestion(false)
 
     expect(closeCalls()).toHaveLength(0)
     expect(onStart).not.toHaveBeenCalled()
@@ -215,6 +215,7 @@ describe("LobbyScreen", () => {
     expect(startButton()).toBeEnabled()
 
     fireEvent.click(screen.getByRole("button", { name: copy.lobby.addHereButton }))
+    answerQuestion(true)
     expect(onAddHere).toHaveBeenCalled()
   })
 

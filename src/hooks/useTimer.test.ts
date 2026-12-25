@@ -90,6 +90,23 @@ describe("useTimer", () => {
     expect(onExpiry).toHaveBeenCalledTimes(1)
   })
 
+  it("holds while paused (a question is open), then carries on", () => {
+    const { result, rerender } = renderHook(({ paused }) => useTimer(5, vi.fn(), paused), {
+      initialProps: { paused: false },
+    })
+    act(() => result.current.startTimer())
+    act(() => { vi.advanceTimersByTime(1000) })
+    expect(result.current.timeLeft).toBe(4)
+
+    rerender({ paused: true })
+    act(() => { vi.advanceTimersByTime(3000) })
+    expect(result.current.timeLeft).toBe(4)
+
+    rerender({ paused: false })
+    act(() => { vi.advanceTimersByTime(1000) })
+    expect(result.current.timeLeft).toBe(3)
+  })
+
   it("pauses on stopTimer and resumes from the same value", () => {
     const { result } = renderHook(() => useTimer(5, vi.fn()))
 

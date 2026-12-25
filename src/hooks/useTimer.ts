@@ -9,7 +9,7 @@ function isPageVisible() {
   return document.visibilityState === "visible"
 }
 
-export function useTimer(timeInSeconds: number, onExpiry: () => void = () => { }): {
+export function useTimer(timeInSeconds: number, onExpiry: () => void = () => { }, paused = false): {
   timeLeft: number,
   resetTimer: () => void,
   stopTimer: () => void,
@@ -46,7 +46,7 @@ export function useTimer(timeInSeconds: number, onExpiry: () => void = () => { }
   // pure (StrictMode double-invokes them), but this needs side effects
   // (clearInterval/onExpiry) on reaching zero.
   useEffect(function tickEverySecondWhileRunning() {
-    if (timeInSeconds <= 0 || runId === 0 || !pageVisible) return
+    if (timeInSeconds <= 0 || runId === 0 || !pageVisible || paused) return
 
     let remaining = timeLeft
 
@@ -64,7 +64,7 @@ export function useTimer(timeInSeconds: number, onExpiry: () => void = () => { }
     // timeLeft is a start-of-interval snapshot only, not a dependency: after
     // a pause, the restarted interval picks up from it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId, timeInSeconds, pageVisible])
+  }, [runId, timeInSeconds, pageVisible, paused])
 
   return { timeLeft, resetTimer, startTimer, stopTimer }
 }

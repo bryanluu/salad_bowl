@@ -4,6 +4,7 @@ import GameSetupScreen from "./GameSetupScreen.tsx"
 import { copy } from "../copy/en.ts"
 import type { GameConfig } from "../types.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
+import { openQuestion } from "../test/dialog.ts"
 import { setFlag } from "../test/flags.ts"
 
 const text = copy.gameSetup.customRoomCode
@@ -75,13 +76,12 @@ describe("GameSetupScreen reset", () => {
   }
 
   it("goes back to the defaults at once, without asking", () => {
-    vi.spyOn(window, "confirm")
     const onSubmit = renderWithDefaults()
     expect(shuffle().checked).toBe(false)
 
     fireEvent.click(screen.getByRole("button", { name: copy.gameSetup.resetButton }))
 
-    expect(window.confirm).not.toHaveBeenCalled()
+    expect(openQuestion()).toBeNull()
     expect(shuffle().checked).toBe(true)
     fireEvent.click(startButton())
     expect(onSubmit).toHaveBeenCalledWith(defaults)
