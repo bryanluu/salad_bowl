@@ -10,8 +10,8 @@ import { assetUrl } from "./assets.ts"
 //               WordEntry "Done" / "Start game", RoundIntroCurtain
 //               "Begin", TurnCurtain "Go", scoreboard "Continue" /
 //               "New game" — and the mute toggle's "on" confirmation blip
-//   quit        the footer quit button, after the confirm dialog is
-//               accepted (deliberately distinct, lower-key)
+//   quit        the footer quit button and logo, on the press (before
+//               any confirm dialog: deliberately distinct, lower-key)
 //   win         a word is won               — GameplayScreen.winWord
 //   skip        a word is skipped           — GameplayScreen.skipWord
 //   tick        a beat at the start of every turn (startTurn/startRound),

@@ -189,7 +189,7 @@ function restoreEntry(): { entry: SavedEntry, source: LocalWordSource } | null {
 }
 
 function Game() {
-  const { play } = useSoundEffects()
+  const { play, askAfterSound } = useSoundEffects()
   // A lobby from before a reload: the host goes straight back to it.
   const [restoredLobby] = useState(() => flags.phones ? loadLobby() : null)
   // Or prompts typed on this device before a reload: back to typing them.
@@ -320,13 +320,17 @@ function Game() {
   // screen, setup starts from the defaults, like most games; the scoreboard's
   // "New game" keeps the last game's settings, for a rematch.
   function handlePlayFromStart() {
-    if (savedGame && !window.confirm(copy.start.replaceSaveConfirm)) {
-      record("play", { replacedSave: false })
-      return
+    function startFresh() {
+      record("play", { replacedSave: Boolean(savedGame) })
+      setGameConfig(defaultGameConfig)
+      startNewGame()
     }
-    record("play", { replacedSave: Boolean(savedGame) })
-    setGameConfig(defaultGameConfig)
-    startNewGame()
+    if (!savedGame) return startFresh()
+    // The start screen has just played the button's tap.
+    askAfterSound(copy.start.replaceSaveConfirm, (replace) => {
+      if (replace) startFresh()
+      else record("play", { replacedSave: false })
+    })
   }
 
   // The final scores' "New game": the finished game's save goes first.
@@ -435,10 +439,13 @@ function Game() {
   }
 
   function handleQuit() {
+    // A distinct, lower-key sound than the generic tap — leaving is a
+    // different event from acting. On the press, before any dialog: one
+    // blocks the page, and the sound would come once it closed.
+    play("quit")
     // Nothing is lost by leaving setup: its settings are kept as they're
     // edited, and no game has started. So it goes home without asking.
     if (activeScreen === "game-setup") {
-      play("quit")
       goHome()
       return
     }
@@ -450,7 +457,6 @@ function Game() {
     // A finished game's save is its final scores (and the last recap before
     // them): nothing is lost, so leave like their Home button.
     if (saved && isFinished(saved)) {
-      play("quit")
       leaveFinalScores()
       return
     }
@@ -460,12 +466,9 @@ function Game() {
     const message = lobbyShowing
       ? copy.lobby.cancelConfirm
       : canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
-    const quit = window.confirm(message)
-    record("quit", { screen: activeScreen, confirmed: quit })
-    if (quit) {
-      // A distinct, lower-key sound than the generic tap — leaving is a
-      // different event from acting.
-      play("quit")
+    askAfterSound(message, (quit) => {
+      record("quit", { screen: activeScreen, confirmed: quit })
+      if (!quit) return
       // Nobody can come back to this lobby, so stop guests adding to it.
       if (inLobby) {
         closeRoom(room.room).catch((error: unknown) => console.warn("Could not close the room:", error))
@@ -475,7 +478,7 @@ function Game() {
       // so the Resume button reflects the latest on the start screen.
       setSavedGame(loadGame())
       switchScreen("start")
-    }
+    })
   }
 
   if (joinCode !== null) {

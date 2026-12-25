@@ -5,19 +5,25 @@ import { soundLevels, sounds, type SoundName } from "../sounds.ts"
 import { fakeSampleRate, fakeSilentSamples, installFakeAudio, settleAudio, type FakeAudio } from "../test/fakeAudio.ts"
 
 let audio: FakeAudio
+// What the ask button's dialogs answered.
+let answers: boolean[] = []
 
 // The tests drive the hook through real buttons, pointing "play" at the
 // sound under test via this module-level selector.
 let soundToPlay: SoundName = "tap"
 
 function ControlPanel() {
-  const { play, stop, setSoundOn, soundOn } = useSoundEffects()
+  const { play, stop, setSoundOn, soundOn, askAfterSound } = useSoundEffects()
   return (
     <>
       <span data-testid="sound-on">{String(soundOn)}</span>
       <button data-testid="play" type="button" onClick={() => play(soundToPlay)}>{soundToPlay}</button>
       <button data-testid="stop" type="button" onClick={() => stop(soundToPlay)}>stop</button>
       <button data-testid="toggle" type="button" onClick={() => setSoundOn(!soundOn)}>toggle</button>
+      <button data-testid="ask" type="button" onClick={() => {
+        play(soundToPlay)
+        askAfterSound("Sure?", (yes) => { answers.push(yes) })
+      }}>ask</button>
     </>
   )
 }
@@ -54,6 +60,7 @@ function play(name: SoundName) {
 describe("useSoundEffects", () => {
   beforeEach(() => {
     audio = installFakeAudio()
+    answers = []
     localStorage.clear()
   })
 
@@ -257,6 +264,51 @@ describe("useSoundEffects", () => {
       play("tick")
 
       expect(started()).toHaveLength(1)
+    })
+  })
+
+  it("wakes audio that a dialog or call suspended, when a sound plays", async () => {
+    await renderLoaded()
+    gesture()
+    await act(async () => { await Promise.resolve() })
+    context().state = "suspended"
+
+    play("tap")
+
+    expect(context().resume).toHaveBeenCalledTimes(2)
+    expect(started()).toHaveLength(1)
+  })
+
+  describe("askAfterSound", () => {
+    beforeEach(() => { vi.spyOn(window, "confirm").mockReturnValue(true) })
+
+    it("asks at once when nothing is playing", async () => {
+      await renderLoaded() // no gesture: nothing plays
+
+      fireEvent.click(screen.getByTestId("ask"))
+
+      expect(window.confirm).toHaveBeenCalledWith("Sure?")
+      expect(answers).toEqual([true])
+    })
+
+    it("lets the press's sound play out before the dialog blocks the page", async () => {
+      await renderLoaded()
+      gesture()
+      vi.useFakeTimers()
+      try {
+        soundToPlay = "quit"
+        fireEvent.click(screen.getByTestId("ask"))
+        expect(started()).toHaveLength(1)
+        expect(window.confirm).not.toHaveBeenCalled()
+
+        // The fake sound runs 0.9 s, past the longest wait.
+        act(() => { vi.advanceTimersByTime(349) })
+        expect(window.confirm).not.toHaveBeenCalled()
+        act(() => { vi.advanceTimersByTime(1) })
+        expect(answers).toEqual([true])
+      } finally {
+        vi.useRealTimers()
+      }
     })
   })
 

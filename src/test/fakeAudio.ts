@@ -93,6 +93,7 @@ export function installFakeAudio(): FakeAudio {
       return {
         numberOfChannels: 1,
         sampleRate: fakeSampleRate,
+        duration: samples.length / fakeSampleRate,
         getChannelData: () => samples,
         soundName: nameOf(urlOf.get(data) ?? ""),
       }

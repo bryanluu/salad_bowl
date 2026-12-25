@@ -22,7 +22,16 @@ type SoundApi = {
   // Cuts a sound off mid-play. For long stings (the game verdict) that
   // would otherwise outlive the screen that triggered them.
   stop: (name: SoundName) => void
+  // window.confirm(message), once the sound just played has finished, then
+  // answer(yes). A dialog blocks the page, and iOS holds sounds back until
+  // it closes: a press's sound played before one came late, after the
+  // dialog. Play the press's sound first, then ask with this. With nothing
+  // playing, it asks at once.
+  askAfterSound: (message: string, answer: (yes: boolean) => void) => void
 }
+
+// The longest a dialog waits for a sound (the quit sound, 0.32 s).
+const maxAskDelayMs = 350
 
 const SoundContext = createContext<SoundApi | null>(null)
 
@@ -85,6 +94,8 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   // back to something the player did, never to a mount.
   const unlockedRef = useRef(false)
   const contextRef = useRef<AudioContext | null>(null)
+  // When the last sound started finishes, by performance.now().
+  const playingUntilRef = useRef(0)
   // Held in state for their stable identity; the Maps are mutated in place.
   const [loaded] = useState(() => new Map<SoundName, LoadedSound>())
   const [failed] = useState(() => new Map<SoundName, FailedSound>())
@@ -200,8 +211,21 @@ export function SoundProvider({ children }: { children: ReactNode }) {
       if (voices.get(name) === voice) voices.delete(name)
     }
     voices.set(name, voice)
+    // A dialog or a call can suspend audio without a press to wake it.
+    if (context.state !== "running") context.resume().catch(() => { })
     source.start(0, sound.offset)
+    playingUntilRef.current = Math.max(playingUntilRef.current,
+      performance.now() + (sound.buffer.duration - sound.offset) * 1000)
   }, [loaded, failed, voices, fadeOut])
+
+  const askAfterSound = useCallback(function askOnceSoundEnds(message: string, answer: (yes: boolean) => void) {
+    const wait = Math.min(maxAskDelayMs, playingUntilRef.current - performance.now())
+    if (wait <= 0) {
+      answer(window.confirm(message))
+      return
+    }
+    window.setTimeout(() => answer(window.confirm(message)), wait)
+  }, [])
 
   const stop = useCallback(function stopSound(name: SoundName) {
     // Not gated on the gesture or mute: stopping is always safe, and must
@@ -231,9 +255,9 @@ export function SoundProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     function buildSoundApi() {
-      return { soundOn, setSoundOn: handleSetSoundOn, play, stop }
+      return { soundOn, setSoundOn: handleSetSoundOn, play, stop, askAfterSound }
     },
-    [soundOn, handleSetSoundOn, play, stop],
+    [soundOn, handleSetSoundOn, play, stop, askAfterSound],
   )
 
   return (
