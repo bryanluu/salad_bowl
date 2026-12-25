@@ -612,12 +612,16 @@ a.footer__logo {
 
 @media (any-hover: hover) {
   :where(:root:not([data-pointer="touch"])) {
-    .btn--primary:hover,
     .btn--secondary:hover,
-    .btn--danger:hover,
     .turn-curtain__continue:hover,
     .stepper__btn:hover {
       box-shadow: var(--shadow-raised), inset 0 0 0 transparent;
+    }
+
+    .btn--primary:hover,
+    .btn--danger:hover,
+    .turn-curtain__continue--armed:hover {
+      box-shadow: var(--shadow-raised-dark), inset 0 0 0 transparent;
     }
 
     .btn--outline:hover {

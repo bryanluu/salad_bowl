@@ -87,6 +87,8 @@
   /* Button-shaped controls: raised on a mouse's hover, pushed in while
      pressed (stronger on the dark green and red, to show). */
   --shadow-raised: 0 2px 6px rgba(28, 27, 24, 0.12);
+  /* Solid green and red darken on hover too, which hides a soft shadow. */
+  --shadow-raised-dark: 0 3px 8px rgba(28, 27, 24, 0.26);
   --shadow-pressed: inset 0 2px 5px rgba(28, 27, 24, 0.16);
   --shadow-pressed-dark: inset 0 2px 6px rgba(0, 0, 0, 0.3);
 
