@@ -38,10 +38,11 @@ type WordListProps = {
   flagged?: readonly Word[]
   // Locks editing and removing, like while the list is being saved.
   disabled?: boolean
-  // The prompt field (WordInput): right under the list, like its next row,
-  // so new prompts land just above it and the list grows downward. Outside
-  // the list itself, so screen readers count only prompts. While a prompt
-  // is being edited, it takes that prompt's row instead.
+  // The prompt field (WordInput), with the editInPlace flag: right under
+  // the list, like its next row, so new prompts land just above it and the
+  // list grows downward. Outside the list itself, so screen readers count
+  // only prompts. While a prompt is being edited, it takes that prompt's
+  // row instead. Without it, the list is the prompts alone.
   field?: ReactNode
   editing?: Word | null
 }
@@ -50,8 +51,7 @@ type WordListProps = {
 // for the next one (or the one being changed).
 function WordList({ words, onEdit, onRemove, flagged = [], disabled = false, field, editing = null }: WordListProps) {
   const flaggedWords = new Set(flagged.map(normalizeWord))
-  return (
-    <div className="word-list-group">
+  const list = (
     <ul className="word-list">
       {words.map((word) => word === editing
         ? <li key={`editing:${word}`} className="word-list__field word-list__field--editing">{field}</li>
@@ -64,8 +64,13 @@ function WordList({ words, onEdit, onRemove, flagged = [], disabled = false, fie
           disabled={disabled}
         />)}
     </ul>
-    {editing === null && field &&
-      <div className="word-list__field">{field}</div>}
+  )
+  if (field === undefined) return list
+  return (
+    <div className="word-list-group">
+      {list}
+      {editing === null && field &&
+        <div className="word-list__field">{field}</div>}
     </div>
   )
 }

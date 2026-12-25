@@ -1077,10 +1077,11 @@ a.footer__logo {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  min-height: 2.5rem;
 }
 
-/* No prompts yet: the field alone. */
-.word-list:empty {
+/* With the editInPlace flag, no prompts yet: the field alone. */
+.word-list-group .word-list:empty {
   display: none;
 }
 
@@ -1146,7 +1147,24 @@ a.footer__logo {
   }
 }
 
-/* The prompt field as the list's last row: dashed, white, an empty slot
+/* Without the editInPlace flag: under the field while a saved prompt is
+   being changed. */
+.prompt-form__editing {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+.prompt-form__cancel {
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  color: var(--color-accent-strong);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The prompt field as the list's last row (the editInPlace flag): dashed, white, an empty slot
    for the next prompt. Typing shows in the card's font and capitals, as
    the rows above it do. */
 .word-list-group .input {

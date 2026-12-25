@@ -14,7 +14,7 @@
 // A flag is temporary: once its feature ships, delete the flag and the checks
 // that read it (see "Feature flags" in the README).
 
-export type FlagName = "phones" | "swipeCard" | "flagsShortcut" | "debug"
+export type FlagName = "phones" | "swipeCard" | "flagsShortcut" | "debug" | "editInPlace"
 
 export type Flags = Record<FlagName, boolean>
 
@@ -29,11 +29,16 @@ export type Flags = Record<FlagName, boolean>
 //   debug      records what happens on this device, for playtests and bug
 //              hunts, without changing the game (SB-86). See src/debug/.
 //              Also not a feature to ship.
+//   editInPlace  the prompt field is the list's last row, and a tapped
+//              prompt is changed in its own row (SB-96), instead of going
+//              back into the field above the list. Kept behind a flag to
+//              compare the two with players.
 export const buildDefaults: Flags = {
   phones: import.meta.env.VITE_FLAG_PHONES === "on",
   swipeCard: import.meta.env.VITE_FLAG_SWIPE_CARD === "on",
   flagsShortcut: import.meta.env.VITE_FLAG_FLAGS_SHORTCUT === "on",
   debug: import.meta.env.VITE_FLAG_DEBUG === "on",
+  editInPlace: import.meta.env.VITE_FLAG_EDIT_IN_PLACE === "on",
 }
 
 export const flagNames = Object.keys(buildDefaults) as FlagName[]

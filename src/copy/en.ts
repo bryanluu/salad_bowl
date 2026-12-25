@@ -186,12 +186,14 @@ export const copy = {
       swipeCard: "Swipe card",
       flagsShortcut: "Flags shortcut",
       debug: "Debug mode",
+      editInPlace: "Edit in place",
     },
     descriptions: {
       phones: "Collect prompts from guests' devices, with a room code and QR code.",
       swipeCard: "Swipe the prompt card itself to score or skip, instead of the slider.",
       flagsShortcut: "Hold the salad bowl logo for 5 seconds to open this page.",
       debug: "Record what happens on this device, for playtests. Players see no difference.",
+      editInPlace: "Type prompts at the end of the list, and change one in its own row.",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,
@@ -240,6 +242,10 @@ export const copy = {
   },
   // The page a guest's phone opens from the host's QR code, join link or code.
   guest: {
+    // Without the editInPlace flag: under the field while a saved prompt is
+    // being changed.
+    editing: (word: string) => `Editing “${word}”.`,
+    cancelEditButton: "Cancel",
     // Only after the start screen's Join game, not a scanned QR code: on the
     // closed, not found and unreachable messages, and on the prompt page.
     returnButton: "Return to start",

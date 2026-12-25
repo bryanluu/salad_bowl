@@ -6,6 +6,7 @@ import { copy } from "../copy/en.ts"
 import type { GameConfig } from "../types.ts"
 import type { RoomState } from "../hooks/useRoom.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
+import { setFlag } from "../test/flags.ts"
 
 const fetchMock = vi.fn()
 
@@ -213,6 +214,49 @@ describe("WordEntryScreen focus", () => {
     fireEvent.change(input(), { target: { value: "cats" } })
 
     expect(saveButton()).toBeDisabled()
+  })
+
+  it("without editInPlace, puts a tapped prompt back in the field to change", () => {
+    setFlag("editInPlace", false)
+    renderScreen({ status: "off" })
+    fireEvent.change(input(), { target: { value: "Cats" } })
+    fireEvent.click(addButton())
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+
+    expect(input()).toHaveValue("Cats")
+    expect(input()).toHaveFocus()
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0)
+  })
+
+  it("without editInPlace, says Save change while a tapped prompt is back in the field", () => {
+    setFlag("editInPlace", false)
+    renderScreen({ status: "off" })
+    fireEvent.change(input(), { target: { value: "Cats" } })
+    fireEvent.click(addButton())
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    const save = screen.getByRole("button", { name: copy.wordEntry.saveEditButton })
+    expect(save).toBeEnabled()
+
+    fireEvent.click(save)
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Cats"])
+    // A new prompt is an add again.
+    fireEvent.change(input(), { target: { value: "Dogs" } })
+    expect(addButton()).toBeEnabled()
+  })
+
+  it("without editInPlace, stops saying Save change once the field is emptied", () => {
+    setFlag("editInPlace", false)
+    renderScreen({ status: "off" })
+    fireEvent.change(input(), { target: { value: "Cats" } })
+    fireEvent.click(addButton())
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+
+    fireEvent.change(input(), { target: { value: "" } })
+    fireEvent.change(input(), { target: { value: "Dogs" } })
+
+    expect(addButton()).toBeEnabled()
   })
 
   it("moves to Done once the bowl is full", () => {
