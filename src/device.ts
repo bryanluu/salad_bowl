@@ -18,3 +18,17 @@ export const thisDevice = typeof navigator !== "undefined" && isPhone(navigator.
 // laptop with a touch screen still says "click".
 export const press: "tap" | "click" =
   typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? "tap" : "click"
+
+// Marks the page with the kind of pointer used last (data-pointer="touch",
+// "mouse" or "pen" on <html>), for CSS that can't tell on its own: an iPad
+// with a trackpad has both. A tap's pressed look then holds after the finger
+// lifts (variables.css), while a cursor's hover clears as soon as it leaves.
+export function trackPointer(root: HTMLElement): void {
+  const update = (event: PointerEvent) => {
+    if (root.dataset.pointer !== event.pointerType) root.dataset.pointer = event.pointerType
+  }
+  // Capture, so a handler that stops the event can't hide it. A cursor
+  // moves before it presses; a finger only presses.
+  root.addEventListener("pointerdown", update, { capture: true, passive: true })
+  root.addEventListener("pointermove", update, { capture: true, passive: true })
+}

@@ -97,20 +97,28 @@
   /* Motion */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --duration-fast: 120ms;
-  /* After a press, a control holds its pressed look for --delay-release,
-     then fades back over --duration-release, so even a quick tap shows.
-     Longer on touchscreens (below), where the finger hides the press. */
+  /* Leaving a hover or press, a control holds its look for
+     --delay-release, then fades back over --duration-release. Quick for a
+     cursor; longer after a tap (below). */
   --delay-release: 0ms;
-  --duration-release: 250ms;
+  --duration-release: var(--duration-fast);
   /* How long the footer logo keeps frowning after Quit (or the logo) is
      released, so the frown can be seen; then it smiles at once. */
   --frown-hold: 600ms;
 }
 
-/* Touchscreens: the finger covers the control while it's pressed, so the
-   pressed look stays a moment after the finger lifts, then fades. */
+/* After a tap: the finger covers the control while it's pressed, so the
+   pressed look stays a moment after the finger lifts, then fades. Set by
+   trackPointer (src/device.ts), so on an iPad a trackpad's cursor still
+   gets the quick fade. Before any input, a phone (no hover) counts as
+   touch. */
+:root[data-pointer="touch"] {
+  --delay-release: 250ms;
+  --duration-release: 400ms;
+}
+
 @media (hover: none) {
-  :root {
+  :root:not([data-pointer]) {
     --delay-release: 250ms;
     --duration-release: 400ms;
   }
