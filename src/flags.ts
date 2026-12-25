@@ -14,7 +14,7 @@
 // A flag is temporary: once its feature ships, delete the flag and the checks
 // that read it (see "Feature flags" in the README).
 
-export type FlagName = "phones" | "swipeCard" | "flagsShortcut"
+export type FlagName = "phones" | "swipeCard" | "flagsShortcut" | "debug"
 
 export type Flags = Record<FlagName, boolean>
 
@@ -26,10 +26,14 @@ export type Flags = Record<FlagName, boolean>
 //   flagsShortcut  holding the logo for 5 seconds opens the flags page
 //              (SB-81). Not a feature to ship: a tester's shortcut, turned
 //              on per browser.
+//   debug      records what happens on this device, for playtests and bug
+//              hunts, without changing the game (SB-86). See src/debug/.
+//              Also not a feature to ship.
 export const buildDefaults: Flags = {
   phones: import.meta.env.VITE_FLAG_PHONES === "on",
   swipeCard: import.meta.env.VITE_FLAG_SWIPE_CARD === "on",
   flagsShortcut: import.meta.env.VITE_FLAG_FLAGS_SHORTCUT === "on",
+  debug: import.meta.env.VITE_FLAG_DEBUG === "on",
 }
 
 export const flagNames = Object.keys(buildDefaults) as FlagName[]

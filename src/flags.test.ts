@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest"
 import { isFlagsPage, readDraft, readFlags, readOverrides, saveDraft, saveOverrides, type Flags } from "./flags.ts"
 import { memoryStorage } from "./test/memoryStorage.ts"
 
-const off: Flags = { phones: false, swipeCard: false, flagsShortcut: false }
+const off: Flags = { phones: false, swipeCard: false, flagsShortcut: false, debug: false }
 // Only phones: the tests below override that one flag.
-const on: Flags = { phones: true, swipeCard: false, flagsShortcut: false }
+const on: Flags = { phones: true, swipeCard: false, flagsShortcut: false, debug: false }
 
 describe("readFlags", () => {
   it("uses the build's defaults", () => {

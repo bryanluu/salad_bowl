@@ -33,6 +33,7 @@ import { clearEntry, loadEntry, saveEntry, type SavedEntry } from "./persistence
 import { clearSetup, loadSetup, saveSetup } from "./persistence/setupStorage.ts"
 import { flags, isFlagsPage } from "./flags.ts"
 import FlagsScreen from "./components/FlagsScreen.tsx"
+import { record } from "./debug/debugLog.ts"
 
 type ScreenProps = {
   source: WordSource
@@ -238,6 +239,18 @@ function Game() {
     else clearLobby()
   }, [inLobby, room, gameConfig])
 
+  // Debug mode (src/debug/): what a reload came back to, then each screen.
+  useEffect(function recordWhatLoaded() {
+    record("loaded", {
+      restored: restoredLobby ? "lobby" : restoredEntry ? "prompt entry" : restoredSetup ? "setup"
+        : restoredFinal ? "game, between turns" : reloadedMidTurn ? "nothing, reloaded mid-turn" : "nothing",
+      joinCode,
+    })
+  }, [restoredLobby, restoredEntry, restoredSetup, restoredFinal, reloadedMidTurn, joinCode])
+  useEffect(function recordScreen() {
+    record("screen", { screen: activeScreen })
+  }, [activeScreen])
+
   // Gameplay records whether a turn is in play; leaving it clears that.
   useEffect(function forgetPlayingOutsideGameplay() {
     if (activeScreen !== "gameplay") setPlaying(null)
@@ -247,7 +260,9 @@ function Game() {
   // effect run from asking again.
   const askedAfterReload = useRef(false)
   const resumeAfterReload = useEffectEvent(() => {
-    if (window.confirm(copy.start.reloadMidTurnConfirm)) handleResume()
+    const again = window.confirm(copy.start.reloadMidTurnConfirm)
+    record("reload-mid-turn", { startAgain: again })
+    if (again) handleResume()
   })
   useEffect(function offerResumeAfterReload() {
     if (!reloadedMidTurn || askedAfterReload.current) return
@@ -301,7 +316,11 @@ function Game() {
   // screen, setup starts from the defaults, like most games; the scoreboard's
   // "New game" keeps the last game's settings, for a rematch.
   function handlePlayFromStart() {
-    if (savedGame && !window.confirm(copy.start.replaceSaveConfirm)) return
+    if (savedGame && !window.confirm(copy.start.replaceSaveConfirm)) {
+      record("play", { replacedSave: false })
+      return
+    }
+    record("play", { replacedSave: Boolean(savedGame) })
     setGameConfig(defaultGameConfig)
     startNewGame()
   }
@@ -313,6 +332,7 @@ function Game() {
   }
 
   function handleSubmitConfig(newConfig: GameConfig) {
+    record("setup", { config: newConfig })
     // A non-resume route into gameplay: make sure no old snapshot lingers.
     setResumeState(undefined)
     setRestoredTurnWords([])
@@ -353,6 +373,7 @@ function Game() {
   // every game starts with a full bowl. Gameplay can't tell where the
   // prompts came from (docs/seam.md).
   function handleStartFromPhones(words: string[]) {
+    record("start-from-phones", { words })
     const source = new LocalWordSource(gameConfig.totalPlayers * gameConfig.wordsPerPlayer)
     for (const word of words) source.addWord(word)
     fillWithGeneratedWords(source)
@@ -365,6 +386,7 @@ function Game() {
   // The server can't be reached: give up on the room and fill the bowl on
   // this phone, which already has an empty bowl of the full size.
   function handleAddWordsHere() {
+    record("add-words-here", { room: room.status })
     // Tell the guests' phones the bowl is closed, if the server is back.
     if (room.status === "ready") {
       closeRoom(room.room).catch((error: unknown) => console.warn("Could not close the room:", error))
@@ -376,6 +398,7 @@ function Game() {
     // Re-read rather than trust `savedGame`: gameplay may have written a
     // newer checkpoint since the start screen last rendered.
     const saved = loadGame()
+    record("resume", { save: saved })
     if (!saved) {
       setSavedGame(null)
       return
@@ -429,7 +452,9 @@ function Game() {
     }
     const canResume = saved !== null
     const message = canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
-    if (window.confirm(message)) {
+    const quit = window.confirm(message)
+    record("quit", { screen: activeScreen, confirmed: quit })
+    if (quit) {
       // A distinct, lower-key sound than the generic tap — leaving is a
       // different event from acting.
       play("quit")

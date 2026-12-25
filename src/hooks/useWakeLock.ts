@@ -1,4 +1,5 @@
 import { useEffect } from "react"
+import { record } from "../debug/debugLog.ts"
 
 // Holds a Screen Wake Lock (navigator.wakeLock) while `active` is true so
 // the OS can't dim or lock the display mid-turn — a locked screen breaks
@@ -31,16 +32,19 @@ export function useWakeLock(active: boolean) {
         }
 
         sentinel = s
+        record("wake-lock", { state: "held" })
         // The OS releases the lock itself when the page is backgrounded,
         // signalling via this event. Re-acquire if we're still visible and
         // still want the lock. Only the *current* sentinel may trigger
         // this — a superseded sentinel's event is stale news.
         s.addEventListener("release", () => {
+          record("wake-lock", { state: "released" })
           if (!disposed && sentinel === s && document.visibilityState === "visible") {
             requestLock()
           }
         })
-      } catch {
+      } catch (error) {
+        record("wake-lock", { state: "refused", error: String(error) })
         // request() rejects when the document isn't visible — nothing to
         // do now; the visibilitychange handler below covers the transition
         // back to visible.

@@ -173,11 +173,13 @@ export const copy = {
       phones: "Devices",
       swipeCard: "Swipe card",
       flagsShortcut: "Flags shortcut",
+      debug: "Debug mode",
     },
     descriptions: {
       phones: "Collect prompts from guests' devices, with a room code and QR code.",
       swipeCard: "Swipe the prompt card itself to score or skip, instead of the slider.",
       flagsShortcut: "Hold the salad bowl logo for 5 seconds to open this page.",
+      debug: "Record what happens on this device, for playtests. Players see no difference.",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,
@@ -190,6 +192,39 @@ export const copy = {
     saveFailed: "Couldn't save: this browser's storage is off.",
     reloading: "Saved. Reloading…",
     backLink: "Back to the game",
+    // Only with the debug flag on (src/debug/).
+    debugLog: {
+      title: "Debug log",
+      count: (entries: number) => `${plural(entries, "entry", "entries")} recorded on this device.`,
+      // Games not yet downloaded or copied, of the last `kept` this device keeps.
+      unsavedGames: (games: number, kept: number) => games === 0
+        ? "Every game is downloaded."
+        : `${plural(games, "game", "games")} not downloaded yet. Only the last ${kept} are kept.`,
+      downloadButton: "Download",
+      copyButton: "Copy",
+      clearButton: "Clear",
+      clearConfirm: "Clear the debug log on this device?",
+      copied: "Copied.",
+      copyFailed: "Couldn't copy: try Download instead.",
+      cleared: "Cleared.",
+      // Restoring a checkpoint: a full game save the log took, from this
+      // device or another device's download.
+      restoreTitle: "Restore a checkpoint",
+      fromThisDevice: "From this device's log.",
+      fromFile: (name: string) => `From ${name}.`,
+      notALog: "That file isn't a debug log.",
+      checkpointLabel: "Checkpoint",
+      // Groups the checkpoints by game, by when it started.
+      gameFrom: (time: string) => `Game from ${time}`,
+      earlierGame: "An earlier game",
+      noCheckpoints: "No checkpoints to restore.",
+      otherVersions: (count: number) =>
+        `${plural(count, "checkpoint", "checkpoints")} from another version of the game can't be restored.`,
+      restoreButton: "Restore",
+      restoreConfirm: (checkpoint: string) => `Replace the saved game with ${checkpoint}, and go to it?`,
+      loadFileButton: "Load a file",
+      thisDeviceButton: "Use this device's log",
+    },
   },
   // The page a guest's phone opens from the host's QR code, join link or code.
   guest: {

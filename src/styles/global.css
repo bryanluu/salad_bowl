@@ -836,6 +836,31 @@ button.footer__logo {
   gap: var(--space-3);
 }
 
+.flags__debug {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.flags__debug-unsaved {
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.flags__debug-subtitle {
+  margin-top: var(--space-3);
+  font-size: var(--fs-base);
+}
+
+.flags__checkpoint {
+  font: inherit;
+  color: inherit;
+}
+
+.flags__debug-title {
+  font-size: var(--fs-lg);
+}
+
 .flags__back {
   color: var(--color-accent-strong);
   text-align: center;

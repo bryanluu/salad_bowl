@@ -74,6 +74,7 @@ salad_bowl/
 │   ├── components/       # Screens & UI: Start, GameSetup, WordEntry, Lobby,
 │   │                     #   Join, Gameplay, round/turn curtains, scoreboard
 │   ├── colors/           # Color interpolation helpers (+ tests)
+│   ├── debug/            # Debug mode: the log, reading it, start-up (+ tests)
 │   ├── copy/en.ts        # All UI strings in one place
 │   ├── hooks/            # useTimer, useWakeLock, useKeyPress, useWordSource,
 │   │                     #   useSoundEffects (SoundProvider + hook), useRoom,
@@ -98,11 +99,13 @@ salad_bowl/
 ## Feature flags
 
 A flag hides a feature that's merged but not ready for everyone. Flags live
-in `src/flags.ts`. Today there are three: `phones` hides the whole phones suite
+in `src/flags.ts`. Today there are four: `phones` hides the whole phones suite
 (setup's phone options, rooms and the guest page), `swipeCard` makes the
 prompt card follow the finger and fly off when swiped, instead of the slider
 knob, and `flagsShortcut` opens the flags page when the salad bowl logo is
-held for 5 seconds (a tester's shortcut, never meant to ship).
+held for 5 seconds (a tester's shortcut, never meant to ship). `debug`
+records playthroughs on the device (see Debug mode below), and isn't meant to
+ship either.
 
 - **Default:** each flag comes from a build env var, like `VITE_FLAG_PHONES=on`.
   `.env.development` turns it on, so `npm run dev` and the Tailscale preview
@@ -126,6 +129,43 @@ held for 5 seconds (a tester's shortcut, never meant to ship).
 
 Flags only hide the app's screens. The server is public and keeps its own
 checks.
+
+### Debug mode
+
+With the `debug` flag on (by default in `npm run dev` and the Tailscale
+preview; `?flags=debug` on the live game), each device keeps a log of what
+happens on it, for playtests and bug hunts. Players see no difference: it
+only records. With the flag off, nothing is recorded or stored.
+
+- **What's in it:** the device and build; every screen; each game's settings,
+  team order and whole bowl; each prompt shown, won, skipped or timed out,
+  with the time left; how each action came in (swipe, knob, key or button);
+  a full game save at each checkpoint; reloads and what they came back to;
+  each server request's status and time (not what was sent); errors; the
+  page hiding; the wake lock; going offline. See `src/debug/`.
+- **Where:** `localStorage` key `salad-bowl:debug-log`: the last 10 games, up
+  to 8,000 entries (50 to 100 KB a game). Safari clears a site's storage after
+  7 days without a visit, unless it's on the Home Screen, so download it
+  before then.
+- **Getting it off the phone:** the flags page (`?flags`) has a Debug log
+  section, to download it as JSON, copy it, or clear it. It says how many
+  games haven't been downloaded or copied yet.
+- **Replaying a checkpoint:** the same section restores any checkpoint, from
+  this device's log or from another device's download (**Load a file**),
+  and opens the game there. Checkpoints from a build with another
+  `SAVE_VERSION` can't be restored.
+- **Reading it,** in the browser console (Safari's Web Inspector, for an
+  iPhone):
+  - `saladBowlDebug.timeline()` prints the game as lines like
+    `#212 20:41:05 R1 T2 0:41 Team 2 Got it: TAYLOR SWIFT (6.2s)`.
+  - `saladBowlDebug.summary()` tables each turn and each prompt: time on
+    screen, skips, and who won it.
+  - `saladBowlDebug.restore(n)` puts checkpoint `n` (its number in the
+    timeline) back as the saved game and reloads there, to replay from it.
+  - `timeline`, `summary` and `restore` read another device's log too: pass
+    its download as the last argument, as JSON text or the parsed array, like
+    `saladBowlDebug.restore(17, downloadedJson)`.
+  - `saladBowlDebug.log()`, `.download()` and `.clear()`.
 
 ## Server
 
