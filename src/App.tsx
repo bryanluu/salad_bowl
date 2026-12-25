@@ -127,7 +127,7 @@ const defaultGameConfig: GameConfig = {
     { id: "team-2", name: "Team 2", players: 2 },
   ],
   timerSeconds: 60,
-  wordsPerPlayer: 5,
+  wordsPerPlayer: 3,
   shuffleTeamOrder: true,
   hideWordsDuringEntry: true,
   generateAllWords: false,

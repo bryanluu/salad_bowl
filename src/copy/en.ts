@@ -124,7 +124,7 @@ export const copy = {
     hideWordsDuringEntryLabel: "Hide prompts during entry?",
     numberOfTeamsLabel: "Number of teams",
     setupStatus: (assigned: number, total: number) => `${assigned} out of ${total} players assigned`,
-    shuffleTeamOrderLabel: "Random order?",
+    shuffleTeamOrderLabel: "Random team order?",
     // Starting the game itself comes later: in the lobby, or on word entry.
     startButton: "Create game",
     // Settings are kept through a reload, so this is the way back to the
@@ -145,6 +145,8 @@ export const copy = {
     totalPlayersHelp: (maxTeams: number, minPlayers: number) => `Up to ${maxTeams} teams · min ${minPlayers} players each`,
     totalPlayersLabel: "Total players",
     wordsPerPlayerLabel: "Prompts / player",
+    // Under prompts per player: the bowl's size, so nobody does the sum.
+    bowlTotal: (prompts: number) => `${prompts} prompts in the bowl`,
   },
   // Typing the code the host reads out, instead of scanning.
   joinCode: {
