@@ -48,23 +48,27 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
             underway. The visible label states the current state and is
             the button's accessible name, so there's deliberately no
             aria-pressed on top of it (it would announce the state twice). */}
-        <button
-          type="button"
-          className="footer__link footer__sound"
-          onClick={() => setSoundOn(!soundOn)}
-        >
-          {/* The usual speaker icons, showing the current state like the
-              label: decoration, so the label stays the name. */}
-          {soundOn
-            ? <Volume2 size="1.15em" aria-hidden="true" />
-            : <VolumeX size="1.15em" aria-hidden="true" />}
-          {copy.footer.soundLabel(soundOn)}
-        </button>
-        {showLogo && onQuit &&
-          <button type="button" className="footer__link footer__quit" onClick={onQuit}>
-            <LogOut size="1.15em" aria-hidden="true" />
-            {copy.footer.quitLabel}
-          </button>}
+        {/* A grid, so the links' icons line up in one column after their
+            text. */}
+        <div className="footer__links">
+          <button
+            type="button"
+            className="footer__link footer__sound"
+            onClick={() => setSoundOn(!soundOn)}
+          >
+            {copy.footer.soundLabel(soundOn)}
+            {/* The usual speaker icons, showing the current state like the
+                label: decoration, so the label stays the name. */}
+            {soundOn
+              ? <Volume2 size="1.15em" aria-hidden="true" />
+              : <VolumeX size="1.15em" aria-hidden="true" />}
+          </button>
+          {showLogo && onQuit &&
+            <button type="button" className="footer__link footer__quit" onClick={onQuit}>
+              {copy.footer.quitLabel}
+              <LogOut size="1.15em" aria-hidden="true" />
+            </button>}
+        </div>
       </div>
       <span>© {currentYear} Bryan Luu</span>
     </footer>
