@@ -1,10 +1,9 @@
 import { assetUrl } from "./assets.ts"
 
 // Swap any file in public/sounds/ for a different sound — the names here
-// are the contract, nothing else needs to change. A play() that fails
-// (missing/broken file, or the browser blocking autoplay) no-ops with a
-// console warning per failed attempt that names the actual cause (see
-// src/hooks/useSoundEffects.tsx). Where each sound is called:
+// are the contract, nothing else needs to change. A sound whose file can't
+// be loaded or decoded plays nothing, with a console warning each time it's
+// asked for (see src/hooks/useSoundEffects.tsx). Where each sound is called:
 //
 //   tap         generic action buttons — Start "Play", Setup "Start game",
 //               WordEntry "Done" / "Start game", RoundIntroCurtain

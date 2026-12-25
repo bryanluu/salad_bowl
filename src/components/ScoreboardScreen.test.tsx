@@ -1,54 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { screen, fireEvent, act, render } from "@testing-library/react"
+import { screen, fireEvent, render } from "@testing-library/react"
 import ScoreboardScreen from "./ScoreboardScreen.tsx"
 import { copy } from "../copy/en.ts"
 import type { Scores } from "../types.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
 import { SoundProvider } from "../hooks/useSoundEffects.tsx"
-import { sounds } from "../sounds.ts"
+import { installFakeAudio, unlockAudio, type FakeAudio } from "../test/fakeAudio.ts"
 
-// A stand-in for HTMLAudioElement that records plays/pauses per instance.
-class MockAudio {
-  static instances: MockAudio[] = []
-
-  url: string
-  currentTime = 0
-  muted = false
-  playCalls = 0
-  pauseCalls = 0
-
-  constructor(url: string) {
-    this.url = url
-    MockAudio.instances.push(this)
-  }
-
-  play(): Promise<void> {
-    this.playCalls += 1
-    return Promise.resolve()
-  }
-
-  pause(): void {
-    this.pauseCalls += 1
-  }
-}
-
-function bySound(name: keyof typeof sounds): MockAudio | undefined {
-  return MockAudio.instances.find((instance) => instance.url === sounds[name])
-}
-
-// Unlock the engine with a gesture and let its muted priming pass settle,
-// then zero the counters so assertions only see what happens afterwards.
-async function unlockAudio() {
-  await act(async () => {
-    fireEvent.pointerDown(window)
-    await Promise.resolve()
-    await Promise.resolve()
-  })
-  MockAudio.instances.forEach((instance) => {
-    instance.playCalls = 0
-    instance.pauseCalls = 0
-  })
-}
+// Records which sounds play and stop, by name (see src/test/fakeAudio.ts).
+let audio: FakeAudio
 
 describe("ScoreboardScreen", () => {
   it("shows mid-game content and highlights the leading team after round 1", () => {
@@ -239,8 +199,7 @@ describe("ScoreboardScreen", () => {
 
   describe("verdict sound lifetime", () => {
     beforeEach(() => {
-      vi.stubGlobal("Audio", MockAudio)
-      MockAudio.instances = []
+      audio = installFakeAudio()
       localStorage.clear()
     })
 
@@ -280,33 +239,27 @@ describe("ScoreboardScreen", () => {
 
     it("stops the celebration when the final scoreboard goes away", async () => {
       const { hideScoreboard } = await showScoreboardInUnlockedApp(winnerScores)
-
-      const celebration = bySound("celebration")
-      expect(celebration?.playCalls).toBe(1)
-      celebration!.currentTime = 3 // still playing
+      expect(audio.plays("celebration")).toBe(1)
 
       hideScoreboard() // New game / Quit both unmount the scoreboard
-      expect(celebration?.pauseCalls).toBe(1)
-      expect(celebration?.currentTime).toBe(0)
-      expect(bySound("tie")?.pauseCalls).toBe(0)
+      expect(audio.stops("celebration")).toBe(1)
+      expect(audio.stops("tie")).toBe(0)
     })
 
     it("stops the tie sound when the final scoreboard goes away", async () => {
       const { hideScoreboard } = await showScoreboardInUnlockedApp(tiedScores)
-
-      const tie = bySound("tie")
-      expect(tie?.playCalls).toBe(1)
+      expect(audio.plays("tie")).toBe(1)
 
       hideScoreboard()
-      expect(tie?.pauseCalls).toBe(1)
-      expect(bySound("celebration")?.pauseCalls).toBe(0)
+      expect(audio.stops("tie")).toBe(1)
+      expect(audio.stops("celebration")).toBe(0)
     })
 
     it("leaves the sound playing while the scoreboard is still showing", async () => {
       await showScoreboardInUnlockedApp(winnerScores)
 
-      expect(bySound("celebration")?.playCalls).toBe(1)
-      expect(bySound("celebration")?.pauseCalls).toBe(0)
+      expect(audio.plays("celebration")).toBe(1)
+      expect(audio.stops("celebration")).toBe(0)
     })
 
     it("has nothing to stop when a between-round scoreboard goes away", async () => {
@@ -317,10 +270,7 @@ describe("ScoreboardScreen", () => {
       const { hideScoreboard } = await showScoreboardInUnlockedApp(midGame)
 
       hideScoreboard()
-      for (const instance of MockAudio.instances) {
-        expect(instance.playCalls).toBe(0)
-        expect(instance.pauseCalls).toBe(0)
-      }
+      expect(audio.started).toHaveLength(0)
     })
   })
 })
