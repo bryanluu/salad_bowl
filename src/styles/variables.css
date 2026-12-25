@@ -92,7 +92,18 @@
   /* Motion */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --duration-fast: 120ms;
-  /* How long a control takes to fade back after a press, so even a quick
-     tap shows. */
+  /* After a press, a control holds its pressed look for --delay-release,
+     then fades back over --duration-release, so even a quick tap shows.
+     Longer on touchscreens (below), where the finger hides the press. */
+  --delay-release: 0ms;
   --duration-release: 250ms;
+}
+
+/* Touchscreens: the finger covers the control while it's pressed, so the
+   pressed look stays a moment after the finger lifts, then fades. */
+@media (hover: none) {
+  :root {
+    --delay-release: 250ms;
+    --duration-release: 400ms;
+  }
 }
