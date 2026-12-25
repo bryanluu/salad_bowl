@@ -166,7 +166,7 @@ type StartPanelProps = StartProps & {
 
 // How many prompts are in so far, and Start game.
 function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelProps) {
-  const { play } = useSoundEffects()
+  const { play, ask } = useSoundEffects()
   const { room: info, failed } = count
   const [starting, setStarting] = useState(false)
   const [startFailed, setStartFailed] = useState(false)
@@ -187,15 +187,22 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
   // only turns green when the bowl really is full.
   const looksShort = info === null || short
 
-  async function handleStart() {
+  function handleStart() {
     if (info === null || ownPending) return
     // The count can be up to one poll old. Close enough for the question:
     // the game gets whatever the room holds once it's closed, and random
     // prompts fill the rest.
-    if (info.wordCount < info.wordLimit &&
-      !window.confirm(copy.lobby.startShortConfirm(info.wordCount, info.wordLimit))) return
-
+    if (info.wordCount < info.wordLimit) {
+      ask(copy.lobby.startShortConfirm(info.wordCount, info.wordLimit), "tap", (start) => {
+        if (start) void startGame()
+      })
+      return
+    }
     play("tap")
+    void startGame()
+  }
+
+  async function startGame() {
     setStarting(true)
     setStartFailed(false)
     try {
@@ -244,7 +251,7 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
           className="btn btn--secondary"
           type="button"
           aria-describedby="lobby-add-here-note"
-          onClick={() => { if (window.confirm(copy.lobby.addHereConfirm)) { play("tap"); onAddHere() } }}
+          onClick={() => ask(copy.lobby.addHereConfirm, "tap", (yes) => { if (yes) onAddHere() })}
         >
           {copy.lobby.addHereButton}
         </button>

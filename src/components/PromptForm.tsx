@@ -211,6 +211,7 @@ function PromptForm({
   }
 
   function handleAddWord() {
+    play("press")
     const word = candidateWord.trim()
     setCandidateWord("")
     if (editing !== null) {
@@ -228,6 +229,7 @@ function PromptForm({
   }
 
   function handleRemoveWord(word: Word) {
+    play("press")
     addingGenerated.current = false
     changeWords(words.filter((w) => w !== word))
   }
@@ -235,6 +237,7 @@ function PromptForm({
   // Into the field to change. Whatever was typed there is replaced, and a
   // prompt that was being edited goes back as it was.
   function handleEditWord(word: Word) {
+    play("press")
     addingGenerated.current = false
     setEditing(word)
     setCandidateWord(word)

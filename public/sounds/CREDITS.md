@@ -6,9 +6,8 @@ free to use and modify, attribution not required (credited here anyway). It
 doesn't allow selling or redistributing the files on their own, unchanged; here
 they're part of the game.
 
-Each file is the original download, unchanged and renamed, except where the
-table says otherwise. "Artist" is the
-original creator, when Pixabay lists one separately from the uploader.
+Each file is the original download, renamed and trimmed (see below). "Artist"
+is the original creator, when Pixabay lists one separately from the uploader.
 
 | File | Used for | Title | Uploader | Artist | Page |
 | --- | --- | --- | --- | --- | --- |
@@ -21,7 +20,27 @@ original creator, when Pixabay lists one separately from the uploader.
 | `tick.mp3` | Turn start, last seconds | back tick | freesound_community | Alexsani (Freesound) | [back-tick-107822](https://pixabay.com/sound-effects/back-tick-107822/) |
 | `tie.mp3` | Final scores, a tie | Clapping | freesound_community | cloe.king (Freesound) | [clapping-6474](https://pixabay.com/sound-effects/clapping-6474/) |
 | `bump.mp3` | Skipping the last prompt, which isn't allowed | Thump | freesound_community | Macif (Freesound) | [thump-105302](https://pixabay.com/sound-effects/thump-105302/) |
+| `press.mp3` | Small changes: steppers, switches, prompts, the first of two presses | Made from `tap.mp3` (bubble_pop_1, above) | | | |
+| `cancel.mp3` | A dialog answered Cancel | Made from `tap.mp3` (bubble_pop_1, above) | | | |
 | `win.mp3` | Prompt won | bell1 | u_3ay6aijdt2 | | [bell1-445873](https://pixabay.com/sound-effects/bell1-445873/) |
 
-`bump.mp3` has its first 0.15 s of silence trimmed (`ffmpeg -ss 0.15`,
-re-encoded with LAME at `-q:a 2`), so the thump lands with the card's bump.
+## Trimming
+
+Every file is cut to the part you can hear, so each sound starts the moment
+it's played and the files stay small (665 KB in all before, 151 KB after):
+
+- From 5 ms before the first sample above -50 dBFS, to 30 ms after the last,
+  with a 50 ms fade-out so the cut is silent.
+- `tie.mp3` keeps only 0.42–4.5 s of the 13.8 s of clapping, fading out over
+  its last second: the claps alone, without the room noise before them.
+- `bump.mp3` was trimmed earlier, from its first 0.15 s.
+- `press.mp3` is `tap.mp3` raised in pitch and 6 dB quieter, for a lighter
+  pop: `ffmpeg -i tap.mp3 -af "asetrate=44100*1.4,aresample=44100,volume=-6dB" -c:a libmp3lame -q:a 2 press.mp3`.
+- `cancel.mp3` is `tap.mp3` lowered in pitch and 3 dB quieter, for a softer
+  pop: `ffmpeg -i tap.mp3 -af "asetrate=44100*0.75,aresample=44100,volume=-3dB" -c:a libmp3lame -q:a 2 cancel.mp3`.
+- Re-encoded with LAME (`-c:a libmp3lame -q:a 2`), at each file's own sample
+  rate and channels. For example, for `win.mp3`:
+
+```sh
+ffmpeg -i original.mp3 -af "atrim=start=0.192:end=1.158,asetpts=N/SR/TB,afade=t=out:st=0.916:d=0.05" -c:a libmp3lame -q:a 2 win.mp3
+```

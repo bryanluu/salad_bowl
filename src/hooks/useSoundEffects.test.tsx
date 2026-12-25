@@ -1,73 +1,63 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen, fireEvent, act } from "@testing-library/react"
 import { SoundProvider, useSoundEffects } from "./useSoundEffects.tsx"
-import { sounds, type SoundName } from "../sounds.ts"
+import { soundLevels, sounds, type SoundName } from "../sounds.ts"
+import { fakeSampleRate, fakeSilentSamples, installFakeAudio, settleAudio, type FakeAudio } from "../test/fakeAudio.ts"
 
-// A stand-in for HTMLAudioElement that records what happens to each
-// instance. `rejectWith` makes play() reject the way a real element does —
-// e.g. a NotSupportedError DOMException when its src 404s, or a
-// NotAllowedError when autoplay is blocked.
-class MockAudio {
-  static instances: MockAudio[] = []
-  static rejectWith: Error | null = null
+let audio: FakeAudio
+// What the ask button's dialogs answered.
+let answers: boolean[] = []
 
-  url: string
-  currentTime = 0
-  muted = false
-  playCalls = 0
-  pauseCalls = 0
-
-  constructor(url: string) {
-    this.url = url
-    MockAudio.instances.push(this)
-  }
-
-  play(): Promise<void> {
-    this.playCalls += 1
-    if (MockAudio.rejectWith) return Promise.reject(MockAudio.rejectWith)
-    return Promise.resolve()
-  }
-
-  pause(): void {
-    this.pauseCalls += 1
-  }
-}
-
-// The tests drive the hook through real buttons (read/write during the
-// render pass is off-limits to eslint), pointing "play" at the sound under
-// test via this module-level selector, which is only touched by tests.
+// The tests drive the hook through real buttons, pointing "play" at the
+// sound under test via this module-level selector.
 let soundToPlay: SoundName = "tap"
 
 function ControlPanel() {
-  const { play, stop, setSoundOn, soundOn } = useSoundEffects()
+  const { play, stop, setSoundOn, soundOn, ask } = useSoundEffects()
   return (
     <>
       <span data-testid="sound-on">{String(soundOn)}</span>
       <button data-testid="play" type="button" onClick={() => play(soundToPlay)}>{soundToPlay}</button>
       <button data-testid="stop" type="button" onClick={() => stop(soundToPlay)}>stop</button>
       <button data-testid="toggle" type="button" onClick={() => setSoundOn(!soundOn)}>toggle</button>
+      <button data-testid="ask" type="button" onClick={() => ask("Sure?", soundToPlay, (yes) => { answers.push(yes) })}>ask</button>
     </>
   )
 }
 
-function renderControlPanel() {
+// Renders and lets every sound load (fetch, then decode).
+async function renderLoaded() {
   soundToPlay = "tap"
-  return render(
+  const view = render(
     <SoundProvider>
       <ControlPanel />
     </SoundProvider>,
   )
+  await settleAudio()
+  return view
 }
 
-function byName(name: string): MockAudio | undefined {
-  return MockAudio.instances.find((instance) => instance.url === sounds[name as keyof typeof sounds])
+function context() {
+  return audio.contexts[audio.contexts.length - 1]
+}
+
+function started() {
+  return audio.started
+}
+
+function gesture() {
+  fireEvent.pointerDown(window)
+}
+
+function play(name: SoundName) {
+  soundToPlay = name
+  fireEvent.click(screen.getByTestId("play"))
 }
 
 describe("useSoundEffects", () => {
   beforeEach(() => {
-    vi.stubGlobal("Audio", MockAudio)
-    MockAudio.instances = []
-    MockAudio.rejectWith = null
+    audio = installFakeAudio()
+    answers = []
     localStorage.clear()
   })
 
@@ -76,313 +66,309 @@ describe("useSoundEffects", () => {
     vi.restoreAllMocks()
   })
 
-  // Fires the gesture and lets the muted priming pass (play → pause →
-  // unmute, for every sound — see "primes every sound on the first
-  // gesture" below) settle, then zeroes every instance's counters. The
-  // rest of this suite is about steady-state play() behavior *after*
-  // unlock, so priming — covered by its own test — is made invisible here
-  // rather than asserted against in every other test.
-  async function unlock() {
-    await act(async () => {
-      fireEvent.pointerDown(window)
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-    MockAudio.instances.forEach((instance) => {
-      instance.playCalls = 0
-      instance.pauseCalls = 0
-    })
-  }
+  it("loads every sound once, when the app opens, before any gesture", async () => {
+    await renderLoaded()
 
-  function play(name: SoundName) {
-    soundToPlay = name
-    fireEvent.click(screen.getByTestId("play"))
-  }
+    expect(fetch).toHaveBeenCalledTimes(Object.keys(sounds).length)
+    expect(audio.started).toHaveLength(0)
+    // No audio context yet: browsers only allow one to start in a gesture.
+    expect(audio.contexts).toHaveLength(0)
+  })
+
+  it("asks Safari for ambient sound: it mixes with music and respects the silent switch", async () => {
+    const audioSession = { type: "auto" }
+    vi.stubGlobal("navigator", { ...navigator, audioSession })
+
+    await renderLoaded()
+
+    expect(audioSession.type).toBe("ambient")
+  })
 
   it("plays nothing before a user gesture, and plays after one", async () => {
-    renderControlPanel()
+    await renderLoaded()
 
     play("tap") // no gesture yet
-    expect(MockAudio.instances).toHaveLength(0)
+    expect(audio.contexts).toHaveLength(0)
 
-    await unlock()
-
+    gesture()
     play("tap")
-    expect(byName("tap")?.playCalls).toBe(1)
+    expect(started()).toHaveLength(1)
   })
 
-  it("also unlocks on a keyboard gesture", async () => {
-    renderControlPanel()
+  it("starts audio in the gesture, before the press's own sound", async () => {
+    await renderLoaded()
 
+    gesture()
+
+    expect(context().resume).toHaveBeenCalledTimes(1)
+  })
+
+  it("also starts on a keyboard gesture", async () => {
+    await renderLoaded()
+
+    fireEvent.keyDown(window, { key: "Enter" })
     play("tap")
-    expect(MockAudio.instances).toHaveLength(0)
 
-    await act(async () => {
-      fireEvent.keyDown(window, { key: "Enter" })
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-    MockAudio.instances.forEach((instance) => { instance.playCalls = 0 })
-
-    play("tap")
-    expect(byName("tap")?.playCalls).toBe(1)
+    expect(started()).toHaveLength(1)
   })
 
-  it("primes every sound on the first gesture, muted, then unmutes it", async () => {
-    renderControlPanel()
+  it("wakes audio again on the next press after iOS suspends it", async () => {
+    await renderLoaded()
+    gesture()
+    await act(async () => { await Promise.resolve() })
+    expect(context().state).toBe("running")
 
-    await act(async () => {
-      fireEvent.pointerDown(window)
-      await Promise.resolve()
-      await Promise.resolve()
-    })
+    // Back from the background: iOS has interrupted the audio.
+    context().state = "interrupted" as AudioContextState
+    gesture()
 
-    // Every sound got an element, played once (the prime) and paused, and
-    // ended up unmuted — so the buzzer (first *real* play is from a timer
-    // callback, never a click) is just as ready as a sound whose first
-    // real play is a direct button tap.
-    for (const name of Object.keys(sounds) as SoundName[]) {
-      const instance = byName(name)
-      expect(instance?.playCalls, `${name} playCalls`).toBe(1)
-      expect(instance?.pauseCalls, `${name} pauseCalls`).toBe(1)
-      expect(instance?.muted, `${name} muted`).toBe(false)
-    }
+    expect(context().resume).toHaveBeenCalledTimes(2)
+    expect(audio.contexts).toHaveLength(1)
   })
 
-  it("plays the press that unlocks sound, rather than pausing it with the priming", async () => {
-    renderControlPanel()
+  it("starts each sound past its file's leading silence", async () => {
+    await renderLoaded()
+    gesture()
 
-    // The first press: pointerdown primes every sound, and its click plays
-    // the tap before the priming has finished.
-    await act(async () => {
-      fireEvent.pointerDown(window)
-      play("tap")
-      await Promise.resolve()
-      await Promise.resolve()
-    })
+    play("tick")
 
-    const tap = byName("tap")!
-    expect(tap.playCalls).toBe(2) // the prime, then the real play
-    expect(tap.pauseCalls).toBe(0)
-    expect(tap.muted).toBe(false)
-    // The other sounds are primed as usual.
-    expect(byName("win")?.pauseCalls).toBe(1)
+    // The fake files' silence, less the 5 ms lead-in that keeps the attack.
+    expect(started()[0].startedAt?.[0]).toBe(0)
+    expect(started()[0].startedAt?.[1]).toBeCloseTo(fakeSilentSamples / fakeSampleRate - 0.005)
   })
 
-  it("keeps one element per sound across re-renders, rather than rebuilding them", async () => {
-    renderControlPanel()
-    await unlock()
+  it("plays each sound at its own level", async () => {
+    await renderLoaded()
+    gesture()
 
-    const before = [...MockAudio.instances]
-    expect(before).toHaveLength(Object.keys(sounds).length)
-
-    // Each of these re-renders the provider (mute state changes) and reaches
-    // for elements again; none may create a new one or lose an old one.
-    play("win")
-    fireEvent.click(screen.getByTestId("toggle")) // off
-    fireEvent.click(screen.getByTestId("toggle")) // on
+    play("tick")
     play("win")
 
-    expect(MockAudio.instances).toHaveLength(before.length)
-    before.forEach((element, i) => expect(MockAudio.instances[i]).toBe(element))
-    expect(byName("win")?.playCalls).toBe(2)
+    const [tick, win] = audio.gains
+    expect(tick.gain.value).toBeCloseTo(10 ** (soundLevels.tick / 20))
+    expect(win.gain.value).toBeCloseTo(10 ** (soundLevels.win / 20))
+  })
+
+  it("lets two different sounds play at the same time", async () => {
+    await renderLoaded()
+    gesture()
+
+    play("win")
+    play("buzzer")
+
+    expect(started()).toHaveLength(2)
+    expect(started().every((source) => source.stoppedAt === null)).toBe(true)
+  })
+
+  it("fades a sound out and starts it again when it's asked for while playing", async () => {
+    await renderLoaded()
+    gesture()
+
+    play("tick")
+    play("tick")
+
+    const [first, second] = started()
+    expect(first.stoppedAt).not.toBeNull()
+    expect(audio.gains[0].gain.setTargetAtTime).toHaveBeenCalledWith(0, 0, expect.any(Number))
+    expect(second.stoppedAt).toBeNull()
   })
 
   it("is muted from the start when a previous session left it off", async () => {
     localStorage.setItem("salad-bowl:sound-on", "off")
-    renderControlPanel()
-    await unlock()
+    await renderLoaded()
+    gesture()
 
     expect(screen.getByTestId("sound-on")).toHaveTextContent("false")
-
-    play("win")
-    // Priming already created and played win's element once (see the
-    // dedicated priming test) — muted, before this. A real play() while
-    // off doesn't add another.
-    expect(byName("win")?.playCalls).toBe(0)
+    play("tap")
+    expect(started()).toHaveLength(0)
   })
 
   it("persists the mute choice across providers (reload)", async () => {
-    const { unmount } = renderControlPanel()
-    await unlock()
-
+    const first = await renderLoaded()
     fireEvent.click(screen.getByTestId("toggle"))
-    expect(localStorage.getItem("salad-bowl:sound-on")).toBe("off")
-    unmount()
+    first.unmount()
 
-    renderControlPanel()
+    await renderLoaded()
+
     expect(screen.getByTestId("sound-on")).toHaveTextContent("false")
   })
 
-  it("confirms turning sound on with a blip, and stays silent turning it off", async () => {
-    renderControlPanel()
-    await unlock()
-
+  it("confirms turning sound on with a blip, stays silent turning it off, and stops what's playing", async () => {
+    await renderLoaded()
+    gesture()
     play("win")
-    const win = byName("win")
-    expect(win?.playCalls).toBe(1)
 
     fireEvent.click(screen.getByTestId("toggle")) // off
-    expect(win?.pauseCalls).toBe(1) // whatever's playing stops
+    expect(started()[0].stoppedAt).not.toBeNull()
+    expect(started()).toHaveLength(1)
 
-    fireEvent.click(screen.getByTestId("toggle")) // on
-    expect(byName("tap")?.playCalls).toBe(1) // "on" confirms
-  })
-
-  // SB-50: no priority/interruption system — sounds are independent, so two
-  // different sounds really can sound at once (e.g. a word won on the exact
-  // second the buzzer fires). This is the deliberately-chosen behavior, not
-  // an oversight — see the design note atop useSoundEffects.tsx.
-  it("lets two different sounds play at the same time, unlike a priority system", async () => {
-    renderControlPanel()
-    await unlock()
-
-    play("buzzer")
-    play("win")
-
-    expect(byName("buzzer")?.playCalls).toBe(1)
-    expect(byName("win")?.playCalls).toBe(1)
-    // Neither one paused the other.
-    expect(byName("buzzer")?.pauseCalls).toBe(0)
-    expect(byName("win")?.pauseCalls).toBe(0)
-  })
-
-  // The one case this design doesn't leave alone: retriggering the *same*
-  // sound restarts it (one element per name, not cloned/pooled per-call).
-  it('restarts a sound if it is requested again while still "playing"', async () => {
-    renderControlPanel()
-    await unlock()
-
-    play("tap")
-    play("tap")
-    expect(byName("tap")?.playCalls).toBe(2)
-  })
-
-  describe("when a sound fails to play", () => {
-    let warn: ReturnType<typeof vi.spyOn>
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, "warn").mockImplementation(() => { })
-    })
-
-    // Priming succeeds at unlock; the rejection is switched on afterwards,
-    // then play() rejections settle in a microtask, so flush each attempt.
-    async function playFailingWith(error: Error, name: SoundName = "tick") {
-      renderControlPanel()
-      await unlock()
-      MockAudio.rejectWith = error
-      await act(async () => { play(name) })
-    }
-
-    it("warns every time, not just the first", async () => {
-      await playFailingWith(new DOMException("no supported sources", "NotSupportedError"))
-      await act(async () => { play("tick") })
-      expect(warn).toHaveBeenCalledTimes(2)
-
-      // A failing sound doesn't block anything else from playing.
-      MockAudio.rejectWith = null
-      play("tap")
-      expect(byName("tap")?.playCalls).toBe(1)
-    })
-
-    it("blames the autoplay policy — not a missing file — for a NotAllowedError", async () => {
-      await playFailingWith(new DOMException("gesture required", "NotAllowedError"), "buzzer")
-
-      expect(warn).toHaveBeenCalledTimes(1)
-      const message = warn.mock.calls[0][0] as string
-      expect(message).toContain('"buzzer"')
-      expect(message).toContain("autoplay policy")
-      expect(message).toContain("NotAllowedError")
-      expect(message).not.toContain(sounds.buzzer)
-      expect(message).not.toMatch(/missing/i)
-    })
-
-    it("names the file and blames the source for a NotSupportedError", async () => {
-      await playFailingWith(new DOMException("no supported sources", "NotSupportedError"), "tie")
-
-      expect(warn).toHaveBeenCalledTimes(1)
-      const message = warn.mock.calls[0][0] as string
-      expect(message).toContain('"tie"')
-      expect(message).toContain(sounds.tie)
-      expect(message).toContain("NotSupportedError")
-      expect(message).toMatch(/missing/i)
-      expect(message).not.toContain("autoplay")
-    })
-
-    it("stays silent for an AbortError — an interrupted play is not a failure", async () => {
-      await playFailingWith(new DOMException("interrupted by pause()", "AbortError"))
-
-      expect(warn).not.toHaveBeenCalled()
-    })
-
-    it("reports any other error by name and message", async () => {
-      await playFailingWith(new TypeError("boom"))
-
-      expect(warn).toHaveBeenCalledTimes(1)
-      const message = warn.mock.calls[0][0] as string
-      expect(message).toContain('"tick"')
-      expect(message).toContain("TypeError")
-      expect(message).toContain("boom")
-    })
-
-    it("reports a rejection that is not an Error at all", async () => {
-      renderControlPanel()
-      await unlock()
-      MockAudio.rejectWith = "nope" as unknown as Error
-      await act(async () => { play("tick") })
-
-      expect(warn).toHaveBeenCalledTimes(1)
-      expect(warn.mock.calls[0][0]).toContain("UnknownError")
-    })
+    fireEvent.click(screen.getByTestId("toggle")) // on: a tap blip
+    expect(started()).toHaveLength(2)
   })
 
   describe("stop", () => {
-    function stop(name: SoundName) {
-      soundToPlay = name
-      fireEvent.click(screen.getByTestId("stop"))
-    }
-
-    it("cuts a playing sound off and rewinds it", async () => {
-      renderControlPanel()
-      await unlock()
-
+    it("fades a playing sound out", async () => {
+      await renderLoaded()
+      gesture()
       play("celebration")
-      const celebration = byName("celebration")
-      celebration!.currentTime = 2.5 // partway through
 
-      stop("celebration")
-      expect(celebration?.pauseCalls).toBe(1)
-      expect(celebration?.currentTime).toBe(0)
+      fireEvent.click(screen.getByTestId("stop"))
+
+      expect(started()[0].stoppedAt).not.toBeNull()
     })
 
     it("only stops the sound it is asked to", async () => {
-      renderControlPanel()
-      await unlock()
-
+      await renderLoaded()
+      gesture()
+      play("win")
       play("celebration")
-      play("tap")
-      stop("celebration")
 
-      expect(byName("celebration")?.pauseCalls).toBe(1)
-      expect(byName("tap")?.pauseCalls).toBe(0)
+      fireEvent.click(screen.getByTestId("stop")) // celebration
+
+      expect(started()[0].stoppedAt).toBeNull()
+      expect(started()[1].stoppedAt).not.toBeNull()
     })
 
-    it("does nothing for a sound that was never created", () => {
-      renderControlPanel() // no gesture yet, so no elements exist
+    it("does nothing for a sound that isn't playing", async () => {
+      await renderLoaded()
 
-      expect(() => stop("celebration")).not.toThrow()
-      expect(MockAudio.instances).toHaveLength(0)
+      expect(() => fireEvent.click(screen.getByTestId("stop"))).not.toThrow()
+    })
+  })
+
+  describe("when a file can't be loaded", () => {
+    it("warns each time the sound is asked for, naming the file", async () => {
+      audio.missing.add(sounds.buzzer)
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => { })
+      await renderLoaded()
+      gesture()
+
+      play("buzzer")
+      play("buzzer")
+
+      expect(warn).toHaveBeenCalledTimes(2)
+      expect(warn.mock.calls[0][0]).toContain(sounds.buzzer)
+      expect(warn.mock.calls[0][0]).toContain("HTTP 404")
+      expect(started()).toHaveLength(0)
     })
 
-    it("still stops a sound after the player has muted", async () => {
-      renderControlPanel()
-      await unlock()
+    it("still plays the other sounds", async () => {
+      audio.missing.add(sounds.buzzer)
+      vi.spyOn(console, "warn").mockImplementation(() => { })
+      await renderLoaded()
+      gesture()
 
-      play("celebration")
-      fireEvent.click(screen.getByTestId("toggle")) // mute — pauses everything once
-      stop("celebration")
+      play("tick")
 
-      expect(byName("celebration")?.pauseCalls).toBe(2)
+      expect(started()).toHaveLength(1)
     })
+  })
+
+  it("wakes audio that a dialog or call suspended, when a sound plays", async () => {
+    await renderLoaded()
+    gesture()
+    await act(async () => { await Promise.resolve() })
+    context().state = "suspended"
+
+    play("tap")
+
+    expect(context().resume).toHaveBeenCalledTimes(2)
+    expect(started()).toHaveLength(1)
+  })
+
+  describe("while audio is paused (iOS, after a dialog or a call)", () => {
+    async function pausedAudio() {
+      await renderLoaded()
+      gesture()
+      await act(async () => { await Promise.resolve() })
+      context().state = "suspended"
+    }
+
+    it("drops a sound that waited too long, instead of playing it late", async () => {
+      await pausedAudio()
+      const now = vi.spyOn(performance, "now").mockReturnValue(1000)
+      // iOS refuses to resume outside a press: audio stays paused.
+      context().resume.mockImplementationOnce(async () => { })
+      play("tick") // a tick in a paused turn: it waits for audio
+
+      now.mockReturnValue(1300)
+      await act(async () => { gesture(); await Promise.resolve() })
+
+      expect(started()[0].stoppedAt).not.toBeNull()
+    })
+
+    it("plays a sound once audio comes back right away", async () => {
+      await pausedAudio()
+      const now = vi.spyOn(performance, "now").mockReturnValue(1000)
+      play("tap") // the press that wakes audio
+
+      now.mockReturnValue(1020)
+      await act(async () => { await Promise.resolve() })
+
+      expect(started()[0].stoppedAt).toBeNull()
+    })
+  })
+
+  describe("ask", () => {
+    beforeEach(() => { vi.spyOn(window, "confirm").mockReturnValue(true) })
+
+    it("asks at once when nothing is playing", async () => {
+      await renderLoaded() // no gesture: nothing plays
+
+      fireEvent.click(screen.getByTestId("ask"))
+
+      expect(window.confirm).toHaveBeenCalledWith("Sure?")
+      expect(answers).toEqual([true])
+    })
+
+    it("plays the press, lets it play out, then asks", async () => {
+      await renderLoaded()
+      gesture()
+      vi.useFakeTimers()
+      try {
+        fireEvent.click(screen.getByTestId("ask"))
+        expect(audio.plays("press")).toBe(1)
+        expect(window.confirm).not.toHaveBeenCalled()
+
+        // The fake sound runs 0.9 s, past the longest wait.
+        act(() => { vi.advanceTimersByTime(349) })
+        expect(window.confirm).not.toHaveBeenCalled()
+        act(() => { vi.advanceTimersByTime(1) })
+        expect(answers).toEqual([true])
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it("sounds the given sound when confirmed, and cancel when not", async () => {
+      await renderLoaded()
+      gesture()
+      vi.useFakeTimers()
+      try {
+        soundToPlay = "quit"
+        fireEvent.click(screen.getByTestId("ask"))
+        act(() => { vi.advanceTimersByTime(350) })
+        expect(audio.plays("quit")).toBe(1)
+        expect(audio.plays("cancel")).toBe(0)
+
+        vi.mocked(window.confirm).mockReturnValue(false)
+        fireEvent.click(screen.getByTestId("ask"))
+        act(() => { vi.advanceTimersByTime(350) })
+        expect(audio.plays("quit")).toBe(1)
+        expect(audio.plays("cancel")).toBe(1)
+        expect(answers).toEqual([true, false])
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+  })
+
+  it("closes the audio when the provider goes away", async () => {
+    const view = await renderLoaded()
+    gesture()
+
+    view.unmount()
+
+    expect(context().close).toHaveBeenCalled()
   })
 })

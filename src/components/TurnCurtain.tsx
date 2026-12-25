@@ -68,6 +68,7 @@ function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: 
   function handleClick() {
     if (shownAt.current === null || Date.now() - shownAt.current < IGNORE_FIRST_MS) return
     if (armed) return confirm()
+    play("press")
     setArmed(true)
   }
 

@@ -1,6 +1,7 @@
 import { Minus, Plus } from "lucide-react"
 import { copy } from "../copy/en.ts"
 import { iconSize } from "./iconSize.ts"
+import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
 interface StepperProps {
   /** Human-readable name of what this stepper controls, e.g. "total players".
@@ -24,11 +25,15 @@ function Stepper({
   formatValue = String,
   onChange,
 }: StepperProps) {
+  const { play } = useSoundEffects()
+
   function decrement() {
+    play("press")
     onChange(Math.max(min, value - step))
   }
 
   function increment() {
+    play("press")
     onChange(Math.min(max, value + step))
   }
 

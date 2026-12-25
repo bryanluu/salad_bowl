@@ -6,7 +6,8 @@ import type { GameConfig, Round, Team, Word, WordSource } from "../types.ts"
 import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
 import { isFinished, loadGame, wasPlaying } from "../persistence/gameStorage.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
-import { sounds } from "../sounds.ts"
+import type { SoundName } from "../sounds.ts"
+import { installFakeAudio, unlockAudio, type FakeAudio } from "../test/fakeAudio.ts"
 import { forgetLoadedLog, readLog, saveNow, STORAGE_KEY } from "../debug/debugLog.ts"
 import { restoreCheckpoint, timeline } from "../debug/report.ts"
 import { setFlag } from "../test/flags.ts"
@@ -91,48 +92,11 @@ function continueScoreboard() {
   fireEvent.click(screen.getByRole("button", { name: copy.gameplay.scoreboard.button.continue }))
 }
 
-// A stand-in for HTMLAudioElement that records plays per instance. The
-// engine keeps one element per sound name (see useSoundEffects.tsx), so
-// instances map 1:1 to sounds.
-class MockAudio {
-  static instances: MockAudio[] = []
+// Records which sounds play, by name (see src/test/fakeAudio.ts).
+let audio: FakeAudio
 
-  url: string
-  currentTime = 0
-  playCalls = 0
-
-  constructor(url: string) {
-    this.url = url
-    MockAudio.instances.push(this)
-  }
-
-  play(): Promise<void> {
-    this.playCalls += 1
-    return Promise.resolve()
-  }
-
-  pause(): void { }
-}
-
-function bySound(name: keyof typeof sounds): MockAudio | undefined {
-  return MockAudio.instances.find((instance) => instance.url === sounds[name])
-}
-
-// The engine withholds all sound until a user gesture (see
-// useSoundEffects.tsx), and a synthetic click doesn't provide one — unlock
-// explicitly for the tests that assert on playback. The gesture also
-// primes every sound (a muted play→pause pass — see useSoundEffects.tsx),
-// which would otherwise inflate the playCalls counts these tests assert on;
-// flush that pass and zero the counters so it's invisible here (the hook's
-// own test suite covers priming itself). Uses runAllTicks rather than real
-// timers/awaits since this file runs under fake timers.
-async function unlockAudio() {
-  await act(async () => {
-    fireEvent.pointerDown(window)
-    await Promise.resolve()
-    await Promise.resolve()
-  })
-  MockAudio.instances.forEach((instance) => { instance.playCalls = 0 })
+function plays(name: SoundName): number {
+  return audio.plays(name)
 }
 
 describe("GameplayScreen", () => {
@@ -141,8 +105,7 @@ describe("GameplayScreen", () => {
     // pickWord/switchWord draw via Math.random — pinning it to 0 always
     // selects the first word in the bowl, making every draw deterministic.
     vi.spyOn(Math, "random").mockReturnValue(0)
-    vi.stubGlobal("Audio", MockAudio)
-    MockAudio.instances = []
+    audio = installFakeAudio()
   })
 
   afterEach(() => {
@@ -360,8 +323,8 @@ describe("GameplayScreen", () => {
     // Still the same curtain, still naming team B, and nothing sounded.
     expect(screen.getByRole("heading", { name: turnCurtain.turnOverLabel })).toBeInTheDocument()
     expect(screen.getByText(turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
-    expect(bySound("buzzer")?.playCalls ?? 0).toBe(0)
-    expect(bySound("tick")?.playCalls ?? 0).toBe(0)
+    expect(plays("buzzer")).toBe(0)
+    expect(plays("tick")).toBe(0)
   })
 
   // Debug mode (src/debug/): enough recorded to replay a game.
@@ -551,13 +514,13 @@ describe("GameplayScreen", () => {
       await unlockAudio()
 
       beginRound()
-      expect(bySound("tick")?.playCalls).toBe(1) // the t=0 start-of-turn beat
+      expect(plays("tick")).toBe(1) // the t=0 start-of-turn beat
 
       act(() => { vi.advanceTimersByTime(1000) })
-      expect(bySound("tick")?.playCalls).toBe(2)
+      expect(plays("tick")).toBe(2)
 
       act(() => { vi.advanceTimersByTime(1000) })
-      expect(bySound("tick")?.playCalls).toBe(3)
+      expect(plays("tick")).toBe(3)
     })
 
     it("plays the round sting as the last card is won, not when the scoreboard shows", async () => {
@@ -572,11 +535,11 @@ describe("GameplayScreen", () => {
       beginRound()
       winCurrentWord() // the only word — the round ends on this win
 
-      expect(bySound("win")?.playCalls).toBe(1)
-      expect(bySound("round")?.playCalls).toBe(1) // the moment of the win
+      expect(plays("win")).toBe(1)
+      expect(plays("round")).toBe(1) // the moment of the win
 
       closeRoundEndCurtain() // scoreboard appears
-      expect(bySound("round")?.playCalls).toBe(1) // ...and not repeated there
+      expect(plays("round")).toBe(1) // ...and not repeated there
     })
 
     it("stings every round on its last card (the final one too), with the verdict only once the final scoreboard appears", async () => {
@@ -595,11 +558,11 @@ describe("GameplayScreen", () => {
         // Every round ends with the sting the moment its last card is won —
         // round 3 included, so the player hears the same cue they've been
         // taught to expect at the end of a round.
-        expect(bySound("round")?.playCalls).toBe(round)
+        expect(plays("round")).toBe(round)
         // ...but the game's verdict waits for the scoreboard, even after
         // the very last card.
-        expect(bySound("celebration")?.playCalls).toBe(0)
-        expect(bySound("tie")?.playCalls).toBe(0)
+        expect(plays("celebration")).toBe(0)
+        expect(plays("tie")).toBe(0)
 
         closeRoundEndCurtain()
         if (round < 3) continueScoreboard()
@@ -608,9 +571,9 @@ describe("GameplayScreen", () => {
       // Team A plays first in rounds 1 and 3, so it takes the game — the
       // final scoreboard, the moment it appears, gets the celebration,
       // not a tie. The sting was not repeated there.
-      expect(bySound("celebration")?.playCalls).toBe(1)
-      expect(bySound("tie")?.playCalls).toBe(0)
-      expect(bySound("round")?.playCalls).toBe(3)
+      expect(plays("celebration")).toBe(1)
+      expect(plays("tie")).toBe(0)
+      expect(plays("round")).toBe(3)
     })
   })
 })
