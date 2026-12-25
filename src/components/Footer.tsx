@@ -13,6 +13,9 @@ type FooterProps = {
   // Where the logo goes when there's no game to quit, like the start screen
   // from the guest page.
   homeHref?: string
+  // Help opens How to play. Off on the start screen, which has its own
+  // How to play link.
+  showHelp?: boolean
 }
 
 function LogoFaces() {
@@ -22,7 +25,7 @@ function LogoFaces() {
   </>
 }
 
-function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
+function Footer({ showLogo, onQuit, homeHref, showHelp = true }: FooterProps) {
   const { soundOn, setSoundOn } = useSoundEffects()
   const holdForFlags = useHoldForFlags()
   const { showHowToPlay } = useHowToPlay()
@@ -52,13 +55,15 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
         {/* A grid, so the links' icons line up in one column after their
             text. */}
         <div className="footer__links">
-          {/* The rules, on every screen: a turn waits while they're open. */}
-          <button type="button" className="footer__link footer__help" onClick={showHowToPlay}>
-            <span className="footer__label" data-widest={copy.footer.helpLabel}>
-              {copy.footer.helpLabel}
-            </span>
-            <CircleHelp size="1.15em" aria-hidden="true" />
-          </button>
+          {/* The rules, past the start screen: a turn waits while they're
+              open. */}
+          {showHelp &&
+            <button type="button" className="footer__link footer__help" onClick={showHowToPlay}>
+              <span className="footer__label" data-widest={copy.footer.helpLabel}>
+                {copy.footer.helpLabel}
+              </span>
+              <CircleHelp size="1.15em" aria-hidden="true" />
+            </button>}
           <button
             type="button"
             className="footer__link footer__sound"

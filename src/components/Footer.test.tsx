@@ -20,7 +20,13 @@ describe("Footer", () => {
     localStorage.clear()
   })
 
-  it("opens How to play from Help, on any screen", () => {
+  it("leaves Help out where asked: the start screen has its own link", () => {
+    renderWithSound(<Footer showLogo={false} showHelp={false} />)
+
+    expect(screen.queryByRole("button", { name: copy.footer.helpLabel })).not.toBeInTheDocument()
+  })
+
+  it("opens How to play from Help", () => {
     renderWithSound(<Footer showLogo={false} />)
 
     fireEvent.click(screen.getByRole("button", { name: copy.footer.helpLabel }))

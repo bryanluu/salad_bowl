@@ -917,20 +917,27 @@ a.footer__logo {
 }
 
 /* How to play: for new players, quieter than the buttons above it, like
-   the footer's links. */
+   the footer's links. Underlined only when hovered, focused or pressed. */
 .game-start .game-start__help {
   width: auto;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-md);
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
-  text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
 .game-start .game-start__help:focus-visible,
 .game-start .game-start__help:active {
   color: var(--color-accent-strong);
+  text-decoration: underline;
+}
+
+@media (any-hover: hover) {
+  :where(:root:not([data-pointer="touch"])) .game-start .game-start__help:hover {
+    color: var(--color-accent-strong);
+    text-decoration: underline;
+  }
 }
 
 /* The room code a player types instead of scanning, with its Join button. */
