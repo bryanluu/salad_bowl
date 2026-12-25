@@ -115,7 +115,9 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
     .every((field) => JSON.stringify(newConfig[field]) === JSON.stringify(defaults[field]))
 
   function handleReset() {
-    if (!defaults || atDefaults || !window.confirm(copy.gameSetup.resetConfirm)) return
+    // No confirmation: pressing it is the choice, and it's disabled when
+    // there's nothing to reset.
+    if (!defaults || atDefaults) return
     play("tap")
     setNewConfig({ ...defaults })
   }
