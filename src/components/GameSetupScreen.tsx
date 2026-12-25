@@ -55,7 +55,7 @@ function TeamRow({ team, index, totalPlayers, assignedPlayers, onEditTeam, onSup
 // problems come first, then the room code's.
 // The settings that are on/off switches.
 type BooleanConfigField = {
-  [K in keyof GameConfig]: GameConfig[K] extends boolean ? K : never
+  [K in keyof GameConfig]-?: GameConfig[K] extends boolean ? K : never
 }[keyof GameConfig]
 
 type SetupProblem =
@@ -76,6 +76,10 @@ type GameSetupScreenProps = {
 function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScreenProps) {
   const { play } = useSoundEffects()
   const [newConfig, setNewConfig] = useState<GameConfig>({ ...config })
+  // SB-108: devices besides this one, one per other player unless some have
+  // none. At least one, or there's nobody to collect prompts from.
+  const otherPlayers = Math.max(1, newConfig.totalPlayers - 1)
+  const withoutDevice = Math.min(newConfig.playersWithoutDevice ?? 0, otherPlayers - 1)
   const estimate = estimateGame(newConfig.totalPlayers * newConfig.wordsPerPlayer, newConfig.timerSeconds)
   useEffect(function keepSettingsOutsideSetup() {
     onChange?.(newConfig)
@@ -306,6 +310,22 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
               checked={newConfig.collectWordsFromPhones}
               onChange={(e) => toggleConfig("collectWordsFromPhones", e.target.checked)}
             />
+          </div>
+        )}
+
+        {collectsFromPhones && (
+          <div>
+            <div className="field-row">
+              <span className="field-row__label">{copy.gameSetup.devicesLabel}</span>
+              <Stepper
+                label={copy.gameSetup.stepperNames.devices}
+                value={otherPlayers - withoutDevice}
+                min={1}
+                max={otherPlayers}
+                onChange={(devices) => editConfig("playersWithoutDevice", otherPlayers - devices)}
+              />
+            </div>
+            <p className="field-row__help">{copy.gameSetup.devicesHelp(withoutDevice, newConfig.limitWordsPerPhone)}</p>
           </div>
         )}
 

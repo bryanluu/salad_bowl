@@ -63,6 +63,12 @@ function saveEdit(word: string) {
   fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.saveEditButton }))
 }
 
+// The id this page's phone sends as, from its first save.
+function sentPhoneId(): string {
+  const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")
+  return String(put?.[0]).match(/\/phones\/([^/]+)\/words$/)?.[1] ?? ""
+}
+
 function savesSoFar() {
   return fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT").length
 }
@@ -161,6 +167,52 @@ describe("GuestScreen", () => {
     expect(screen.queryByLabelText(copy.wordEntry.inputLabel)).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: copy.wordEntry.generateButton })).not.toBeInTheDocument()
     expect(screen.getByText(copy.guest.counter.limited(3, 3))).toBeInTheDocument()
+  })
+
+  // SB-108: a phone that adds prompts for players without a device too.
+  describe("adding for someone without a device", () => {
+    function sentPlayers() {
+      const puts = fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT")
+      return (JSON.parse(String(puts.at(-1)?.[1]?.body)) as { players?: number }).players
+    }
+
+    it("takes another player's share of the limit, and tells the server", async () => {
+      await renderOpenRoom()
+      fireEvent.click(screen.getByRole("button", { name: copy.guest.sharing.addButton }))
+
+      expect(screen.getByText(copy.guest.counter.limited(0, 6))).toBeInTheDocument()
+      for (const word of ["Cats", "Dogs", "Mice", "Owls"]) addPrompt(word)
+      await waitFor(() => expect(phoneWords.get(sentPhoneId())).toHaveLength(4))
+      expect(sentPlayers()).toBe(2)
+      expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toBeInTheDocument()
+    })
+
+    it("can't go back to fewer players than its prompts need", async () => {
+      await renderOpenRoom()
+      fireEvent.click(screen.getByRole("button", { name: copy.guest.sharing.addButton }))
+      for (const word of ["Cats", "Dogs", "Mice", "Owls"]) addPrompt(word)
+
+      expect(screen.getByRole("button", { name: copy.stepper.decreaseLabel(copy.guest.sharing.stepperName) })).toBeDisabled()
+    })
+
+    it("comes back after a reload with enough players for what it sent", async () => {
+      await renderOpenRoom()
+      fireEvent.click(screen.getByRole("button", { name: copy.guest.sharing.addButton }))
+      for (const word of ["Cats", "Dogs", "Mice", "Owls"]) addPrompt(word)
+      await waitFor(() => expect(phoneWords.get(sentPhoneId())).toHaveLength(4))
+
+      document.body.innerHTML = ""
+      await renderOpenRoom()
+
+      expect(await screen.findByText(copy.guest.counter.limited(4, 6))).toBeInTheDocument()
+    })
+
+    it("isn't offered when phones have no limit", async () => {
+      room = { status: "open", wordLimit: 20, phoneWordLimit: null }
+      await renderOpenRoom()
+
+      expect(screen.queryByRole("button", { name: copy.guest.sharing.addButton })).not.toBeInTheDocument()
+    })
   })
 
   it("generates a prompt on the first press, and adds it on the second", async () => {

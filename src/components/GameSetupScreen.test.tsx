@@ -76,6 +76,40 @@ describe("GameSetupScreen reset", () => {
     return screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel) as HTMLInputElement
   }
 
+  // SB-108: devices besides the host's, for prompts from other devices.
+  describe("other devices", () => {
+    const devicesHelp = copy.gameSetup.devicesHelp
+    function renderSetup(onSubmit = vi.fn()) {
+      renderWithSound(<GameSetupScreen config={{ ...config, collectWordsFromPhones: true }} onSubmit={onSubmit} />)
+    }
+    function decreaseDevices() {
+      fireEvent.click(screen.getByRole("button", { name: copy.stepper.decreaseLabel(copy.gameSetup.stepperNames.devices) }))
+    }
+
+    it("starts with one for each other player", () => {
+      renderSetup()
+
+      expect(screen.getByText(devicesHelp(0, config.limitWordsPerPhone))).toBeInTheDocument()
+    })
+
+    it("says how many players have none, and saves it", () => {
+      const onSubmit = vi.fn()
+      renderSetup(onSubmit)
+      decreaseDevices()
+
+      expect(screen.getByText(devicesHelp(1, config.limitWordsPerPhone))).toBeInTheDocument()
+      fireEvent.click(screen.getByRole("button", { name: copy.gameSetup.startButton }))
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ playersWithoutDevice: 1 }))
+    })
+
+    it("keeps at least one", () => {
+      renderSetup()
+      for (let i = 0; i < config.totalPlayers; i++) decreaseDevices()
+
+      expect(screen.getByText(devicesHelp(config.totalPlayers - 2, config.limitWordsPerPhone))).toBeInTheDocument()
+    })
+  })
+
   it("estimates a turn's prompts and the game's length under the timer", () => {
     renderSetup()
 

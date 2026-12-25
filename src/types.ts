@@ -44,6 +44,10 @@ export interface GameConfig {
   useCustomRoomCode: boolean
   // Kept while useCustomRoomCode is off, so ticking it again restores it.
   customRoomCode: string
+  // Players with no device of their own, for prompts from other devices
+  // (SB-108): another device adds their prompts. Left out means none, so
+  // the other devices follow the players, one each besides the host's.
+  playersWithoutDevice?: number
 }
 
 export type Round = 1 | 2 | 3

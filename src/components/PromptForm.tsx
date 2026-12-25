@@ -12,6 +12,7 @@ import GenerateButton, { type PromptButtonMode } from "./GenerateButton.tsx"
 import { validateWord } from "../validation/validateWord.ts"
 import { focusAtEnd } from "./focusAtEnd.ts"
 import { flags } from "../flags.ts"
+import Stepper from "./Stepper.tsx"
 
 // How long the list must stay unchanged before it's saved. None: each change
 // is sent right away, and the list's buttons lock until the server answers,
@@ -70,14 +71,23 @@ type PromptFormProps = {
   hint?: string
 }
 
+// Most players a phone can add prompts for, as the server allows (SB-108).
+const maxPlayersPerPhone = 10
+
 // One phone's prompts in a room: a guest's on the guest page, or the host's
 // own in the lobby. The list saves itself: there's no Send button to forget.
 function PromptForm({
-  code, phoneWordLimit, limited, savedWords, onRoomGone, onPendingChange, onSaved, hint = copy.guest.hint,
+  code, phoneWordLimit: limitPerPlayer, limited, savedWords, onRoomGone, onPendingChange, onSaved, hint = copy.guest.hint,
   saveDelay = saveDelayMs, recheckDelay = recheckDelayMs,
 }: PromptFormProps) {
   const { play } = useSoundEffects()
   const [words, setWords] = useState<Word[]>(savedWords)
+  // SB-108: how many players this phone adds prompts for, its own and those
+  // of players without a device. Each brings one more share of a limited
+  // room's per-phone limit. After a reload, enough for what it sent before.
+  const [players, setPlayers] = useState(
+    () => limited ? Math.max(1, Math.ceil(savedWords.length / limitPerPlayer)) : 1)
+  const phoneWordLimit = limited ? limitPerPlayer * players : limitPerPlayer
   // What the server has now. When it differs from `words`, a save is due.
   const [savedList, setSavedList] = useState<Word[]>(savedWords)
   const [candidateWord, setCandidateWord] = useState("")
@@ -141,7 +151,7 @@ function PromptForm({
     focusedBeforeSave.current = document.activeElement
     setSaving(true)
     try {
-      const result = await sendPhoneWords(code, phoneIdFor(code), list)
+      const result = await sendPhoneWords(code, phoneIdFor(code), list, players)
       if (request !== latestSave.current) return
       if (result.ok) {
         setSavedList(result.words)
@@ -331,6 +341,24 @@ function PromptForm({
           onAdd={handleAddWord}
           disabled={saving || (promptButtonMode !== "generate" && !canAddTyped)}
         />}
+
+      {/* SB-108: a phone can add prompts for players without one too. Only
+          for a limited room: otherwise it can already fill the bowl. */}
+      {limited && (players === 1
+        ? <button className="prompt-form__share" type="button" onClick={() => { play("tap"); setPlayers(2) }}>
+          {copy.guest.sharing.addButton}
+        </button>
+        : <div className="field-row prompt-form__players">
+          <span className="field-row__label">{copy.guest.sharing.label}</span>
+          <Stepper
+            label={copy.guest.sharing.stepperName}
+            value={players}
+            // Never fewer than the prompts already added need.
+            min={Math.max(1, Math.ceil(count / limitPerPlayer))}
+            max={maxPlayersPerPhone}
+            onChange={setPlayers}
+          />
+        </div>)}
 
       <div className="guest__save">
         <p className={problem || failed ? "guest__status guest__status--problem" : "guest__status"} role="status">
