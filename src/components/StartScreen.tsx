@@ -5,6 +5,7 @@ import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { useHoldForFlags } from "../hooks/useHoldForFlags.ts"
 import JoinCodeForm from "./JoinCodeForm.tsx"
 import { useQuietFocus } from "../hooks/useQuietFocus.ts"
+import { useHowToPlay } from "../hooks/useHowToPlay.tsx"
 
 type StartScreenProps = {
   onStart: () => void
@@ -23,6 +24,7 @@ function StartScreen({ onStart, onResume, canJoin = false, onJoin }: StartScreen
   const { play } = useSoundEffects()
   const quietFocus = useQuietFocus()
   const holdForFlags = useHoldForFlags()
+  const { showHowToPlay } = useHowToPlay()
   // Join game opens the code field in its place.
   const [joining, setJoining] = useState(false)
   const playLabel = canJoin ? copy.start.hostButton : copy.start.button
@@ -49,6 +51,11 @@ function StartScreen({ onStart, onResume, canJoin = false, onJoin }: StartScreen
         {canJoin && (joining
           ? <JoinCodeForm onJoin={onJoin} fromStart onCancel={() => setJoining(false)} buttonFirst buttonLabel={copy.start.joinButton} autoFocus />
           : <button className="btn btn--secondary" onClick={() => { play("tap"); setJoining(true) }}>{copy.start.joinButton}</button>)}
+        {/* For new players: quieter than the buttons above, like the
+            footer's links. */}
+        <button className="game-start__help" type="button" onClick={showHowToPlay}>
+          {copy.howToPlay.startLink}
+        </button>
       </div>
     </section>
   )

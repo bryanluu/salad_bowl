@@ -1,8 +1,9 @@
-import { LogOut, Volume2, VolumeX } from "lucide-react"
+import { CircleHelp, LogOut, Volume2, VolumeX } from "lucide-react"
 import { copy } from "../copy/en.ts"
 import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { useHoldForFlags } from "../hooks/useHoldForFlags.ts"
+import { useHowToPlay } from "../hooks/useHowToPlay.tsx"
 
 type FooterProps = {
   showLogo: boolean
@@ -24,6 +25,7 @@ function LogoFaces() {
 function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
   const { soundOn, setSoundOn } = useSoundEffects()
   const holdForFlags = useHoldForFlags()
+  const { showHowToPlay } = useHowToPlay()
   const currentYear = new Date().getFullYear()
 
   return (
@@ -50,6 +52,13 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
         {/* A grid, so the links' icons line up in one column after their
             text. */}
         <div className="footer__links">
+          {/* The rules, on every screen: a turn waits while they're open. */}
+          <button type="button" className="footer__link footer__help" onClick={showHowToPlay}>
+            <span className="footer__label" data-widest={copy.footer.helpLabel}>
+              {copy.footer.helpLabel}
+            </span>
+            <CircleHelp size="1.15em" aria-hidden="true" />
+          </button>
           <button
             type="button"
             className="footer__link footer__sound"

@@ -249,6 +249,12 @@ button.footer__logo:active {
   color: var(--color-danger);
 }
 
+/* Help opens the rules: green, like the game's other ways forward. */
+.footer__help:focus-visible,
+.footer__help:active {
+  color: var(--color-accent-strong);
+}
+
 /* SFX shows what pressing it will do: red while sound is on (it mutes),
    green while it's off (it turns sound back on). */
 .footer__sound:focus-visible,
@@ -297,6 +303,10 @@ button.footer__logo:active {
 
     .footer__quit:hover {
       color: var(--color-danger);
+    }
+
+    .footer__help:hover {
+      color: var(--color-accent-strong);
     }
 
     .footer__sound:hover {
@@ -904,6 +914,23 @@ a.footer__logo {
 
 .game-start button {
   width: 50%;
+}
+
+/* How to play: for new players, quieter than the buttons above it, like
+   the footer's links. */
+.game-start .game-start__help {
+  width: auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.game-start .game-start__help:focus-visible,
+.game-start .game-start__help:active {
+  color: var(--color-accent-strong);
 }
 
 /* The room code a player types instead of scanning, with its Join button. */
@@ -2001,6 +2028,112 @@ a.footer__logo {
 @media (prefers-reduced-motion: reduce) {
   .confirm,
   .confirm::backdrop {
+    animation: none;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   How to play (HowToPlayDialog): the rules, over any screen
+   ------------------------------------------------------------------------- */
+
+/* Like the confirm dialog, in the app's plain colours rather than a
+   round's: it's about the whole game. Its text scrolls, and its button
+   stays at the bottom. */
+.how-to-play {
+  display: none;
+  width: min(calc(100% - 2 * var(--space-6)), var(--app-max-width));
+  max-height: calc(100dvh - 2 * var(--space-6));
+  margin: auto;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  animation: confirm-appear var(--duration-fast) var(--ease-standard);
+}
+
+.how-to-play[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.how-to-play::backdrop {
+  background: rgba(28, 27, 24, 0.4);
+  animation: confirm-fade var(--duration-fast) var(--ease-standard);
+}
+
+.how-to-play__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-6) var(--space-6) var(--space-4);
+  line-height: 1.5;
+}
+
+.how-to-play__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.01em;
+  margin-bottom: var(--space-2);
+}
+
+.how-to-play h3 {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+.how-to-play__body > ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Small green dots, as reset.css takes the list's own away. */
+.how-to-play__body > ul > li {
+  position: relative;
+  padding-inline-start: var(--space-4);
+}
+
+.how-to-play__body > ul > li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.6em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+/* Each round: its pill, as the scores show it, then what to do. */
+.how-to-play__rounds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how-to-play__rounds li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.how-to-play__actions {
+  display: grid;
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-to-play,
+  .how-to-play::backdrop {
     animation: none;
   }
 }

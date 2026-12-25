@@ -20,6 +20,14 @@ describe("Footer", () => {
     localStorage.clear()
   })
 
+  it("opens How to play from Help, on any screen", () => {
+    renderWithSound(<Footer showLogo={false} />)
+
+    fireEvent.click(screen.getByRole("button", { name: copy.footer.helpLabel }))
+
+    expect(screen.getByRole("dialog", { name: copy.howToPlay.title })).toBeInTheDocument()
+  })
+
   it("shows only the SFX toggle before a game starts (no logo, no Quit)", () => {
     renderWithSound(<Footer showLogo={false} onQuit={() => { }} />)
 
