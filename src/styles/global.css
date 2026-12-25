@@ -155,10 +155,11 @@ button.footer__logo {
   cursor: pointer;
 }
 
+/* Color and a slight lift, without bolder text: lighter, like the rest of
+   the footer. */
 .footer__link:focus-visible,
 .footer__link:active {
   transform: scale(1.02);
-  font-weight: bolder;
 }
 
 .footer__link:active {
@@ -179,7 +180,6 @@ button.footer__logo {
 @media (hover: hover) {
   .footer__link:hover {
     transform: scale(1.02);
-    font-weight: bolder;
     background: var(--color-bg);
   }
 
