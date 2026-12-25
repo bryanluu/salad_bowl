@@ -234,6 +234,20 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
           ))}
         </div>
 
+        <div>
+          <div className="field-row">
+            <span className="field-row__label">{copy.gameSetup.wordsPerPlayerLabel}</span>
+            <Stepper
+              label={copy.gameSetup.stepperNames.wordsPerPlayer}
+              value={newConfig.wordsPerPlayer}
+              min={minWordsPerPlayer}
+              max={maxWordsPerPlayer}
+              onChange={(v) => editConfig("wordsPerPlayer", v)}
+            />
+          </div>
+          <p className="field-row__help">{copy.gameSetup.bowlTotal(newConfig.totalPlayers * newConfig.wordsPerPlayer)}</p>
+        </div>
+
         <div className="field-row">
           <label className="field-row__label" htmlFor="shuffle-team-order">
             {copy.gameSetup.shuffleTeamOrderLabel}
@@ -244,6 +258,19 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
             type="checkbox"
             checked={newConfig.shuffleTeamOrder}
             onChange={(e) => toggleConfig("shuffleTeamOrder", e.target.checked)}
+          />
+        </div>
+
+        <div className="field-row">
+          <span className="field-row__label">{copy.gameSetup.timerLabel}</span>
+          <Stepper
+            label={copy.gameSetup.stepperNames.timer}
+            value={newConfig.timerSeconds}
+            min={minTimerSeconds}
+            max={maxTimerSeconds}
+            step={timerStepSeconds}
+            formatValue={(s) => `${s}s`}
+            onChange={(v) => editConfig("timerSeconds", v)}
           />
         </div>
 
@@ -350,30 +377,6 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
             />
           </div>
         )}
-
-        <div className="field-row">
-          <span className="field-row__label">{copy.gameSetup.timerLabel}</span>
-          <Stepper
-            label={copy.gameSetup.stepperNames.timer}
-            value={newConfig.timerSeconds}
-            min={minTimerSeconds}
-            max={maxTimerSeconds}
-            step={timerStepSeconds}
-            formatValue={(s) => `${s}s`}
-            onChange={(v) => editConfig("timerSeconds", v)}
-          />
-        </div>
-
-        <div className="field-row">
-          <span className="field-row__label">{copy.gameSetup.wordsPerPlayerLabel}</span>
-          <Stepper
-            label={copy.gameSetup.stepperNames.wordsPerPlayer}
-            value={newConfig.wordsPerPlayer}
-            min={minWordsPerPlayer}
-            max={maxWordsPerPlayer}
-            onChange={(v) => editConfig("wordsPerPlayer", v)}
-          />
-        </div>
 
         {problem && (
           <p className="setup-error" id="game-setup-error" role="status">

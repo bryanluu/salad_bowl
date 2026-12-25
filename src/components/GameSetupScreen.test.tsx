@@ -356,6 +356,37 @@ describe("GameSetupScreen custom room code", () => {
 describe("GameSetupScreen steppers", () => {
   const names = copy.gameSetup.stepperNames
 
+  it("says how many prompts the bowl will hold, and keeps it current", () => {
+    renderSetup()
+    expect(screen.getByText(copy.gameSetup.bowlTotal(20))).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: copy.stepper.increaseLabel(copy.gameSetup.stepperNames.wordsPerPlayer) }))
+
+    expect(screen.getByText(copy.gameSetup.bowlTotal(24))).toBeInTheDocument()
+  })
+
+  it("lists the settings from who plays to how prompts arrive", () => {
+    setFlag("phones", true)
+    renderSetup()
+
+    const order = [
+      copy.gameSetup.totalPlayersLabel,
+      copy.gameSetup.numberOfTeamsLabel,
+      copy.gameSetup.wordsPerPlayerLabel,
+      copy.gameSetup.shuffleTeamOrderLabel,
+      copy.gameSetup.timerLabel,
+      copy.gameSetup.generateAllWordsLabel,
+      copy.gameSetup.collectWordsFromPhonesLabel,
+    ]
+    const text = document.body.textContent ?? ""
+    const positions = order.map((label) => text.indexOf(label))
+    expect(positions.every((at) => at >= 0)).toBe(true)
+    expect(positions).toEqual([...positions].sort((a, b) => a - b))
+    // Team names come before prompts per player.
+    expect(text.indexOf(copy.gameSetup.wordsPerPlayerLabel)).toBeGreaterThan(
+      text.indexOf(copy.gameSetup.setupStatus(4, 4)))
+  })
+
   it("names each stepper button after what it changes", () => {
     renderSetup()
 

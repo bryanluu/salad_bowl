@@ -145,6 +145,8 @@ export const copy = {
     totalPlayersHelp: (maxTeams: number, minPlayers: number) => `Up to ${maxTeams} teams · min ${minPlayers} players each`,
     totalPlayersLabel: "Total players",
     wordsPerPlayerLabel: "Prompts / player",
+    // Under prompts per player: the bowl's size, so nobody does the sum.
+    bowlTotal: (prompts: number) => `${prompts} prompts in the bowl`,
   },
   // Typing the code the host reads out, instead of scanning.
   joinCode: {
