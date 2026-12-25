@@ -23,32 +23,34 @@ describe("Footer", () => {
   it("shows only the SFX toggle before a game starts (no logo, no Quit)", () => {
     renderWithSound(<Footer showLogo={false} onQuit={() => { }} />)
 
-    expect(screen.getByRole("button", { name: copy.footer.soundLabel(true) })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.footer.soundLabel })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: copy.footer.quitLabel })).not.toBeInTheDocument()
     expect(logoImages()).toHaveLength(0)
   })
 
-  it('toggles between "SFX: On" and "SFX: Off" when the label is clicked', () => {
+  it("toggles sound on and off when SFX is clicked, as a pressed button", () => {
     renderWithSound(<Footer showLogo={false} onQuit={() => { }} />)
+    const sfx = screen.getByRole("button", { name: copy.footer.soundLabel })
+    expect(sfx).toHaveAttribute("aria-pressed", "true")
 
-    fireEvent.click(screen.getByRole("button", { name: "SFX: On" }))
-    expect(screen.getByRole("button", { name: "SFX: Off" })).toBeInTheDocument()
+    fireEvent.click(sfx)
+    expect(sfx).toHaveAttribute("aria-pressed", "false")
 
-    fireEvent.click(screen.getByRole("button", { name: "SFX: Off" }))
-    expect(screen.getByRole("button", { name: "SFX: On" })).toBeInTheDocument()
+    fireEvent.click(sfx)
+    expect(sfx).toHaveAttribute("aria-pressed", "true")
   })
 
-  it('starts as "SFX: Off" when a previous session left sound muted', () => {
+  it("starts unpressed when a previous session left sound muted", () => {
     localStorage.setItem("salad-bowl:sound-on", "off")
     renderWithSound(<Footer showLogo={false} onQuit={() => { }} />)
 
-    expect(screen.getByRole("button", { name: "SFX: Off" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: copy.footer.soundLabel })).toHaveAttribute("aria-pressed", "false")
   })
 
   it("shows the logo, SFX toggle and Quit link (in that order) once a game is underway", () => {
     renderWithSound(<Footer showLogo={true} onQuit={() => { }} />)
 
-    const sfx = screen.getByRole("button", { name: copy.footer.soundLabel(true) })
+    const sfx = screen.getByRole("button", { name: copy.footer.soundLabel })
     const quit = screen.getByRole("button", { name: copy.footer.quitLabel })
 
     expect(logoImages().length).toBeGreaterThan(0)

@@ -45,24 +45,24 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
         {/* The sound preference is the one persisted setting (see
             useSoundEffects), so this link shows on every screen, start
             included — unlike Quit, which only exists once a game is
-            underway. The visible label states the current state and is
-            the button's accessible name, so there's deliberately no
-            aria-pressed on top of it (it would announce the state twice). */}
+            underway. Its icon shows whether sound is on (a speaker, crossed
+            out when off); aria-pressed tells screen readers the same. */}
         {/* A grid, so the links' icons line up in one column after their
             text. */}
         <div className="footer__links">
           <button
             type="button"
             className="footer__link footer__sound"
+            aria-pressed={soundOn}
             onClick={() => setSoundOn(!soundOn)}
           >
-            {/* Room for the widest it gets, bold "SFX: Off", so pressing or
-                switching it doesn't move the icons (see .footer__label). */}
-            <span className="footer__label" data-widest={copy.footer.soundLabel(false)}>
-              {copy.footer.soundLabel(soundOn)}
+            {/* Room for its bold form, so a press doesn't move the icons
+                (see .footer__label). */}
+            <span className="footer__label" data-widest={copy.footer.soundLabel}>
+              {copy.footer.soundLabel}
             </span>
-            {/* The usual speaker icons, showing the current state like the
-                label: decoration, so the label stays the name. */}
+            {/* The usual speaker icons: decoration, as aria-pressed says the
+                same. */}
             {soundOn
               ? <Volume2 size="1.15em" aria-hidden="true" />
               : <VolumeX size="1.15em" aria-hidden="true" />}

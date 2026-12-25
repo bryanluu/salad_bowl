@@ -31,7 +31,8 @@ export const copy = {
     homeLabel: "Salad Bowl: back to the start screen",
     quitLogoLabel: "Salad Bowl: quit to the start screen",
     quitLabel: "Quit",
-    soundLabel: (on: boolean) => `SFX: ${on ? "On" : "Off"}`,
+    // Its speaker icon (and aria-pressed) say whether sound is on.
+    soundLabel: "SFX",
   },
   gameplay: {
     gotItButton: "Got it!",
