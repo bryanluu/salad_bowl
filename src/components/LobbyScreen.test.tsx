@@ -70,12 +70,32 @@ afterEach(() => {
 })
 
 describe("LobbyScreen", () => {
-  it("says the room is being set up, without checking for prompts", () => {
+  it("says the room is being set up, in the ready lobby's layout, without checking for prompts", () => {
     renderLobby({ status: "creating" })
 
     expect(screen.getByText(copy.wordEntry.room.creating)).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /^Start game/ })).not.toBeInTheDocument()
+    // Everything the ready lobby has, so nothing moves when it's ready, but
+    // nothing works yet: My prompts and Start game wait for the room.
+    expect(screen.getByRole("tab", { name: copy.lobby.tabs.join })).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("tab", { name: copy.lobby.tabs.own })).toBeDisabled()
+    expect(screen.getByText(copy.wordEntry.room.codeLabel)).toBeInTheDocument()
+    expect(startButton()).toBeDisabled()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("offers Cancel game, while the room is set up and once it's ready", () => {
+    const onCancel = vi.fn()
+    const creating = renderWithSound(
+      <LobbyScreen room={{ status: "creating" }} onStart={vi.fn()} onAddHere={vi.fn()} onCancel={onCancel} />,
+    )
+    fireEvent.click(screen.getByRole("button", { name: copy.lobby.cancelButton }))
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    creating.unmount()
+
+    serverWith(3)
+    renderWithSound(<LobbyScreen room={readyRoom} onStart={vi.fn()} onAddHere={vi.fn()} onCancel={onCancel} />)
+    fireEvent.click(screen.getByRole("button", { name: copy.lobby.cancelButton }))
+    expect(onCancel).toHaveBeenCalledTimes(2)
   })
 
   it("shows the room and how many prompts are in", async () => {
@@ -85,6 +105,9 @@ describe("LobbyScreen", () => {
     expect(screen.getByText("ABCD")).toBeInTheDocument()
     expect(screen.getByText(copy.lobby.checking)).toBeInTheDocument()
     expect(startButton()).toBeDisabled()
+    // Until the count is in, it looks short (white), not green.
+    expect(startButton()).toHaveTextContent(copy.lobby.startAnywayButton)
+    expect(startButton()).toHaveClass("btn--outline")
     expect(await screen.findByText(copy.lobby.count(7, 20))).toBeInTheDocument()
     expect(startButton()).toBeEnabled()
   })

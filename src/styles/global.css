@@ -1038,6 +1038,17 @@ a.footer__logo {
   font-weight: 700;
 }
 
+/* While the room is set up: its place kept, nothing shown. */
+.lobby__count--waiting {
+  visibility: hidden;
+}
+
+/* Once the room is ready, the count fades in where it was kept. Only on the
+   ready lobby's first render: later counts just change. */
+.lobby__count:not(.lobby__count--waiting) {
+  animation: fade-in var(--duration-appear) var(--ease-standard);
+}
+
 .lobby__tabs {
   display: flex;
   flex-direction: column;
@@ -1667,6 +1678,73 @@ a.footer__logo {
   border-radius: var(--radius-sm);
   overflow: hidden;
   line-height: 0;
+}
+
+/* Where the QR code will be, while the room is set up: a spinner and a
+   line on a white tile of the same size (set inline from qrSize). */
+.room-panel__qr--loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  /* The inline size is the code's; the tile's border goes outside it, as
+     around the code. */
+  box-sizing: content-box;
+  background: var(--color-surface);
+  /* The tile sets 0, to fit the code's SVG snugly. */
+  line-height: normal;
+}
+
+.room-panel__loading {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+/* The code's button, blank until there's a code. */
+.room-panel__copy--loading {
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+/* The QR code and code fade in over their placeholders once the room is
+   ready (each is a new element then, so this runs once). */
+.room-panel__qr:not(.room-panel__qr--loading),
+.room-panel__copy:not(.room-panel__copy--loading) {
+  animation: fade-in var(--duration-appear) var(--ease-standard);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.room-panel__code--blank {
+  visibility: hidden;
+}
+
+/* A ring that turns, for something on its way. */
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Slower with reduced motion: it still shows something is happening. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
 }
 
 .room-panel__message {

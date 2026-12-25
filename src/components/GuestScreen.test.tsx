@@ -399,6 +399,8 @@ describe("GuestScreen", () => {
       await screen.findByRole("heading", { name: title })
 
       expect(screen.getByRole("button", { name: copy.guest.returnButton })).toHaveClass("btn--secondary")
+      // Another code is the main way forward here, so Join is solid.
+      expect(screen.getByRole("button", { name: copy.joinCode.button })).toHaveClass("btn--primary")
     })
 
     it("offers it when the server can't be reached too", async () => {

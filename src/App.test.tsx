@@ -693,10 +693,37 @@ describe("App rooms", () => {
 
     click(copy.footer.quitLabel)
 
+    // The lobby's own question: no progress, just the room and its prompts.
+    expect(window.confirm).toHaveBeenCalledExactlyOnceWith(copy.lobby.cancelConfirm)
     expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
     expect(loadLobby()).toBeNull()
     const closes = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/close"))
     expect(closes).toHaveLength(1)
+  })
+
+  it("closes the room on the lobby's Cancel game, like Quit", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    phonesServer(3, [])
+    await openLobby(3)
+
+    click(copy.lobby.cancelButton)
+
+    expect(window.confirm).toHaveBeenCalledExactlyOnceWith(copy.lobby.cancelConfirm)
+    expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
+    expect(loadLobby()).toBeNull()
+    const closes = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/close"))
+    expect(closes).toHaveLength(1)
+  })
+
+  it("stays in the lobby when Cancel game isn't confirmed", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false)
+    phonesServer(3, [])
+    await openLobby(3)
+
+    click(copy.lobby.cancelButton)
+
+    expect(screen.getByRole("heading", { name: copy.lobby.title })).toBeInTheDocument()
+    expect(loadLobby()).not.toBeNull()
   })
 
   it("falls back to word entry when the room can't be set up", async () => {

@@ -50,14 +50,37 @@ function CopyCode({ code }: { code: string }) {
   )
 }
 
+// The QR code's size, and its loading placeholder's.
+const qrSize = 160
+
 // The room's QR code and code, or why there's no room.
 function RoomPanel({ state }: { state: RoomState }) {
   if (state.status === "off") return null
+  // While the room is set up: the ready panel's layout, with a spinner for
+  // the QR code and a blank code, so nothing moves when they arrive.
+  if (state.status === "creating") {
+    return (
+      <div className="room">
+        <div className="room-panel room-panel--ready" role="status">
+          <div className="room-panel__qr room-panel__qr--loading" style={{ width: qrSize, height: qrSize }}>
+            <span className="spinner" aria-hidden="true" />
+            <p className="room-panel__loading">{copy.wordEntry.room.creating}</p>
+          </div>
+          <p className="room-panel__label">{copy.wordEntry.room.codeLabel}</p>
+          <div className="btn btn--secondary room-panel__copy room-panel__copy--loading" aria-hidden="true">
+            {/* Hidden letters, so the blank button is as tall as with a code. */}
+            <span className="room-panel__code room-panel__code--blank">XXXX</span>
+            <Copy size={iconSize} />
+          </div>
+        </div>
+        <p className="room__hint">{copy.wordEntry.room.help}</p>
+      </div>
+    )
+  }
   if (state.status !== "ready") {
     return (
       <div className="room-panel" role="status">
         <p className="room-panel__message">
-          {state.status === "creating" && copy.wordEntry.room.creating}
           {state.status === "failed" && (
             state.reason === "code-in-use" ? copy.wordEntry.room.codeTaken
               : state.reason === "given-up" ? copy.wordEntry.room.givenUp
@@ -75,7 +98,7 @@ function RoomPanel({ state }: { state: RoomState }) {
         <div className="room-panel__qr">
           <QRCodeSVG
             value={url}
-            size={160}
+            size={qrSize}
             marginSize={2}
             title={copy.wordEntry.room.qrLabel(state.room.code)}
             role="img"

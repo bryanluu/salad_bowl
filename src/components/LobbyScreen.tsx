@@ -85,7 +85,9 @@ const tabs: Tab[] = ["join", "own"]
 // scan the host's screen, so the host's prompts mustn't show beside the QR
 // code. Follows the ARIA tabs pattern: arrow keys move between tabs.
 // https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
-function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" } } & Omit<OwnPromptsProps, "code">) {
+// While the room is set up (creating), the same tabs, so nothing moves when
+// it's ready: My prompts waits for the room.
+function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" | "creating" } } & Omit<OwnPromptsProps, "code">) {
   const [tab, setTab] = useState<Tab>("join")
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ join: null, own: null })
 
@@ -120,6 +122,7 @@ function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" 
             aria-selected={tab === name}
             aria-controls={`lobby-panel-${name}`}
             tabIndex={tab === name ? 0 : -1}
+            disabled={name === "own" && room.status !== "ready"}
             onClick={() => select(name)}
             onKeyDown={handleKeyDown}
           >
@@ -141,7 +144,7 @@ function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" 
         {/* Loads with the lobby, so the tab is ready when the host opens
             it, and stays mounted while hidden, so switching tabs can't drop
             a save on its way. */}
-        <OwnPrompts code={room.room.code} {...ownProps} />
+        {room.status === "ready" && <OwnPrompts code={room.room.code} {...ownProps} />}
       </div>
     </div>
   )
@@ -179,6 +182,10 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
   // Starting now means random prompts for the rest, so it looks and reads
   // differently from starting with a full bowl.
   const short = info !== null && info.wordCount < info.wordLimit
+  // Until the first count comes back, show the short look: a new room is
+  // almost always short, so the button doesn't flash green first, and it
+  // only turns green when the bowl really is full.
+  const looksShort = info === null || short
 
   async function handleStart() {
     if (info === null || ownPending) return
@@ -217,16 +224,16 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
       {startFailed && <p className="lobby__error" id="lobby-start-failed" role="alert">{copy.lobby.startFailed}</p>}
 
       {/* A new button when the style changes (key), so it doesn't fade
-          from green to white when the first count comes back short. */}
+          between white and green. */}
       <button
-        key={short ? "anyway" : "start"}
-        className={short ? "btn btn--outline" : "btn btn--primary"}
+        key={looksShort ? "anyway" : "start"}
+        className={looksShort ? "btn btn--outline" : "btn btn--primary"}
         type="button"
         disabled={info === null || ownPending || starting}
         aria-describedby={ownPending ? "lobby-saving-own" : undefined}
         onClick={handleStart}
       >
-        {starting ? copy.lobby.starting : short ? copy.lobby.startAnywayButton : copy.lobby.startButton}
+        {starting ? copy.lobby.starting : looksShort ? copy.lobby.startAnywayButton : copy.lobby.startButton}
       </button>
 
       {/* Only once Start game has failed, or when no count has ever come
@@ -243,6 +250,23 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
         </button>
         <p className="screen__hint lobby__note" id="lobby-add-here-note">{copy.lobby.addHereNote}</p>
       </>}
+    </>
+  )
+}
+
+// The lobby while its room is set up: the ready lobby's layout, still
+// checking, with Start game not yet available.
+function PendingLobby({ room }: { room: RoomState & { status: "creating" } }) {
+  return (
+    <>
+      <LobbyTabs room={room} onPendingChange={() => { }} onSaved={() => { }} />
+      {/* Not checking yet: there's no room. Hidden, but keeping its place. */}
+      <div className="lobby__count lobby__count--waiting" aria-hidden="true">
+        <p className="lobby__count-number">{copy.lobby.checking}</p>
+      </div>
+      <button className="btn btn--outline" type="button" disabled>
+        {copy.lobby.startAnywayButton}
+      </button>
     </>
   )
 }
@@ -264,7 +288,11 @@ function ReadyLobby({ room, ...startProps }: StartProps & { room: RoomState & { 
 
 // The host's screen while players add prompts from their own phones: the
 // room to join, how many prompts are in so far, and Start game.
-function LobbyScreen({ room, ...startProps }: StartProps & { room: RoomState }) {
+function LobbyScreen({ room, onCancel, ...startProps }: StartProps & {
+  room: RoomState
+  // Gives up on this game: the footer's Quit, confirmation included.
+  onCancel?: () => void
+}) {
   return (
     <section className="screen" aria-labelledby="lobby-title">
       <header className="screen__header">
@@ -275,7 +303,15 @@ function LobbyScreen({ room, ...startProps }: StartProps & { room: RoomState }) 
 
       {room.status === "ready"
         ? <ReadyLobby room={room} {...startProps} />
-        : <RoomPanel state={room} />}
+        : room.status === "creating"
+          ? <PendingLobby room={room} />
+          : <RoomPanel state={room} />}
+
+      {/* Quit is also in the footer, by the logo, but that's easy to miss. */}
+      {onCancel &&
+        <button className="btn btn--danger" type="button" onClick={onCancel}>
+          {copy.lobby.cancelButton}
+        </button>}
     </section>
   )
 }
