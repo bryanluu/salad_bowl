@@ -85,7 +85,9 @@ const tabs: Tab[] = ["join", "own"]
 // scan the host's screen, so the host's prompts mustn't show beside the QR
 // code. Follows the ARIA tabs pattern: arrow keys move between tabs.
 // https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
-function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" } } & Omit<OwnPromptsProps, "code">) {
+// While the room is set up (creating), the same tabs, so nothing moves when
+// it's ready: My prompts waits for the room.
+function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" | "creating" } } & Omit<OwnPromptsProps, "code">) {
   const [tab, setTab] = useState<Tab>("join")
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ join: null, own: null })
 
@@ -120,6 +122,7 @@ function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" 
             aria-selected={tab === name}
             aria-controls={`lobby-panel-${name}`}
             tabIndex={tab === name ? 0 : -1}
+            disabled={name === "own" && room.status !== "ready"}
             onClick={() => select(name)}
             onKeyDown={handleKeyDown}
           >
@@ -141,7 +144,7 @@ function LobbyTabs({ room, ...ownProps }: { room: RoomState & { status: "ready" 
         {/* Loads with the lobby, so the tab is ready when the host opens
             it, and stays mounted while hidden, so switching tabs can't drop
             a save on its way. */}
-        <OwnPrompts code={room.room.code} {...ownProps} />
+        {room.status === "ready" && <OwnPrompts code={room.room.code} {...ownProps} />}
       </div>
     </div>
   )
@@ -251,6 +254,23 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
   )
 }
 
+// The lobby while its room is set up: the ready lobby's layout, still
+// checking, with Start game not yet available.
+function PendingLobby({ room }: { room: RoomState & { status: "creating" } }) {
+  return (
+    <>
+      <LobbyTabs room={room} onPendingChange={() => { }} onSaved={() => { }} />
+      {/* Not checking yet: there's no room. Hidden, but keeping its place. */}
+      <div className="lobby__count lobby__count--waiting" aria-hidden="true">
+        <p className="lobby__count-number">{copy.lobby.checking}</p>
+      </div>
+      <button className="btn btn--outline" type="button" disabled>
+        {copy.lobby.startAnywayButton}
+      </button>
+    </>
+  )
+}
+
 // The lobby once its room exists. Polls the count only then, and stops when
 // the lobby goes away.
 function ReadyLobby({ room, ...startProps }: StartProps & { room: RoomState & { status: "ready" } }) {
@@ -283,7 +303,9 @@ function LobbyScreen({ room, onCancel, ...startProps }: StartProps & {
 
       {room.status === "ready"
         ? <ReadyLobby room={room} {...startProps} />
-        : <RoomPanel state={room} />}
+        : room.status === "creating"
+          ? <PendingLobby room={room} />
+          : <RoomPanel state={room} />}
 
       {/* Quit is also in the footer, by the logo, but that's easy to miss. */}
       {onCancel &&

@@ -70,11 +70,16 @@ afterEach(() => {
 })
 
 describe("LobbyScreen", () => {
-  it("says the room is being set up, without checking for prompts", () => {
+  it("says the room is being set up, in the ready lobby's layout, without checking for prompts", () => {
     renderLobby({ status: "creating" })
 
     expect(screen.getByText(copy.wordEntry.room.creating)).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /^Start game/ })).not.toBeInTheDocument()
+    // Everything the ready lobby has, so nothing moves when it's ready, but
+    // nothing works yet: My prompts and Start game wait for the room.
+    expect(screen.getByRole("tab", { name: copy.lobby.tabs.join })).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("tab", { name: copy.lobby.tabs.own })).toBeDisabled()
+    expect(screen.getByText(copy.wordEntry.room.codeLabel)).toBeInTheDocument()
+    expect(startButton()).toBeDisabled()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
