@@ -46,7 +46,7 @@ export type SoundName = keyof typeof sounds
 // from different places at very different levels: these were set from
 // each file's loudest moment (ffmpeg's ebur128 filter, momentary max),
 // aiming at about -20 LUFS for feedback and -14 for moments, without
-// pushing a peak past -1 dBFS. Tune by ear here; the files stay unchanged.
+// pushing a peak past -1 dBFS. Tune by ear here.
 export const soundLevels: Record<SoundName, number> = {
   tap: 5,
   quit: 0,
@@ -65,9 +65,11 @@ const silenceThreshold = 10 ** (-50 / 20)
 // Kept before the first sound, so its attack isn't cut.
 const leadInSeconds = 0.005
 
-// Where a sound really starts, in seconds: most of the files open with
-// silence (up to a quarter second for the tick), which made them feel
-// late. Playback starts here instead of at 0.
+// Where a sound really starts, in seconds. The files are trimmed to start
+// 5 ms before their sound (see public/sounds/CREDITS.md), but an MP3
+// decoder can add a few ms of silence of its own, and a new file may not
+// be trimmed: playback starts here instead of at 0, so a sound is never
+// late.
 export function soundStart(channels: Float32Array[], sampleRate: number): number {
   let first = Infinity
   for (const samples of channels) {
