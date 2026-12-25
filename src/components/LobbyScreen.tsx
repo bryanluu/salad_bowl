@@ -287,7 +287,7 @@ function LobbyScreen({ room, onCancel, ...startProps }: StartProps & {
 
       {/* Quit is also in the footer, by the logo, but that's easy to miss. */}
       {onCancel &&
-        <button className="btn btn--secondary" type="button" onClick={onCancel}>
+        <button className="btn btn--danger" type="button" onClick={onCancel}>
           {copy.lobby.cancelButton}
         </button>}
     </section>
