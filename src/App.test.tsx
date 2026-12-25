@@ -12,6 +12,7 @@ import {
   type SavedGame,
 } from "./persistence/gameStorage.ts"
 import { renderWithSound } from "./test/renderWithSound.tsx"
+import { answerQuestion, openQuestion } from "./test/dialog.ts"
 import { setFlag } from "./test/flags.ts"
 import { loadLobby, saveLobby } from "./persistence/lobbyStorage.ts"
 
@@ -61,8 +62,6 @@ function click(name: string) {
 describe("App save & resume", () => {
   beforeEach(() => {
     localStorage.clear()
-    // Confirm dialogs are accepted by default; the "decline" test overrides.
-    vi.spyOn(window, "confirm").mockReturnValue(true)
   })
 
   afterEach(() => {
@@ -105,6 +104,7 @@ describe("App save & resume", () => {
 
     click(copy.start.resumeButton) // mid-game now, on team B's curtain
     click(copy.footer.quitLabel)
+    answerQuestion(true)
 
     // Quitting does not clear the save: Resume is back on the start screen.
     expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
@@ -115,10 +115,10 @@ describe("App save & resume", () => {
 
   it("Play with a save, declining the confirm, stays on the start screen with the save intact", () => {
     saveGame(buildSavedGame())
-    vi.spyOn(window, "confirm").mockReturnValue(false)
     renderWithSound(<App />)
 
     click(copy.start.newGameButton)
+    answerQuestion(false, copy.start.replaceSaveConfirm)
 
     expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: copy.start.newGameButton })).toBeInTheDocument()
@@ -130,6 +130,7 @@ describe("App save & resume", () => {
     renderWithSound(<App />)
 
     click(copy.start.newGameButton)
+    answerQuestion(true, copy.start.replaceSaveConfirm)
 
     expect(screen.getByRole("heading", { name: copy.gameSetup.title })).toBeInTheDocument()
     expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
@@ -140,6 +141,7 @@ describe("App save & resume", () => {
     renderWithSound(<App />)
 
     click(copy.start.newGameButton)
+    answerQuestion(true)
     fireEvent.click(screen.getByRole("checkbox", { name: copy.gameSetup.generateAllWordsLabel }))
     click(copy.gameSetup.startButton)
 
@@ -154,12 +156,12 @@ describe("App save & resume", () => {
   it("leaves setup without asking, keeping an older save", () => {
     saveGame(buildSavedGame())
     renderWithSound(<App />)
-    click(copy.start.newGameButton) // confirm accepted → game setup
-    vi.mocked(window.confirm).mockClear()
+    click(copy.start.newGameButton)
+    answerQuestion(true) // → game setup
 
     click(copy.footer.quitLabel)
 
-    expect(window.confirm).not.toHaveBeenCalled()
+    expect(openQuestion()).toBeNull()
     expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
   })
 
@@ -205,7 +207,7 @@ describe("App save & resume", () => {
 
     click(copy.footer.quitLabel)
 
-    expect(window.confirm).not.toHaveBeenCalled()
+    expect(openQuestion()).toBeNull()
     expect(screen.getByRole("heading", { name: copy.start.title })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: copy.start.resumeButton })).not.toBeInTheDocument()
     expect(loadGame()).toBeNull()
@@ -240,17 +242,17 @@ describe("App save & resume", () => {
       setPlaying("turn")
 
       renderWithSound(<App />)
+      answerQuestion(true, copy.start.reloadMidTurnConfirm)
 
-      expect(window.confirm).toHaveBeenCalledWith(copy.start.reloadMidTurnConfirm)
       expect(screen.getByText(copy.gameplay.turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
     })
 
     it("returns to the start screen, with Resume, when declined", () => {
       saveGame(buildSavedGame())
       setPlaying("turn")
-      vi.mocked(window.confirm).mockReturnValue(false)
 
       renderWithSound(<App />)
+      answerQuestion(false, copy.start.reloadMidTurnConfirm)
 
       expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
     })
@@ -261,7 +263,7 @@ describe("App save & resume", () => {
       window.history.replaceState(null, "", "?flags")
       try {
         const { unmount } = renderWithSound(<App />)
-        expect(window.confirm).not.toHaveBeenCalled()
+        expect(openQuestion()).toBeNull()
         unmount()
       } finally {
         window.history.replaceState(null, "", "/")
@@ -269,7 +271,7 @@ describe("App save & resume", () => {
 
       // Back from it: the game waits behind Resume, without asking.
       renderWithSound(<App />)
-      expect(window.confirm).not.toHaveBeenCalled()
+      expect(openQuestion()).toBeNull()
       expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
     })
 
@@ -279,7 +281,7 @@ describe("App save & resume", () => {
 
       renderWithSound(<App />)
 
-      expect(window.confirm).not.toHaveBeenCalled()
+      expect(openQuestion()).toBeNull()
       expect(screen.getByText(copy.gameplay.turnCurtain.readyPrompt(teamB.name))).toBeInTheDocument()
     })
 
@@ -294,7 +296,7 @@ describe("App save & resume", () => {
 
       renderWithSound(<App />)
 
-      expect(window.confirm).not.toHaveBeenCalled()
+      expect(openQuestion()).toBeNull()
       expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
     })
 
@@ -320,12 +322,12 @@ describe("App save & resume", () => {
       const { unmount } = renderWithSound(<App />)
       click(copy.start.resumeButton)
       click(copy.footer.quitLabel)
+      answerQuestion(true)
       unmount()
-      vi.mocked(window.confirm).mockClear()
 
       renderWithSound(<App />)
 
-      expect(window.confirm).not.toHaveBeenCalled()
+      expect(openQuestion()).toBeNull()
       expect(screen.getByRole("button", { name: copy.start.resumeButton })).toBeInTheDocument()
     })
   })
@@ -337,7 +339,7 @@ describe("App save & resume", () => {
     click(copy.start.resumeButton)
     click(copy.footer.quitLabel)
 
-    expect(window.confirm).toHaveBeenLastCalledWith(copy.footer.quitConfirm)
+    expect(screen.getByRole("alertdialog", { name: copy.footer.quitConfirm })).toBeInTheDocument()
   })
 
   it("a new game started after a resume begins fresh, not from the old snapshot", () => {
@@ -350,7 +352,9 @@ describe("App save & resume", () => {
 
     // Quit, then start a new game (accept the replace-save confirm).
     click(copy.footer.quitLabel)
+    answerQuestion(true)
     click(copy.start.newGameButton)
+    answerQuestion(true)
 
     // Setup starts from the defaults: keep the team order, and skip word
     // entry by generating all words, then submit the setup form.
@@ -479,11 +483,11 @@ describe("App rooms", () => {
     })
 
     it("are forgotten once this game is quit", () => {
-      vi.spyOn(window, "confirm").mockReturnValue(true)
       const { unmount } = renderWithSound(<App />)
       startTypingHere()
       addPrompt("Apple")
       click(copy.footer.quitLabel)
+      answerQuestion(true)
       unmount()
 
       renderWithSound(<App />)
@@ -616,13 +620,12 @@ describe("App rooms", () => {
   }
 
   it("fills a short bowl with random prompts and starts", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true)
     phonesServer(3, ["Apple", "Banana", "Cherry"])
     await openLobby(3)
 
     click(copy.lobby.startAnywayButton)
+    answerQuestion(true, copy.lobby.startShortConfirm(3, 20))
 
-    expect(window.confirm).toHaveBeenCalledWith(copy.lobby.startShortConfirm(3, 20))
     expect(await screen.findByText(copy.gameplay.roundCurtain.roundLabel(1))).toBeInTheDocument()
     click(copy.gameplay.roundCurtain.beginButton)
     // The whole bowl: the phones' 3, and 17 random ones.
@@ -634,11 +637,12 @@ describe("App rooms", () => {
     phonesServer(3, [])
     await openLobby(3)
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
-    vi.spyOn(window, "confirm").mockReturnValue(true)
 
     click(copy.lobby.startAnywayButton)
+    answerQuestion(true)
     await screen.findByRole("alert")
     click(copy.lobby.addHereButton)
+    answerQuestion(true, copy.lobby.addHereConfirm)
 
     expect(screen.getByText(copy.wordEntry.room.givenUp)).toBeInTheDocument()
     expect(screen.getByPlaceholderText(copy.wordEntry.placeholder)).toBeEnabled()
@@ -676,25 +680,24 @@ describe("App rooms", () => {
   })
 
   it("forgets the lobby once the game starts", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true)
     phonesServer(3, ["Apple", "Banana", "Cherry"])
     await openLobby(3)
 
     click(copy.lobby.startAnywayButton)
+    answerQuestion(true)
 
     await screen.findByText(copy.gameplay.roundCurtain.roundLabel(1))
     expect(loadLobby()).toBeNull()
   })
 
   it("closes the room and forgets the lobby on Quit", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true)
     phonesServer(3, [])
     await openLobby(3)
 
     click(copy.footer.quitLabel)
 
     // The lobby's own question: no progress, just the room and its prompts.
-    expect(window.confirm).toHaveBeenCalledExactlyOnceWith(copy.lobby.cancelConfirm)
+    answerQuestion(true, copy.lobby.cancelConfirm)
     expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
     expect(loadLobby()).toBeNull()
     const closes = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/close"))
@@ -702,13 +705,12 @@ describe("App rooms", () => {
   })
 
   it("closes the room on the lobby's Cancel game, like Quit", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true)
     phonesServer(3, [])
     await openLobby(3)
 
     click(copy.lobby.cancelButton)
 
-    expect(window.confirm).toHaveBeenCalledExactlyOnceWith(copy.lobby.cancelConfirm)
+    answerQuestion(true, copy.lobby.cancelConfirm)
     expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
     expect(loadLobby()).toBeNull()
     const closes = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/close"))
@@ -716,11 +718,11 @@ describe("App rooms", () => {
   })
 
   it("stays in the lobby when Cancel game isn't confirmed", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false)
     phonesServer(3, [])
     await openLobby(3)
 
     click(copy.lobby.cancelButton)
+    answerQuestion(false, copy.lobby.cancelConfirm)
 
     expect(screen.getByRole("heading", { name: copy.lobby.title })).toBeInTheDocument()
     expect(loadLobby()).not.toBeNull()

@@ -21,6 +21,11 @@ function listWords(words: readonly string[]): string {
 }
 
 export const copy = {
+  // The app's own OK/Cancel dialog (ConfirmDialog).
+  dialog: {
+    ok: "OK",
+    cancel: "Cancel",
+  },
   footer: {
     quitConfirm: "Quit to the start screen? This game is kept: Resume picks it up at the start of this turn.",
     // For quitting before a game has started (setup, word entry): there's no

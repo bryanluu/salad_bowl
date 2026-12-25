@@ -25,6 +25,7 @@ import {
 } from "./persistence/gameStorage.ts"
 import { fillWithGeneratedWords } from "./words/generateWord.ts"
 import { useSoundEffects } from "./hooks/useSoundEffects.tsx"
+import { useConfirm } from "./hooks/useConfirm.tsx"
 import { useRoom, type RoomState } from "./hooks/useRoom.ts"
 import { cameFromStart, roomCodeFromUrl, startUrl } from "./rooms/joinUrl.ts"
 import { closeRoom } from "./rooms/roomsApi.ts"
@@ -189,7 +190,8 @@ function restoreEntry(): { entry: SavedEntry, source: LocalWordSource } | null {
 }
 
 function Game() {
-  const { play, ask } = useSoundEffects()
+  const { play } = useSoundEffects()
+  const { ask } = useConfirm()
   // A lobby from before a reload: the host goes straight back to it.
   const [restoredLobby] = useState(() => flags.phones ? loadLobby() : null)
   // Or prompts typed on this device before a reload: back to typing them.
@@ -264,9 +266,10 @@ function Game() {
   // effect run from asking again.
   const askedAfterReload = useRef(false)
   const resumeAfterReload = useEffectEvent(() => {
-    const again = window.confirm(copy.start.reloadMidTurnConfirm)
-    record("reload-mid-turn", { startAgain: again })
-    if (again) handleResume()
+    ask(copy.start.reloadMidTurnConfirm, "tap", (again) => {
+      record("reload-mid-turn", { startAgain: again })
+      if (again) handleResume()
+    })
   })
   useEffect(function offerResumeAfterReload() {
     if (!reloadedMidTurn || askedAfterReload.current) return

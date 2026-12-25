@@ -5,6 +5,7 @@ import { closeRoom, type RoomCredentials } from "../rooms/roomsApi.ts"
 import type { RoomState } from "../hooks/useRoom.ts"
 import { useRoomCount, type RoomCount } from "../hooks/useRoomCount.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
+import { useConfirm } from "../hooks/useConfirm.tsx"
 import RoomPanel from "./RoomPanel.tsx"
 import PromptForm from "./PromptForm.tsx"
 
@@ -166,7 +167,8 @@ type StartPanelProps = StartProps & {
 
 // How many prompts are in so far, and Start game.
 function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelProps) {
-  const { play, ask } = useSoundEffects()
+  const { play } = useSoundEffects()
+  const { ask } = useConfirm()
   const { room: info, failed } = count
   const [starting, setStarting] = useState(false)
   const [startFailed, setStartFailed] = useState(false)

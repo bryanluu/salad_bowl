@@ -5,6 +5,7 @@ import "./styles/variables.css"
 import "./styles/global.css"
 import App from "./App.tsx"
 import { SoundProvider } from "./hooks/useSoundEffects.tsx"
+import { ConfirmProvider } from "./hooks/useConfirm.tsx"
 import { installDebug } from "./debug/install.ts"
 import { trackPointer } from "./device.ts"
 
@@ -16,7 +17,9 @@ trackPointer(document.documentElement)
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <SoundProvider>
-      <App />
+      <ConfirmProvider>
+        <App />
+      </ConfirmProvider>
     </SoundProvider>
   </StrictMode>,
 )
