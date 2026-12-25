@@ -119,7 +119,7 @@ button.footer__logo:active {
 }
 
 /* With a mouse, a slight lift, like the footer links. */
-@media (hover: hover) {
+@media (any-hover: hover) {
   a.footer__logo:hover,
   button.footer__logo:hover {
     transform: scale(1.04);
@@ -167,7 +167,7 @@ button.footer__logo:active {
   transition-delay: 0s;
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
   .footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--smile {
     opacity: 0;
     transition-delay: 0s;
@@ -250,7 +250,7 @@ button.footer__logo:active {
   color: var(--color-accent-strong);
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
   .footer__link:hover {
     transform: scale(1.02);
     font-weight: bolder;
@@ -332,10 +332,13 @@ button.footer__logo:active {
 
 /* -------------------------------------------------------------------------
    Hover, press and focus (SB-87)
-   - Hover effects go inside @media (hover: hover): only a mouse or trackpad
-     really hovers. iOS turns a tap into :hover and keeps it until the next
-     tap elsewhere, so there a hover effect would stick.
-     https://developer.mozilla.org/en-US/docs/Web/CSS/@media/hover
+   - Hover effects go inside @media (any-hover: hover): only a mouse or
+     trackpad really hovers. iOS turns a tap into :hover and keeps it until
+     the next tap elsewhere, so on a phone a hover effect would stick.
+     any-hover, not hover: an iPad with a trackpad, or a computer with a
+     touchscreen, counts touch as its main pointer, so (hover: hover) is
+     false there and the mouse would get no hover at all.
+     https://developer.mozilla.org/en-US/docs/Web/CSS/@media/any-hover
    - A press (:active) works everywhere, and is meant to be obvious: the
      control shows its hover look at once, and buttons shrink a little
      (Skip and Got it! grow instead, as they do for the arrow keys). On
@@ -367,7 +370,7 @@ button.footer__logo:active {
   transition-timing-function: var(--ease-standard);
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
   .btn:hover,
   .stepper__btn:hover,
   .checkbox:hover,
@@ -486,7 +489,7 @@ a.footer__logo {
   background: var(--color-bg);
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
   .btn--primary:hover {
     background: var(--color-accent-strong);
   }
@@ -537,7 +540,7 @@ a.footer__logo {
   background: var(--color-accent-soft);
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
   .turn-curtain__continue:hover {
     background: var(--color-accent-soft);
   }
@@ -573,7 +576,7 @@ a.footer__logo {
   box-shadow: 0 0 0 transparent, inset 0 0 0 1px var(--color-accent), inset 0 0 0 transparent;
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
   .btn--primary:hover,
   .btn--secondary:hover,
   .btn--danger:hover,
@@ -644,7 +647,7 @@ a.footer__logo {
   inset: calc((var(--control-size) - var(--tap-target)) / 2 - 1px);
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
   .stepper__btn:hover {
     border-color: var(--color-text-faint);
   }
@@ -733,7 +736,7 @@ a.footer__logo {
   cursor: pointer;
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
   .checkbox:hover {
     border-color: var(--color-text-faint);
   }
@@ -916,7 +919,7 @@ a.footer__logo {
   text-decoration-color: var(--color-text-faint);
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
   .word-list__edit:hover {
     color: var(--color-text);
     text-decoration: underline;
@@ -934,7 +937,7 @@ a.footer__logo {
   color: var(--color-danger);
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
   .word-list__remove:hover {
     color: var(--color-danger);
   }
@@ -1451,7 +1454,7 @@ a.footer__logo {
   transform: scale(1.08);
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
   .turn-controls__side:not(.turn-controls__side--blocked):hover {
     transform: scale(1.08);
   }
