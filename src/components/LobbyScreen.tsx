@@ -179,6 +179,10 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
   // Starting now means random prompts for the rest, so it looks and reads
   // differently from starting with a full bowl.
   const short = info !== null && info.wordCount < info.wordLimit
+  // Until the first count comes back, show the short look: a new room is
+  // almost always short, so the button doesn't flash green first, and it
+  // only turns green when the bowl really is full.
+  const looksShort = info === null || short
 
   async function handleStart() {
     if (info === null || ownPending) return
@@ -217,16 +221,16 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
       {startFailed && <p className="lobby__error" id="lobby-start-failed" role="alert">{copy.lobby.startFailed}</p>}
 
       {/* A new button when the style changes (key), so it doesn't fade
-          from green to white when the first count comes back short. */}
+          between white and green. */}
       <button
-        key={short ? "anyway" : "start"}
-        className={short ? "btn btn--outline" : "btn btn--primary"}
+        key={looksShort ? "anyway" : "start"}
+        className={looksShort ? "btn btn--outline" : "btn btn--primary"}
         type="button"
         disabled={info === null || ownPending || starting}
         aria-describedby={ownPending ? "lobby-saving-own" : undefined}
         onClick={handleStart}
       >
-        {starting ? copy.lobby.starting : short ? copy.lobby.startAnywayButton : copy.lobby.startButton}
+        {starting ? copy.lobby.starting : looksShort ? copy.lobby.startAnywayButton : copy.lobby.startButton}
       </button>
 
       {/* Only once Start game has failed, or when no count has ever come

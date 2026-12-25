@@ -85,6 +85,9 @@ describe("LobbyScreen", () => {
     expect(screen.getByText("ABCD")).toBeInTheDocument()
     expect(screen.getByText(copy.lobby.checking)).toBeInTheDocument()
     expect(startButton()).toBeDisabled()
+    // Until the count is in, it looks short (white), not green.
+    expect(startButton()).toHaveTextContent(copy.lobby.startAnywayButton)
+    expect(startButton()).toHaveClass("btn--outline")
     expect(await screen.findByText(copy.lobby.count(7, 20))).toBeInTheDocument()
     expect(startButton()).toBeEnabled()
   })
