@@ -187,6 +187,7 @@ export const copy = {
       flagsShortcut: "Flags shortcut",
       debug: "Debug mode",
       editInPlace: "Edit in place",
+      rankScores: "Rank the scores",
     },
     descriptions: {
       phones: "Collect prompts from guests' devices, with a room code and QR code.",
@@ -194,6 +195,7 @@ export const copy = {
       flagsShortcut: "Hold the salad bowl logo for 5 seconds to open this page.",
       debug: "Record what happens on this device, for playtests. Players see no difference.",
       editInPlace: "Type prompts at the end of the list, and change one in its own row.",
+      rankScores: "Score tables list teams by score, highest first, instead of in setup's order.",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,
