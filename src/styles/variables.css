@@ -102,6 +102,9 @@
      Longer on touchscreens (below), where the finger hides the press. */
   --delay-release: 0ms;
   --duration-release: 250ms;
+  /* How long the footer logo keeps frowning after Quit (or the logo) is
+     released, so the frown can be seen; then it smiles at once. */
+  --frown-hold: 600ms;
 }
 
 /* Touchscreens: the finger covers the control while it's pressed, so the

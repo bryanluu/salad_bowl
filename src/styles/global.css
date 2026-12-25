@@ -145,26 +145,37 @@ button.footer__logo:active {
   opacity: 0;
 }
 
+/* The faces swap with no fade: a zero-length transition, delayed when
+   leaving the frown so it stays a moment after the press (a finger or the
+   quit dialog would otherwise hide it), and immediate when frowning. */
+.footer__logo .logo {
+  transition: opacity 0s linear var(--frown-hold);
+}
+
 /* During a game the logo quits, so it frowns with Quit: while pressed or
    focused, and on hover where there's a mouse (see Hover, below). :has()
    lets the link (later in the DOM) drive the logo's crossfade. */
 .footer__group:has(.footer__quit:focus-visible, .footer__logo--quits:focus-visible) .logo--smile,
 .footer__group:has(.footer__quit:active, .footer__logo--quits:active) .logo--smile {
   opacity: 0;
+  transition-delay: 0s;
 }
 
 .footer__group:has(.footer__quit:focus-visible, .footer__logo--quits:focus-visible) .logo--frown,
 .footer__group:has(.footer__quit:active, .footer__logo--quits:active) .logo--frown {
   opacity: 1;
+  transition-delay: 0s;
 }
 
 @media (hover: hover) {
   .footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--smile {
     opacity: 0;
+    transition-delay: 0s;
   }
 
   .footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--frown {
     opacity: 1;
+    transition-delay: 0s;
   }
 }
 
