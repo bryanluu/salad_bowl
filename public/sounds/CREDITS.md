@@ -21,6 +21,7 @@ is the original creator, when Pixabay lists one separately from the uploader.
 | `tie.mp3` | Final scores, a tie | Clapping | freesound_community | cloe.king (Freesound) | [clapping-6474](https://pixabay.com/sound-effects/clapping-6474/) |
 | `bump.mp3` | Skipping the last prompt, which isn't allowed | Thump | freesound_community | Macif (Freesound) | [thump-105302](https://pixabay.com/sound-effects/thump-105302/) |
 | `press.mp3` | Small changes: steppers, switches, prompts, the first of two presses | Made from `tap.mp3` (bubble_pop_1, above) | | | |
+| `cancel.mp3` | A dialog answered Cancel | Made from `tap.mp3` (bubble_pop_1, above) | | | |
 | `win.mp3` | Prompt won | bell1 | u_3ay6aijdt2 | | [bell1-445873](https://pixabay.com/sound-effects/bell1-445873/) |
 
 ## Trimming
@@ -35,6 +36,8 @@ it's played and the files stay small (665 KB in all before, 151 KB after):
 - `bump.mp3` was trimmed earlier, from its first 0.15 s.
 - `press.mp3` is `tap.mp3` raised in pitch and 6 dB quieter, for a lighter
   pop: `ffmpeg -i tap.mp3 -af "asetrate=44100*1.4,aresample=44100,volume=-6dB" -c:a libmp3lame -q:a 2 press.mp3`.
+- `cancel.mp3` is `tap.mp3` lowered in pitch and 3 dB quieter, for a softer
+  pop: `ffmpeg -i tap.mp3 -af "asetrate=44100*0.75,aresample=44100,volume=-3dB" -c:a libmp3lame -q:a 2 cancel.mp3`.
 - Re-encoded with LAME (`-c:a libmp3lame -q:a 2`), at each file's own sample
   rate and channels. For example, for `win.mp3`:
 

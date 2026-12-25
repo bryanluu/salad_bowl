@@ -189,7 +189,7 @@ function restoreEntry(): { entry: SavedEntry, source: LocalWordSource } | null {
 }
 
 function Game() {
-  const { play, askAfterSound } = useSoundEffects()
+  const { play, ask } = useSoundEffects()
   // A lobby from before a reload: the host goes straight back to it.
   const [restoredLobby] = useState(() => flags.phones ? loadLobby() : null)
   // Or prompts typed on this device before a reload: back to typing them.
@@ -326,8 +326,7 @@ function Game() {
       startNewGame()
     }
     if (!savedGame) return startFresh()
-    // The start screen has just played the button's tap.
-    askAfterSound(copy.start.replaceSaveConfirm, (replace) => {
+    ask(copy.start.replaceSaveConfirm, "tap", (replace) => {
       if (replace) startFresh()
       else record("play", { replacedSave: false })
     })
@@ -466,13 +465,10 @@ function Game() {
     const message = lobbyShowing
       ? copy.lobby.cancelConfirm
       : canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
-    // When it asks: a tap on the press, played out before the dialog blocks
-    // the page, and the quit sound once it's confirmed.
-    play("tap")
-    askAfterSound(message, (quit) => {
+    // When it asks, the quit sound comes once it's confirmed.
+    ask(message, "quit", (quit) => {
       record("quit", { screen: activeScreen, confirmed: quit })
       if (!quit) return
-      play("quit")
       // Nobody can come back to this lobby, so stop guests adding to it.
       if (inLobby) {
         closeRoom(room.room).catch((error: unknown) => console.warn("Could not close the room:", error))

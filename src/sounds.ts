@@ -11,11 +11,13 @@ import { assetUrl } from "./assets.ts"
 //               "Begin", TurnCurtain "Go", scoreboard "Continue" /
 //               "New game" — and the mute toggle's "on" confirmation blip
 //   press       a lighter tap, for small changes: setup's steppers and
-//               switches, editing or removing a prompt, and the first
-//               press of TurnCurtain's press-twice button
+//               switches, editing or removing a prompt, the first press
+//               of TurnCurtain's press-twice button, and any press that
+//               opens a dialog (see ask in useSoundEffects.tsx)
+//   cancel      a lower tap, for a dialog answered Cancel
 //   quit        the footer quit button and logo (deliberately distinct,
 //               lower-key): on the press when it leaves at once, or once
-//               the dialog is confirmed, after a tap on the press
+//               its dialog is confirmed
 //   win         a word is won               — GameplayScreen.winWord
 //   skip        a word is skipped           — GameplayScreen.skipWord
 //   tick        a beat at the start of every turn (startTurn/startRound),
@@ -32,6 +34,7 @@ import { assetUrl } from "./assets.ts"
 export const sounds = {
   tap: assetUrl("sounds/tap.mp3"),
   press: assetUrl("sounds/press.mp3"),
+  cancel: assetUrl("sounds/cancel.mp3"),
   quit: assetUrl("sounds/quit.mp3"),
   win: assetUrl("sounds/win.mp3"),
   skip: assetUrl("sounds/skip.mp3"),
@@ -56,6 +59,7 @@ export type SoundName = keyof typeof sounds
 export const soundLevels: Record<SoundName, number> = {
   tap: 5,
   press: 5,
+  cancel: 5,
   quit: 0,
   win: -2,
   skip: 4,

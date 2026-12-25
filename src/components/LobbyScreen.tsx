@@ -166,7 +166,7 @@ type StartPanelProps = StartProps & {
 
 // How many prompts are in so far, and Start game.
 function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelProps) {
-  const { play, askAfterSound } = useSoundEffects()
+  const { play, ask } = useSoundEffects()
   const { room: info, failed } = count
   const [starting, setStarting] = useState(false)
   const [startFailed, setStartFailed] = useState(false)
@@ -189,17 +189,16 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
 
   function handleStart() {
     if (info === null || ownPending) return
-    // The tap first: a dialog would hold it back until it closed.
-    play("tap")
     // The count can be up to one poll old. Close enough for the question:
     // the game gets whatever the room holds once it's closed, and random
     // prompts fill the rest.
     if (info.wordCount < info.wordLimit) {
-      askAfterSound(copy.lobby.startShortConfirm(info.wordCount, info.wordLimit), (start) => {
+      ask(copy.lobby.startShortConfirm(info.wordCount, info.wordLimit), "tap", (start) => {
         if (start) void startGame()
       })
       return
     }
+    play("tap")
     void startGame()
   }
 
@@ -252,10 +251,7 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
           className="btn btn--secondary"
           type="button"
           aria-describedby="lobby-add-here-note"
-          onClick={() => {
-            play("tap")
-            askAfterSound(copy.lobby.addHereConfirm, (yes) => { if (yes) onAddHere() })
-          }}
+          onClick={() => ask(copy.lobby.addHereConfirm, "tap", (yes) => { if (yes) onAddHere() })}
         >
           {copy.lobby.addHereButton}
         </button>

@@ -40,7 +40,9 @@ function StartScreen({ onStart, onResume, canJoin = false, onJoin }: StartScreen
         {onResume ?
           <>
             <button className="btn btn--primary" onClick={() => { play("tap"); onResume() }} autoFocus {...quietFocus}>{copy.start.resumeButton}</button>
-            <button className="btn btn--secondary" onClick={() => { play("tap"); onStart() }}>{copy.start.newGameButton}</button>
+            {/* No sound of its own: it asks before replacing the save, with
+                that dialog's sounds (see App's handlePlayFromStart). */}
+            <button className="btn btn--secondary" onClick={onStart}>{copy.start.newGameButton}</button>
           </>
           :
           <button className="btn btn--primary" onClick={() => { play("tap"); onStart() }} autoFocus {...quietFocus}>{playLabel}</button>}
