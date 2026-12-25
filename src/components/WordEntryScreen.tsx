@@ -7,11 +7,11 @@ import { copy } from "../copy/en.ts"
 import { generateNewWord } from "../words/generateWord.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import type { RoomState } from "../hooks/useRoom.ts"
-import { Dice5 } from "lucide-react"
-import { iconSize } from "./iconSize.ts"
 import WordInput from "./WordInput.tsx"
 import WordList from "./WordList.tsx"
 import RoomPanel from "./RoomPanel.tsx"
+import GenerateButton, { type PromptButtonMode } from "./GenerateButton.tsx"
+import { validateWord } from "../validation/validateWord.ts"
 
 type WordEntryScreenProps = {
   config: GameConfig
@@ -30,11 +30,19 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   const [candidateWord, setCandidateWord] = useState("")
   const doneButtonRef = useRef<HTMLButtonElement>(null)
   const wordInputRef = useRef<HTMLInputElement>(null)
-  const addButtonRef = useRef<HTMLButtonElement>(null)
   const generateButtonRef = useRef<HTMLButtonElement>(null)
   // True while the prompt in the field came from Generate, so after adding
   // it, focus goes back to Generate for the next one.
   const addingGenerated = useRef(false)
+  // The prompt Generate last put in the field: while the field still holds
+  // it, Generate's next press adds it.
+  const [generatedWord, setGeneratedWord] = useState<Word | null>(null)
+  const generatedInField = generatedWord !== null && candidateWord === generatedWord
+  // The button under the field: generate, add what it generated, or add
+  // what was typed (only once it could go in).
+  const promptButtonMode: PromptButtonMode =
+    candidateWord === "" ? "generate" : generatedInField ? "add-generated" : "add"
+  const canAddTyped = validateWord(candidateWord, words).ok
   const passButtonRef = useRef<HTMLButtonElement>(null)
   // With hiding on, the phone goes from player to player: these are the
   // prompts the current player added, the only ones they see.
@@ -72,11 +80,17 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
     setCandidateWord(value)
   }
 
+  // The generate button's first press: a random prompt in the field. Its
+  // second adds it (GenerateButton). The button changes to "Add this
+  // prompt", a new element: render it, then give it focus.
   function handleGenerateWord() {
-    play("tap")
-    // + is disabled until the field has a prompt: render it first, then focus it.
-    flushSync(() => setCandidateWord(generateNewWord(words)))
-    addButtonRef.current?.focus()
+    play("press")
+    const word = generateNewWord(words)
+    flushSync(() => {
+      setCandidateWord(word)
+      setGeneratedWord(word)
+    })
+    generateButtonRef.current?.focus()
     addingGenerated.current = true
   }
 
@@ -137,7 +151,6 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
           onAdd={handleAddWord}
           words={words}
           inputRef={wordInputRef}
-          addButtonRef={addButtonRef}
         />}
 
       {/* Guests' phones always show just their own prompts, whatever this
@@ -166,16 +179,13 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
       )}
 
       {count < source.maxWords && !turnFull &&
-        <button
-          className="btn btn--secondary"
-          type="button"
-          ref={generateButtonRef}
-          aria-label={copy.wordEntry.generateButton}
-          onClick={handleGenerateWord}
-          disabled={count >= source.maxWords}
-        >
-          {copy.wordEntry.generateButton} <Dice5 size={iconSize} aria-hidden="true" />
-        </button>}
+        <GenerateButton
+          buttonRef={generateButtonRef}
+          mode={promptButtonMode}
+          onGenerate={handleGenerateWord}
+          onAdd={handleAddWord}
+          disabled={count >= source.maxWords || (promptButtonMode !== "generate" && !canAddTyped)}
+        />}
 
       {/* With hiding on, Done passes the phone until the bowl is full.
           Start game shows once it's full, or all along with hiding off. */}

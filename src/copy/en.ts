@@ -343,6 +343,8 @@ export const copy = {
   },
   wordEntry: {
     addButton: "Add prompt",
+    // The × in the prompt field.
+    clearInputButton: "Clear the field",
     counter: (count: number, total: number) => `${count} of ${total} in the bowl`,
     errors: {
       duplicate: "Already in the bowl.",
@@ -351,6 +353,8 @@ export const copy = {
       "too-many-words": "Too many prompts, please remove some.",
     },
     generateButton: "Generate prompt",
+    // The generate button's second press: it adds the prompt it put in the field.
+    addGeneratedButton: "Add this prompt",
     // Hiding is on, and the phone goes from player to player.
     hiddenWords: "Earlier prompts are hidden 🙈 Yours show here until you tap Done.",
     // The bowl is full, so this player is the last.

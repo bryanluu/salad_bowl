@@ -86,15 +86,44 @@ describe("WordEntryScreen focus", () => {
   const addButton = () => screen.getByRole("button", { name: copy.wordEntry.addButton })
   const generateButton = () => screen.getByRole("button", { name: copy.wordEntry.generateButton })
 
-  it("moves to + after generating, then back to Generate after adding", () => {
+  it("generates a prompt on the first press, and adds it on the second", () => {
     renderScreen({ status: "off" })
 
     fireEvent.click(generateButton())
-    expect(addButton()).toHaveFocus()
+    const generated = (input() as HTMLInputElement).value
+    expect(generated).not.toBe("")
+    const add = screen.getByRole("button", { name: copy.wordEntry.addGeneratedButton })
+    expect(add).toHaveFocus()
 
-    fireEvent.click(addButton())
-    expect(generateButton()).toHaveFocus()
+    fireEvent.click(add)
     expect(screen.getAllByRole("listitem")).toHaveLength(1)
+    expect(screen.getByRole("listitem")).toHaveTextContent(generated)
+    expect(input()).toHaveValue("")
+    // Ready for the next: press, press again.
+    expect(generateButton()).toHaveFocus()
+  })
+
+  it("stops offering to add a generated prompt once it's edited", () => {
+    renderScreen({ status: "off" })
+    fireEvent.click(generateButton())
+
+    fireEvent.change(input(), { target: { value: "Cats" } })
+
+    // It adds what's there now, like any typed prompt.
+    expect(addButton()).toBeEnabled()
+    expect(screen.queryByRole("button", { name: copy.wordEntry.addGeneratedButton })).not.toBeInTheDocument()
+  })
+
+  it("offers to generate again once the field is cleared with ×", () => {
+    renderScreen({ status: "off" })
+    expect(screen.queryByRole("button", { name: copy.wordEntry.clearInputButton })).not.toBeInTheDocument()
+    fireEvent.change(input(), { target: { value: "Cats" } })
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.clearInputButton }))
+
+    expect(input()).toHaveValue("")
+    expect(input()).toHaveFocus()
+    expect(generateButton()).toBeInTheDocument()
   })
 
   it("goes back to the field after adding a typed prompt", () => {
@@ -124,7 +153,7 @@ describe("WordEntryScreen focus", () => {
     renderScreen({ status: "off" }, new LocalWordSource(1))
 
     fireEvent.click(generateButton())
-    fireEvent.click(addButton())
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addGeneratedButton }))
 
     expect(screen.getByRole("button", { name: copy.wordEntry.startButton })).toHaveFocus()
   })
