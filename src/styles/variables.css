@@ -92,4 +92,7 @@
   /* Motion */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --duration-fast: 120ms;
+  /* How long a control takes to fade back after a press, so even a quick
+     tap shows. */
+  --duration-release: 250ms;
 }

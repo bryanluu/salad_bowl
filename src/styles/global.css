@@ -163,6 +163,7 @@ button.footer__logo {
 
 .footer__link:active {
   transform: scale(0.98);
+  background: var(--color-bg);
 }
 
 /* The color says what the link does: Quit is destructive, SFX isn't. */
@@ -262,8 +263,11 @@ button.footer__logo {
      really hovers. iOS turns a tap into :hover and keeps it until the next
      tap elsewhere, so there a hover effect would stick.
      https://developer.mozilla.org/en-US/docs/Web/CSS/@media/hover
-   - Press feedback (:active) works everywhere: buttons shrink a little,
-     text-like controls change color.
+   - A press (:active) works everywhere, and is meant to be obvious: the
+     control shows its hover look at once, and buttons shrink a little
+     (Skip and Got it! grow instead, as they do for the arrow keys). On
+     release it fades back over --duration-release, so even a quick tap
+     shows, then clears.
    - The keyboard gets one focus ring, below.
    - With reduced motion, nothing grows or shrinks (see the end of the
      file); colors still change.
@@ -272,6 +276,41 @@ button.footer__logo {
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* At once on a press, quickly on a mouse's hover, slowly on the way back. */
+.btn,
+.stepper__btn,
+.checkbox,
+.footer__link,
+.word-list__edit,
+.word-list__remove,
+.turn-controls__side {
+  transition-property: color, background-color, border-color, transform;
+  transition-duration: var(--duration-release);
+  transition-timing-function: var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .btn:hover,
+  .stepper__btn:hover,
+  .checkbox:hover,
+  .footer__link:hover,
+  .word-list__edit:hover,
+  .word-list__remove:hover,
+  .turn-controls__side:hover {
+    transition-duration: var(--duration-fast);
+  }
+}
+
+.btn:active,
+.stepper__btn:active,
+.checkbox:active,
+.footer__link:active,
+.word-list__edit:active,
+.word-list__remove:active,
+.turn-controls__side:active {
+  transition-duration: 0s;
 }
 
 /* Every button shows its own press, so iOS's grey tap flash would only
@@ -296,9 +335,6 @@ button,
   font-weight: var(--fw-semibold);
   border-radius: var(--radius-md);
   border: 1px solid transparent;
-  transition: background var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard),
-    transform var(--duration-fast) var(--ease-standard);
 }
 
 .btn:active {
@@ -345,6 +381,28 @@ button,
   color: var(--color-text-muted);
 }
 
+/* Hovered with a mouse, or pressed anywhere. */
+.btn--primary:active {
+  background: var(--color-accent-strong);
+}
+
+.btn--secondary:active {
+  border-color: var(--color-text-faint);
+}
+
+.btn--outline:active {
+  background: var(--color-accent-soft);
+}
+
+.btn--danger:active {
+  background: var(--color-danger-strong);
+}
+
+.btn--icon:active {
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
 @media (hover: hover) {
   .btn--primary:hover {
     background: var(--color-accent-strong);
@@ -388,6 +446,10 @@ button,
 
 /* Only where hovering is real: a phone keeps :hover after a tap, which
    would tint the waiting button as if it had been pressed. */
+.turn-curtain__continue:active {
+  background: var(--color-accent-soft);
+}
+
 @media (hover: hover) {
   .turn-curtain__continue:hover {
     background: var(--color-accent-soft);
@@ -395,7 +457,8 @@ button,
 }
 
 .turn-curtain__continue--armed,
-.turn-curtain__continue--armed:hover {
+.turn-curtain__continue--armed:hover,
+.turn-curtain__continue--armed:active {
   color: #fff;
   background: var(--color-accent);
   border-color: var(--color-accent);
@@ -424,8 +487,6 @@ button,
   background: var(--color-bg);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  transition: border-color var(--duration-fast) var(--ease-standard),
-    transform var(--duration-fast) var(--ease-standard);
 }
 
 .stepper__btn::before {
@@ -443,6 +504,7 @@ button,
 }
 
 .stepper__btn:active {
+  border-color: var(--color-text-faint);
   transform: scale(0.94);
 }
 
@@ -522,9 +584,6 @@ button,
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard),
-    transform var(--duration-fast) var(--ease-standard);
 }
 
 @media (hover: hover) {
@@ -534,6 +593,7 @@ button,
 }
 
 .checkbox:active {
+  border-color: var(--color-text-faint);
   transform: scale(0.9);
 }
 
@@ -705,6 +765,8 @@ button,
 /* Black on hover and while pressed, to show it can be tapped to edit. */
 .word-list__edit:active {
   color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-text-faint);
 }
 
 @media (hover: hover) {
@@ -1235,8 +1297,8 @@ button,
   color: var(--color-text-muted)
 }
 
-/* Held from the keyboard (an arrow key), or hovered with a mouse. A tap
-   shrinks it instead, like any button. The last prompt's blocked Skip
+/* Held from the keyboard (an arrow key), pressed, or hovered with a mouse:
+   it grows, the same for all three. The last prompt's blocked Skip
    doesn't: the card bumps instead. */
 .turn-controls__side--active {
   transform: scale(1.08);
@@ -1249,7 +1311,7 @@ button,
 }
 
 .turn-controls__side:not(.turn-controls__side--blocked):active {
-  transform: scale(0.94);
+  transform: scale(1.08);
 }
 
 /* The swipe card has no knob, so no rail for one: just the two buttons. */
