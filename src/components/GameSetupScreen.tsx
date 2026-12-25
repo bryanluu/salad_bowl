@@ -1,3 +1,4 @@
+import { estimateGame } from "../estimate/gameLength.ts"
 import { useEffect, useState } from "react"
 import Stepper from "./Stepper.tsx"
 import { minPlayersPerTeam, maxPlayersForTeam, splitPlayersEvenly } from "../teams/roster.ts"
@@ -75,6 +76,7 @@ type GameSetupScreenProps = {
 function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScreenProps) {
   const { play } = useSoundEffects()
   const [newConfig, setNewConfig] = useState<GameConfig>({ ...config })
+  const estimate = estimateGame(newConfig.totalPlayers * newConfig.wordsPerPlayer, newConfig.timerSeconds)
   useEffect(function keepSettingsOutsideSetup() {
     onChange?.(newConfig)
   }, [newConfig, onChange])
@@ -261,17 +263,22 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
           />
         </div>
 
-        <div className="field-row">
-          <span className="field-row__label">{copy.gameSetup.timerLabel}</span>
-          <Stepper
-            label={copy.gameSetup.stepperNames.timer}
-            value={newConfig.timerSeconds}
-            min={minTimerSeconds}
-            max={maxTimerSeconds}
-            step={timerStepSeconds}
-            formatValue={(s) => `${s}s`}
-            onChange={(v) => editConfig("timerSeconds", v)}
-          />
+        <div>
+          <div className="field-row">
+            <span className="field-row__label">{copy.gameSetup.timerLabel}</span>
+            <Stepper
+              label={copy.gameSetup.stepperNames.timer}
+              value={newConfig.timerSeconds}
+              min={minTimerSeconds}
+              max={maxTimerSeconds}
+              step={timerStepSeconds}
+              formatValue={(s) => `${s}s`}
+              onChange={(v) => editConfig("timerSeconds", v)}
+            />
+          </div>
+          {/* SB-106: what the timer and the bowl mean in play, at the
+              playtest's pace. */}
+          <p className="field-row__help">{copy.gameSetup.timeEstimate(estimate.promptsPerTurn, estimate.minutes)}</p>
         </div>
 
         <div className="field-row">

@@ -1,3 +1,4 @@
+import { estimateGame } from "../estimate/gameLength.ts"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import GameSetupScreen from "./GameSetupScreen.tsx"
@@ -74,6 +75,13 @@ describe("GameSetupScreen reset", () => {
   function shuffle() {
     return screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel) as HTMLInputElement
   }
+
+  it("estimates a turn's prompts and the game's length under the timer", () => {
+    renderSetup()
+
+    const { promptsPerTurn, minutes } = estimateGame(config.totalPlayers * config.wordsPerPlayer, config.timerSeconds)
+    expect(screen.getByText(copy.gameSetup.timeEstimate(promptsPerTurn, minutes))).toBeInTheDocument()
+  })
 
   it("goes back to the defaults at once, without asking", () => {
     const onSubmit = renderWithDefaults()
