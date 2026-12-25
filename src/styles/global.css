@@ -197,13 +197,12 @@ button.footer__logo:active {
   grid-template-columns: subgrid;
   align-items: center;
   justify-items: start;
-  column-gap: var(--space-1);
+  column-gap: 0.25em;
 }
 
-/* Never wraps, and keeps room for the widest text it can show, in bold (an
-   invisible, zero-height copy of data-widest): a press turns the text
-   bold, and SFX switches between On and Off, without the column changing
-   width. */
+/* Never wraps, and keeps room for its text in bold (an invisible,
+   zero-height copy of data-widest), so a press turns it bold without the
+   column changing width. */
 .footer__label {
   display: flex;
   flex-direction: column;
