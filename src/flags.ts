@@ -7,8 +7,8 @@
 //
 // One browser can override a default, to test a hidden feature on the live
 // site: the flags page (`?flags`) has a switch for each, and a link can carry
-// one (`?flags=phones` on, `?flags=-phones` off). Overrides are kept in
-// localStorage.
+// one (`?flags=phones` on, `?flags=-phones` off), or turn every flag on
+// (`?flags=all`). Overrides are kept in localStorage.
 //
 // Flags only hide UI. The server is public and keeps its own checks.
 // A flag is temporary: once its feature ships, delete the flag and the checks
@@ -70,14 +70,22 @@ function readOverridesAt(key: string, storage: Storage): Partial<Flags> | null {
 }
 
 // Overrides in a link: `?flags=phones,-other` turns phones on and other off.
-// Unknown names are ignored.
+// `all` turns on every flag there is, so a tester's link stays complete as
+// flags come and go; later parts still apply, so `all,-debug` is every flag
+// but debug. Unknown names are ignored.
+const ALL_FLAGS = "all"
+
 function overridesFromUrl(search: string): Partial<Flags> {
   const param = new URLSearchParams(search).get("flags")
   if (param === null) return {}
   const overrides: Partial<Flags> = {}
   for (const part of param.split(",")) {
     const name = part.trim().replace(/^-/, "")
-    if (isFlagName(name)) overrides[name] = !part.trim().startsWith("-")
+    if (name === ALL_FLAGS && !part.trim().startsWith("-")) {
+      for (const flag of flagNames) overrides[flag] = true
+    } else if (isFlagName(name)) {
+      overrides[name] = !part.trim().startsWith("-")
+    }
   }
   return overrides
 }

@@ -22,6 +22,17 @@ describe("readFlags", () => {
     expect(readFlags("", storage, on)).toEqual(off)
   })
 
+  it("turns every flag on with all, and remembers each", () => {
+    const every: Flags = { phones: true, swipeCard: true, flagsShortcut: true, debug: true }
+    const storage = memoryStorage()
+    expect(readFlags("?flags=all", storage, off)).toEqual(every)
+    expect(readFlags("", storage, off)).toEqual(every)
+  })
+
+  it("applies what follows all, so a flag can be left out", () => {
+    expect(readFlags("?flags=all,-debug", memoryStorage(), off)).toEqual({ phones: true, swipeCard: true, flagsShortcut: true, debug: false })
+  })
+
   it("keeps working with a join link's other parameters", () => {
     expect(readFlags("?room=ABCD&flags=phones", memoryStorage(), off)).toEqual(on)
   })

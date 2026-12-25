@@ -115,7 +115,10 @@ ship either.
   <https://bryanluu.github.io/salad_bowl/?flags>, and switch a flag on or off
   for that browser; **Reset to default** goes back to the build's value. The
   choice is kept in `localStorage`. A link can do the same: `?flags=phones`
-  turns it on, `?flags=-phones` off. While a flag is on only that way, join
+  turns it on, `?flags=-phones` off, and `?flags=all` turns on every flag
+  there is (`?flags=all,-debug`: all but one). It's the link to give testers,
+  as it never goes stale when a flag is added; a browser keeps the flags it
+  had when the link was opened, so open it again to pick up new ones. While a flag is on only that way, join
   links and QR codes carry `&flags=phones`, so guests' phones see the join
   page too.
 - **Ship it:** set `VITE_FLAG_PHONES: "on"` in the Pages build
