@@ -418,8 +418,11 @@ a.footer__logo {
   background: var(--color-accent-strong);
 }
 
+/* Plain white buttons tint too, a little more while pressed, so a press is
+   clear on them as well. */
 .btn--secondary:active {
   border-color: var(--color-text-faint);
+  background: color-mix(in srgb, var(--color-border) 60%, var(--color-surface));
 }
 
 .btn--outline:active {
@@ -442,6 +445,12 @@ a.footer__logo {
 
   .btn--secondary:hover {
     border-color: var(--color-text-faint);
+    /* Not --color-bg: on the page's background it would vanish into it. */
+    background: color-mix(in srgb, var(--color-border) 30%, var(--color-surface));
+  }
+
+  .btn--secondary:hover:active {
+    background: color-mix(in srgb, var(--color-border) 60%, var(--color-surface));
   }
 
   .btn--outline:hover {
