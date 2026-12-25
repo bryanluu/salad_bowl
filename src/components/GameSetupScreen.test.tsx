@@ -74,30 +74,20 @@ describe("GameSetupScreen reset", () => {
     return screen.getByLabelText(copy.gameSetup.shuffleTeamOrderLabel) as HTMLInputElement
   }
 
-  it("goes back to the defaults once confirmed", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true)
+  it("goes back to the defaults at once, without asking", () => {
+    vi.spyOn(window, "confirm")
     const onSubmit = renderWithDefaults()
     expect(shuffle().checked).toBe(false)
 
     fireEvent.click(screen.getByRole("button", { name: copy.gameSetup.resetButton }))
 
-    expect(window.confirm).toHaveBeenCalledWith(copy.gameSetup.resetConfirm)
+    expect(window.confirm).not.toHaveBeenCalled()
     expect(shuffle().checked).toBe(true)
     fireEvent.click(startButton())
     expect(onSubmit).toHaveBeenCalledWith(defaults)
   })
 
-  it("keeps the settings when it isn't confirmed", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false)
-    renderWithDefaults()
-
-    fireEvent.click(screen.getByRole("button", { name: copy.gameSetup.resetButton }))
-
-    expect(shuffle().checked).toBe(false)
-  })
-
-  it("can't be pressed, and asks nothing, while the settings are the defaults", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true)
+  it("can't be pressed while the settings are the defaults", () => {
     renderWithSound(<GameSetupScreen config={defaults} onSubmit={vi.fn()} defaults={defaults} />)
     const reset = screen.getByRole("button", { name: copy.gameSetup.resetButton })
     expect(reset).toBeDisabled()
@@ -107,17 +97,14 @@ describe("GameSetupScreen reset", () => {
     expect(reset).toBeEnabled()
     fireEvent.click(shuffle())
     expect(reset).toBeDisabled()
-    expect(window.confirm).not.toHaveBeenCalled()
   })
 
   it("can't be pressed again right after a reset", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true)
     renderWithDefaults()
     const reset = screen.getByRole("button", { name: copy.gameSetup.resetButton })
 
     fireEvent.click(reset)
 
-    expect(window.confirm).toHaveBeenCalledTimes(1)
     expect(reset).toBeDisabled()
   })
 
