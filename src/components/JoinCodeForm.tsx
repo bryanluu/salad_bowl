@@ -20,19 +20,22 @@ type JoinCodeFormProps = {
   buttonFirst?: boolean
   buttonLabel?: string
   autoFocus?: boolean
+  // A solid green Join, where joining is the main way forward (the guest
+  // page's messages). Outline otherwise: see joinButton.
+  solid?: boolean
 }
 
 // A field for the room code the host reads out, for players who can't scan.
 // The guest page then says whether the game exists and is still open.
-function JoinCodeForm({ onJoin, fromStart = false, onCancel, buttonFirst = false, buttonLabel = copy.joinCode.button, autoFocus = false }: JoinCodeFormProps) {
+function JoinCodeForm({ onJoin, fromStart = false, onCancel, buttonFirst = false, buttonLabel = copy.joinCode.button, autoFocus = false, solid = false }: JoinCodeFormProps) {
   const { play } = useSoundEffects()
   const [code, setCode] = useState("")
   const valid = validateRoomCode(code).ok
 
-  // Outline, not solid: on the start screen it sits under Host game, and a
-  // screen has one solid green button.
+  // Outline by default: on the start screen it sits under Host game, and a
+  // screen has one solid green button. Solid where it's the way forward.
   const joinButton = (
-    <button className="btn btn--outline" type="submit" disabled={!valid}>
+    <button className={solid ? "btn btn--primary" : "btn btn--outline"} type="submit" disabled={!valid}>
       {buttonLabel}
     </button>
   )
