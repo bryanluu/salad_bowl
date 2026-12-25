@@ -10,6 +10,9 @@ import { assetUrl } from "./assets.ts"
 //               WordEntry "Done" / "Start game", RoundIntroCurtain
 //               "Begin", TurnCurtain "Go", scoreboard "Continue" /
 //               "New game" — and the mute toggle's "on" confirmation blip
+//   press       a lighter tap, for small changes: setup's steppers and
+//               switches, editing or removing a prompt, and the first
+//               press of TurnCurtain's press-twice button
 //   quit        the footer quit button and logo, on the press (before
 //               any confirm dialog: deliberately distinct, lower-key)
 //   win         a word is won               — GameplayScreen.winWord
@@ -27,6 +30,7 @@ import { assetUrl } from "./assets.ts"
 //               round is won
 export const sounds = {
   tap: assetUrl("sounds/tap.mp3"),
+  press: assetUrl("sounds/press.mp3"),
   quit: assetUrl("sounds/quit.mp3"),
   win: assetUrl("sounds/win.mp3"),
   skip: assetUrl("sounds/skip.mp3"),
@@ -41,14 +45,16 @@ export const sounds = {
 export type SoundName = keyof typeof sounds
 
 // Each sound's volume change, in decibels, so the set sounds even: quick
-// feedback (tap, tick, skip, bump, quit) at one level, the bigger moments
-// (win, round, buzzer, the final scores) a little louder. The files came
+// feedback (tap, tick, skip, bump, quit) at one level, press a little
+// under it (its file is quieter), the bigger moments (win, round, buzzer,
+// the final scores) a little louder. The files came
 // from different places at very different levels: these were set from
 // each file's loudest moment (ffmpeg's ebur128 filter, momentary max),
 // aiming at about -20 LUFS for feedback and -14 for moments, without
 // pushing a peak past -1 dBFS. Tune by ear here.
 export const soundLevels: Record<SoundName, number> = {
   tap: 5,
+  press: 5,
   quit: 0,
   win: -2,
   skip: 4,

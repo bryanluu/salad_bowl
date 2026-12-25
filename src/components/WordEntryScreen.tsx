@@ -81,6 +81,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   }
 
   function handleRemoveWord(word: string) {
+    play("press")
     addingGenerated.current = false
     removeWord(word)
     setTurnWords(turnWords.filter((w) => w !== word))
@@ -101,10 +102,9 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   }
 
   function handleAddWord() {
-    // Deliberately no `tap` here or in handleGenerateWord: these are rapid
-    // config micro-interactions while a player is still drafting their
-    // words, not commit actions — sound-effecting every one would get
-    // noisy fast rather than useful. `tap` is reserved for the Done button.
+    // The light `press`, not `tap`: prompts go in quickly, one after
+    // another, and `tap` is for moving on (Done, Pass).
+    play("press")
     const success = addWord(candidateWord)
     if (success) {
       if (hiding) setTurnWords([...turnWords, candidateWord])

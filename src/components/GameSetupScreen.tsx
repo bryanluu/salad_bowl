@@ -52,6 +52,11 @@ function TeamRow({ team, index, totalPlayers, assignedPlayers, onEditTeam, onSup
 
 // A problem that stops the game from starting, shown under the form. Team
 // problems come first, then the room code's.
+// The settings that are on/off switches.
+type BooleanConfigField = {
+  [K in keyof GameConfig]: GameConfig[K] extends boolean ? K : never
+}[keyof GameConfig]
+
 type SetupProblem =
   | RosterRejection["reason"]
   | RoomCodeRejection["reason"]
@@ -123,6 +128,12 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
   }
 
   // Generic setter for any top-level GameConfig field.
+  // A switch: the same change, with a light sound.
+  function toggleConfig(field: BooleanConfigField, on: boolean) {
+    play("press")
+    editConfig(field, on)
+  }
+
   function editConfig<K extends keyof GameConfig>(field: K, value: GameConfig[K]) {
     setNewConfig(prev => ({ ...prev, [field]: value }))
   }
@@ -232,7 +243,7 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
             className="checkbox"
             type="checkbox"
             checked={newConfig.shuffleTeamOrder}
-            onChange={(e) => editConfig("shuffleTeamOrder", e.target.checked)}
+            onChange={(e) => toggleConfig("shuffleTeamOrder", e.target.checked)}
           />
         </div>
 
@@ -245,7 +256,7 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
             className="checkbox"
             type="checkbox"
             checked={newConfig.generateAllWords}
-            onChange={(e) => editConfig("generateAllWords", e.target.checked)}
+            onChange={(e) => toggleConfig("generateAllWords", e.target.checked)}
           />
         </div>
 
@@ -259,7 +270,7 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
               className="checkbox"
               type="checkbox"
               checked={newConfig.collectWordsFromPhones}
-              onChange={(e) => editConfig("collectWordsFromPhones", e.target.checked)}
+              onChange={(e) => toggleConfig("collectWordsFromPhones", e.target.checked)}
             />
           </div>
         )}
@@ -274,7 +285,7 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
               className="checkbox"
               type="checkbox"
               checked={newConfig.limitWordsPerPhone}
-              onChange={(e) => editConfig("limitWordsPerPhone", e.target.checked)}
+              onChange={(e) => toggleConfig("limitWordsPerPhone", e.target.checked)}
             />
           </div>
         )}
@@ -289,7 +300,7 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
               className="checkbox"
               type="checkbox"
               checked={newConfig.useCustomRoomCode}
-              onChange={(e) => editConfig("useCustomRoomCode", e.target.checked)}
+              onChange={(e) => toggleConfig("useCustomRoomCode", e.target.checked)}
             />
           </div>
         )}
@@ -335,7 +346,7 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
               className="checkbox"
               type="checkbox"
               checked={newConfig.hideWordsDuringEntry}
-              onChange={(e) => editConfig("hideWordsDuringEntry", e.target.checked)}
+              onChange={(e) => toggleConfig("hideWordsDuringEntry", e.target.checked)}
             />
           </div>
         )}

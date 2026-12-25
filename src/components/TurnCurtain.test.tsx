@@ -3,6 +3,7 @@ import { screen, fireEvent, act } from "@testing-library/react"
 import TurnCurtain from "./TurnCurtain.tsx"
 import { copy } from "../copy/en.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
+import { installFakeAudio, unlockAudio } from "../test/fakeAudio.ts"
 
 const { turnCurtain } = copy.gameplay
 
@@ -60,6 +61,23 @@ describe("TurnCurtain", () => {
       act(() => { vi.advanceTimersByTime(500) })
       return { onNext, button: screen.getByRole("button", { name: turnCurtain.goButton(false) }) }
     }
+
+    it("sounds a light press on the first press, and a tap on the second", async () => {
+      const audio = installFakeAudio()
+      try {
+        const { button } = renderCurtain()
+        await unlockAudio()
+
+        fireEvent.click(button, { detail: 1 })
+        expect(audio.plays("press")).toBe(1)
+        expect(audio.plays("tap")).toBe(0)
+
+        fireEvent.click(button, { detail: 2 })
+        expect(audio.plays("tap")).toBe(1)
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
 
     it("asks for another press after the first, and goes on the second", () => {
       const { onNext, button } = renderCurtain()
