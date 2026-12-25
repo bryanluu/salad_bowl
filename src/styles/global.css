@@ -120,17 +120,19 @@ button.footer__logo:active {
 
 /* With a mouse, a slight lift, like the footer links. */
 @media (any-hover: hover) {
-  a.footer__logo:hover,
-  button.footer__logo:hover {
-    transform: scale(1.04);
-    transition-duration: var(--duration-fast);
-    transition-delay: 0s;
-  }
+  :where(:root:not([data-pointer="touch"])) {
+    & a.footer__logo:hover,
+    & button.footer__logo:hover {
+      transform: scale(1.04);
+      transition-duration: var(--duration-fast);
+      transition-delay: 0s;
+    }
 
-  a.footer__logo:hover:active,
-  button.footer__logo:hover:active {
-    transform: scale(0.92);
-    transition-duration: 0s;
+    & a.footer__logo:hover:active,
+    & button.footer__logo:hover:active {
+      transform: scale(0.92);
+      transition-duration: 0s;
+    }
   }
 }
 
@@ -168,14 +170,16 @@ button.footer__logo:active {
 }
 
 @media (any-hover: hover) {
-  .footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--smile {
-    opacity: 0;
-    transition-delay: 0s;
-  }
+  :where(:root:not([data-pointer="touch"])) {
+    .footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--smile {
+      opacity: 0;
+      transition-delay: 0s;
+    }
 
-  .footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--frown {
-    opacity: 1;
-    transition-delay: 0s;
+    .footer__group:has(.footer__quit:hover, .footer__logo--quits:hover) .logo--frown {
+      opacity: 1;
+      transition-delay: 0s;
+    }
   }
 }
 
@@ -251,22 +255,24 @@ button.footer__logo:active {
 }
 
 @media (any-hover: hover) {
-  .footer__link:hover {
-    transform: scale(1.02);
-    font-weight: bolder;
-    background: var(--color-bg);
-  }
+  :where(:root:not([data-pointer="touch"])) {
+    .footer__link:hover {
+      transform: scale(1.02);
+      font-weight: bolder;
+      background: var(--color-bg);
+    }
 
-  .footer__link:hover:active {
-    transform: scale(0.98);
-  }
+    .footer__link:hover:active {
+      transform: scale(0.98);
+    }
 
-  .footer__quit:hover {
-    color: var(--color-danger);
-  }
+    .footer__quit:hover {
+      color: var(--color-danger);
+    }
 
-  .footer__sound:hover {
-    color: var(--color-accent-strong);
+    .footer__sound:hover {
+      color: var(--color-accent-strong);
+    }
   }
 }
 
@@ -339,6 +345,10 @@ button.footer__logo:active {
      touchscreen, counts touch as its main pointer, so (hover: hover) is
      false there and the mouse would get no hover at all.
      https://developer.mozilla.org/en-US/docs/Web/CSS/@media/any-hover
+     Inside, :where(:root:not([data-pointer="touch"])) turns them off once
+     a finger was the last input (trackPointer, src/device.ts), so a tap
+     on an iPad doesn't leave a hover look either. :where() adds no
+     specificity, so the cascade is as before.
    - A press (:active) works everywhere, and is meant to be obvious: the
      control shows its hover look at once, and buttons shrink a little
      (Skip and Got it! grow instead, as they do for the arrow keys). On
@@ -371,15 +381,17 @@ button.footer__logo:active {
 }
 
 @media (any-hover: hover) {
-  .btn:hover,
-  .stepper__btn:hover,
-  .checkbox:hover,
-  .footer__link:hover,
-  .word-list__edit:hover,
-  .word-list__remove:hover,
-  .turn-controls__side:hover {
-    transition-duration: var(--duration-fast);
-    transition-delay: 0s;
+  :where(:root:not([data-pointer="touch"])) {
+    .btn:hover,
+    .stepper__btn:hover,
+    .checkbox:hover,
+    .footer__link:hover,
+    .word-list__edit:hover,
+    .word-list__remove:hover,
+    .turn-controls__side:hover {
+      transition-duration: var(--duration-fast);
+      transition-delay: 0s;
+    }
   }
 }
 
@@ -490,29 +502,31 @@ a.footer__logo {
 }
 
 @media (any-hover: hover) {
-  .btn--primary:hover {
-    background: var(--color-accent-strong);
-  }
+  :where(:root:not([data-pointer="touch"])) {
+    .btn--primary:hover {
+      background: var(--color-accent-strong);
+    }
 
-  .btn--secondary:hover {
-    border-color: var(--color-text-faint);
-  }
+    .btn--secondary:hover {
+      border-color: var(--color-text-faint);
+    }
 
-  .btn--secondary:hover:active {
-    background: color-mix(in srgb, var(--color-border) 35%, var(--color-surface));
-  }
+    .btn--secondary:hover:active {
+      background: color-mix(in srgb, var(--color-border) 35%, var(--color-surface));
+    }
 
-  .btn--outline:hover {
-    background: var(--color-accent-soft);
-  }
+    .btn--outline:hover {
+      background: var(--color-accent-soft);
+    }
 
-  .btn--danger:hover {
-    background: var(--color-danger-strong);
-  }
+    .btn--danger:hover {
+      background: var(--color-danger-strong);
+    }
 
-  .btn--icon:hover {
-    color: var(--color-text);
-    background: var(--color-bg);
+    .btn--icon:hover {
+      color: var(--color-text);
+      background: var(--color-bg);
+    }
   }
 }
 
@@ -541,8 +555,10 @@ a.footer__logo {
 }
 
 @media (any-hover: hover) {
-  .turn-curtain__continue:hover {
-    background: var(--color-accent-soft);
+  :where(:root:not([data-pointer="touch"])) {
+    .turn-curtain__continue:hover {
+      background: var(--color-accent-soft);
+    }
   }
 }
 
@@ -584,16 +600,18 @@ a.footer__logo {
 }
 
 @media (any-hover: hover) {
-  .btn--primary:hover,
-  .btn--secondary:hover,
-  .btn--danger:hover,
-  .turn-curtain__continue:hover,
-  .stepper__btn:hover {
-    box-shadow: var(--shadow-raised), inset 0 0 0 transparent;
-  }
+  :where(:root:not([data-pointer="touch"])) {
+    .btn--primary:hover,
+    .btn--secondary:hover,
+    .btn--danger:hover,
+    .turn-curtain__continue:hover,
+    .stepper__btn:hover {
+      box-shadow: var(--shadow-raised), inset 0 0 0 transparent;
+    }
 
-  .btn--outline:hover {
-    box-shadow: var(--shadow-raised), inset 0 0 0 1px var(--color-accent), inset 0 0 0 transparent;
+    .btn--outline:hover {
+      box-shadow: var(--shadow-raised), inset 0 0 0 1px var(--color-accent), inset 0 0 0 transparent;
+    }
   }
 }
 
@@ -655,8 +673,10 @@ a.footer__logo {
 }
 
 @media (any-hover: hover) {
-  .stepper__btn:hover {
-    border-color: var(--color-text-faint);
+  :where(:root:not([data-pointer="touch"])) {
+    .stepper__btn:hover {
+      border-color: var(--color-text-faint);
+    }
   }
 }
 
@@ -744,8 +764,10 @@ a.footer__logo {
 }
 
 @media (any-hover: hover) {
-  .checkbox:hover {
-    border-color: var(--color-text-faint);
+  :where(:root:not([data-pointer="touch"])) {
+    .checkbox:hover {
+      border-color: var(--color-text-faint);
+    }
   }
 }
 
@@ -927,10 +949,12 @@ a.footer__logo {
 }
 
 @media (any-hover: hover) {
-  .word-list__edit:hover {
-    color: var(--color-text);
-    text-decoration: underline;
-    text-decoration-color: var(--color-text-faint);
+  :where(:root:not([data-pointer="touch"])) {
+    .word-list__edit:hover {
+      color: var(--color-text);
+      text-decoration: underline;
+      text-decoration-color: var(--color-text-faint);
+    }
   }
 }
 
@@ -945,8 +969,10 @@ a.footer__logo {
 }
 
 @media (any-hover: hover) {
-  .word-list__remove:hover {
-    color: var(--color-danger);
+  :where(:root:not([data-pointer="touch"])) {
+    .word-list__remove:hover {
+      color: var(--color-danger);
+    }
   }
 }
 
@@ -1462,8 +1488,10 @@ a.footer__logo {
 }
 
 @media (any-hover: hover) {
-  .turn-controls__side:not(.turn-controls__side--blocked):hover {
-    transform: scale(1.08);
+  :where(:root:not([data-pointer="touch"])) {
+    .turn-controls__side:not(.turn-controls__side--blocked):hover {
+      transform: scale(1.08);
+    }
   }
 }
 
