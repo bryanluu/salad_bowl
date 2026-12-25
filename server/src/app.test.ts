@@ -71,11 +71,11 @@ async function createTestRoom(): Promise<{ code: string; hostToken: string }> {
 const alice = "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed"
 const bob = "9c5b94b1-35ad-49bb-b118-8e8fc24abf80"
 
-function putWords(code: string, phoneId: string, words: unknown) {
+function putWords(code: string, phoneId: string, words: unknown, players?: unknown) {
   return app.request(`/rooms/${code}/phones/${phoneId}/words`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ words }),
+    body: JSON.stringify({ words, players }),
   })
 }
 
@@ -267,6 +267,26 @@ describe("PUT /rooms/:code/phones/:phoneId/words", () => {
 
     expect(put.status).toBe(400)
     expect(await put.json()).toEqual({ error: "too-many-words", phoneWordLimit: 1 })
+  })
+
+  it("allows more prompts from a phone that sends for more players", async () => {
+    const response = await postRoom(JSON.stringify({ wordLimit: 20, phoneWordLimit: 1 }))
+    const { code } = (await response.json()) as { code: string }
+
+    const put = await putWords(code, alice, ["Apple", "Banana"], 2)
+
+    expect(put.status).toBe(200)
+    expect(await put.json()).toEqual({ words: ["Apple", "Banana"] })
+  })
+
+  it("responds with 400 to a players count that isn't a whole number from 1 to 10", async () => {
+    const { code } = await createTestRoom()
+
+    for (const players of [0, 11, 1.5, "2"]) {
+      const put = await putWords(code, alice, ["Apple"], players)
+      expect(put.status).toBe(400)
+      expect(await put.json()).toEqual({ error: "invalid-players" })
+    }
   })
 
   it("responds with 409 over the room's total", async () => {

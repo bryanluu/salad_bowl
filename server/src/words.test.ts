@@ -115,6 +115,22 @@ describe("replacePhoneWords", () => {
     })
   })
 
+  it("allows a share of the per-phone limit for each player a phone sends for", () => {
+    addRoom({ phoneWordLimit: 2 })
+
+    expect(replacePhoneWords(db, "PARTY", alice, ["Apple", "Banana", "Cherry"], Date.now(), 2))
+      .toMatchObject({ ok: true })
+    expect(replacePhoneWords(db, "PARTY", alice, ["Apple", "Banana", "Cherry", "Durian", "Fig"], Date.now(), 2))
+      .toEqual({ ok: false, reason: "too-many-words", phoneWordLimit: 2 })
+  })
+
+  it("still caps a phone sending for several players at the room's total", () => {
+    addRoom({ wordLimit: 3, phoneWordLimit: 2 })
+
+    expect(replacePhoneWords(db, "PARTY", alice, ["Apple", "Banana", "Cherry", "Durian"], Date.now(), 2))
+      .toEqual({ ok: false, reason: "room-full", spaceLeft: 3 })
+  })
+
   it("lets a shared phone send any number up to the room total without a per-phone limit", () => {
     addRoom({ wordLimit: 3 })
 

@@ -9,6 +9,10 @@ import { listPhoneWords, listRoomWords, replacePhoneWords } from "./words.ts"
 // The biggest game the app allows: 30 players with 15 words each.
 const maxWordLimit = 450
 const maxPhoneWordLimit = 15
+// How many players' prompts one phone can send: its own, and those of
+// players without a device (SB-108). Generous, as the room's total is the
+// real cap.
+const maxPlayersPerPhone = 10
 
 // A phone's id is a random UUID it makes once (crypto.randomUUID()). The
 // server only checks the format, so nothing else can sneak into the URL.
@@ -82,7 +86,7 @@ export function createApp(db: DatabaseSync) {
     const phoneId = c.req.param("phoneId")
     if (!phoneIdPattern.test(phoneId)) return c.json({ error: "invalid-phone-id" }, 400)
 
-    const body = await c.req.json<{ words?: unknown } | null>().catch(() => null)
+    const body = await c.req.json<{ words?: unknown; players?: unknown } | null>().catch(() => null)
     const words = body?.words
     if (
       !Array.isArray(words) ||
@@ -92,7 +96,11 @@ export function createApp(db: DatabaseSync) {
       return c.json({ error: "invalid-words" }, 400)
     }
 
-    const result = replacePhoneWords(db, c.req.param("code"), phoneId, words)
+    // Optional: a phone sends 1 player's prompts unless it says otherwise.
+    const players = body?.players ?? 1
+    if (!isIntegerBetween(players, 1, maxPlayersPerPhone)) return c.json({ error: "invalid-players" }, 400)
+
+    const result = replacePhoneWords(db, c.req.param("code"), phoneId, words, Date.now(), players)
     if (result.ok) return c.json({ words: result.words })
     switch (result.reason) {
       case "room-not-found":
