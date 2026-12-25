@@ -249,9 +249,16 @@ button.footer__logo:active {
   color: var(--color-danger);
 }
 
+/* SFX shows what pressing it will do: red while sound is on (it mutes),
+   green while it's off (it turns sound back on). */
 .footer__sound:focus-visible,
 .footer__sound:active {
   color: var(--color-accent-strong);
+}
+
+.footer__sound[aria-pressed="true"]:focus-visible,
+.footer__sound[aria-pressed="true"]:active {
+  color: var(--color-danger);
 }
 
 @media (any-hover: hover) {
@@ -272,6 +279,10 @@ button.footer__logo:active {
 
     .footer__sound:hover {
       color: var(--color-accent-strong);
+    }
+
+    .footer__sound[aria-pressed="true"]:hover {
+      color: var(--color-danger);
     }
   }
 }
