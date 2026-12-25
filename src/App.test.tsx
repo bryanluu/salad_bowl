@@ -469,7 +469,7 @@ describe("App rooms", () => {
     it("stay hidden from the next player after a reload", () => {
       const { unmount } = renderWithSound(<App />)
       startTypingHere()
-      for (const word of ["Apple", "Banana", "Cherry", "Durian", "Elderberry"]) addPrompt(word)
+      for (const word of ["Apple", "Banana", "Cherry"]) addPrompt(word)
       click(copy.wordEntry.passButton)
       addPrompt("Fig")
       const before = counter()
@@ -579,15 +579,15 @@ describe("App rooms", () => {
 
     expect(await screen.findByText("ABCD")).toBeInTheDocument()
     const [, init] = fetchMock.mock.calls[0]
-    // The default game: 4 players with 5 prompts each.
-    expect(JSON.parse(init.body)).toEqual({ wordLimit: 20, phoneWordLimit: 5 })
+    // The default game: 4 players with 3 prompts each.
+    expect(JSON.parse(init.body)).toEqual({ wordLimit: 12, phoneWordLimit: 3 })
   })
 
   it("shows the host the lobby while phones add prompts", async () => {
     fetchMock.mockImplementation((url: string) => Promise.resolve(
       url.endsWith("/rooms")
         ? new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 })
-        : new Response(JSON.stringify({ code: "ABCD", status: "open", wordLimit: 20, phoneWordLimit: 5, wordCount: 3 })),
+        : new Response(JSON.stringify({ code: "ABCD", status: "open", wordLimit: 12, phoneWordLimit: 3, wordCount: 3 })),
     ))
     renderWithSound(<App />)
     click(copy.start.hostButton)
@@ -596,7 +596,7 @@ describe("App rooms", () => {
     click(copy.gameSetup.startButton)
 
     expect(screen.getByRole("heading", { name: copy.lobby.title })).toBeInTheDocument()
-    expect(await screen.findByText(copy.lobby.count(3, 20))).toBeInTheDocument()
+    expect(await screen.findByText(copy.lobby.count(3, 12))).toBeInTheDocument()
     expect(screen.queryByPlaceholderText(copy.wordEntry.placeholder)).not.toBeInTheDocument()
   })
 
@@ -607,7 +607,7 @@ describe("App rooms", () => {
         ? new Response(JSON.stringify({ code: "ABCD", hostToken: "secret" }), { status: 201 })
         : url.endsWith("/close")
           ? new Response(JSON.stringify({ status: "closed", words }))
-          : new Response(JSON.stringify({ code: "ABCD", status: "open", wordLimit: 20, phoneWordLimit: 5, wordCount })),
+          : new Response(JSON.stringify({ code: "ABCD", status: "open", wordLimit: 12, phoneWordLimit: 3, wordCount })),
     ))
   }
 
@@ -616,7 +616,7 @@ describe("App rooms", () => {
     click(copy.start.hostButton)
     expect(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).toBeChecked() // on by default
     click(copy.gameSetup.startButton)
-    await screen.findByText(copy.lobby.count(wordCount, 20))
+    await screen.findByText(copy.lobby.count(wordCount, 12))
   }
 
   it("fills a short bowl with random prompts and starts", async () => {
@@ -624,12 +624,12 @@ describe("App rooms", () => {
     await openLobby(3)
 
     click(copy.lobby.startAnywayButton)
-    answerQuestion(true, copy.lobby.startShortConfirm(3, 20))
+    answerQuestion(true, copy.lobby.startShortConfirm(3, 12))
 
     expect(await screen.findByText(copy.gameplay.roundCurtain.roundLabel(1))).toBeInTheDocument()
     click(copy.gameplay.roundCurtain.beginButton)
-    // The whole bowl: the phones' 3, and 17 random ones.
-    expect(screen.getByText(copy.gameplay.wordsLeft(20))).toBeInTheDocument()
+    // The whole bowl: the phones' 3, and 9 random ones.
+    expect(screen.getByText(copy.gameplay.wordsLeft(12))).toBeInTheDocument()
   })
 
   it("adds prompts on this phone when the host gives up on the room", async () => {
@@ -646,8 +646,8 @@ describe("App rooms", () => {
 
     expect(screen.getByText(copy.wordEntry.room.givenUp)).toBeInTheDocument()
     expect(screen.getByPlaceholderText(copy.wordEntry.placeholder)).toBeEnabled()
-    // The default game hides earlier prompts: player 1 of 4, with 5 each.
-    expect(screen.getByText(copy.wordEntry.turnCounter(0, 5, 0, 20))).toBeInTheDocument()
+    // The default game hides earlier prompts: player 1 of 4, with 3 each.
+    expect(screen.getByText(copy.wordEntry.turnCounter(0, 3, 0, 12))).toBeInTheDocument()
   })
 
   it("comes back to the lobby after a reload", async () => {
@@ -656,7 +656,7 @@ describe("App rooms", () => {
     click(copy.start.hostButton)
     expect(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).toBeChecked() // on by default
     click(copy.gameSetup.startButton)
-    await screen.findByText(copy.lobby.count(3, 20))
+    await screen.findByText(copy.lobby.count(3, 12))
     expect(loadLobby()?.room).toEqual({ code: "ABCD", hostToken: "secret" })
 
     first.unmount()
@@ -664,7 +664,7 @@ describe("App rooms", () => {
 
     expect(screen.getByRole("heading", { name: copy.lobby.title })).toBeInTheDocument()
     expect(screen.getByText("ABCD")).toBeInTheDocument()
-    expect(await screen.findByText(copy.lobby.count(3, 20))).toBeInTheDocument()
+    expect(await screen.findByText(copy.lobby.count(3, 12))).toBeInTheDocument()
     const creates = fetchMock.mock.calls.filter(([url]) => url === "https://api.example/rooms")
     expect(creates).toHaveLength(1)
   })
@@ -746,12 +746,12 @@ describe("App rooms", () => {
     renderWithSound(<App />)
     click(copy.start.hostButton)
     expect(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel)).toBeChecked() // on by default
-    fireEvent.click(screen.getByLabelText(copy.gameSetup.limitWordsPerPhoneLabel(5)))
+    fireEvent.click(screen.getByLabelText(copy.gameSetup.limitWordsPerPhoneLabel(3)))
 
     click(copy.gameSetup.startButton)
 
     expect(await screen.findByText("ABCD")).toBeInTheDocument()
     const [, init] = fetchMock.mock.calls[0]
-    expect(JSON.parse(init.body)).toEqual({ wordLimit: 20 })
+    expect(JSON.parse(init.body)).toEqual({ wordLimit: 12 })
   })
 })
