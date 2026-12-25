@@ -292,6 +292,9 @@ export const copy = {
     // Leaves the lobby the way the footer's Quit does (with its confirmation),
     // where people will look for it.
     cancelButton: "Cancel game",
+    // Leaving the lobby (Cancel game, or the footer's Quit): no game has
+    // started, so all that's lost is the room and the prompts in it.
+    cancelConfirm: "Are you sure? This closes the room, and the prompts in it are discarded.",
     // Gives up on the room: every prompt is added on the host's phone instead.
     addHereButton: `Fill the bowl on ${thisDevice}`,
     addHereConfirm: `Prompts from other devices won't be used. Fill the bowl on ${thisDevice} instead?`,

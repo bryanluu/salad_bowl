@@ -455,7 +455,11 @@ function Game() {
       return
     }
     const canResume = saved !== null
-    const message = canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
+    // The lobby shows while its room is set up, too (see renderScreen).
+    const lobbyShowing = activeScreen === "word-entry" && (room.status === "creating" || room.status === "ready")
+    const message = lobbyShowing
+      ? copy.lobby.cancelConfirm
+      : canResume ? copy.footer.quitConfirm : copy.footer.quitConfirmNoSave
     const quit = window.confirm(message)
     record("quit", { screen: activeScreen, confirmed: quit })
     if (quit) {

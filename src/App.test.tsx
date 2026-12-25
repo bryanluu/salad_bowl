@@ -693,6 +693,8 @@ describe("App rooms", () => {
 
     click(copy.footer.quitLabel)
 
+    // The lobby's own question: no progress, just the room and its prompts.
+    expect(window.confirm).toHaveBeenCalledExactlyOnceWith(copy.lobby.cancelConfirm)
     expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
     expect(loadLobby()).toBeNull()
     const closes = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/close"))
@@ -706,7 +708,7 @@ describe("App rooms", () => {
 
     click(copy.lobby.cancelButton)
 
-    expect(window.confirm).toHaveBeenCalledTimes(1)
+    expect(window.confirm).toHaveBeenCalledExactlyOnceWith(copy.lobby.cancelConfirm)
     expect(screen.getByRole("button", { name: copy.start.hostButton })).toBeInTheDocument()
     expect(loadLobby()).toBeNull()
     const closes = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/close"))
