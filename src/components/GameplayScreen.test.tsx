@@ -523,6 +523,64 @@ describe("GameplayScreen", () => {
       expect(plays("tick")).toBe(3)
     })
 
+    it("ticks twice a second in a turn's last 10 seconds", async () => {
+      const source = buildSource(["Apple", "Banana"])
+      renderWithSound(<GameplayScreen
+        config={buildConfig(30)}
+        source={source}
+        onNewGame={vi.fn()}
+      />)
+      await unlockAudio()
+
+      beginRound()
+      for (let s = 0; s < 19; s++) act(() => { vi.advanceTimersByTime(1000) }) // 11 s left
+      expect(plays("tick")).toBe(20) // the start beat, then once a second
+
+      act(() => { vi.advanceTimersByTime(1000) }) // 10 s left
+      expect(plays("tick")).toBe(21)
+      act(() => { vi.advanceTimersByTime(500) })
+      expect(plays("tick")).toBe(22) // the half-second tick
+
+      act(() => { vi.advanceTimersByTime(500) }) // 9 s left
+      expect(plays("tick")).toBe(23)
+    })
+
+    it("ticks twice a second only in the last third of a short turn", async () => {
+      const source = buildSource(["Apple", "Banana"])
+      renderWithSound(<GameplayScreen
+        config={buildConfig(15)}
+        source={source}
+        onNewGame={vi.fn()}
+      />)
+      await unlockAudio()
+
+      beginRound()
+      for (let s = 0; s < 9; s++) act(() => { vi.advanceTimersByTime(1000) }) // 6 s left
+      act(() => { vi.advanceTimersByTime(500) })
+      expect(plays("tick")).toBe(10) // no half tick yet
+
+      act(() => { vi.advanceTimersByTime(500) }) // 5 s left
+      act(() => { vi.advanceTimersByTime(500) })
+      expect(plays("tick")).toBe(12)
+    })
+
+    it("stops the half-second tick when the turn ends", async () => {
+      const source = buildSource(["Apple"])
+      renderWithSound(<GameplayScreen
+        config={buildConfig(30)}
+        source={source}
+        onNewGame={vi.fn()}
+      />)
+      await unlockAudio()
+
+      beginRound()
+      for (let s = 0; s < 20; s++) act(() => { vi.advanceTimersByTime(1000) }) // 10 s left: a half tick is due
+      const ticks = plays("tick")
+      winCurrentWord() // the only word: the round ends
+      act(() => { vi.advanceTimersByTime(500) })
+      expect(plays("tick")).toBe(ticks)
+    })
+
     it("plays the round sting as the last card is won, not when the scoreboard shows", async () => {
       const source = buildSource(["Apple"])
       renderWithSound(<GameplayScreen

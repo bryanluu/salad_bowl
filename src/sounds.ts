@@ -21,8 +21,9 @@ import { assetUrl } from "./assets.ts"
 //   win         a word is won               — GameplayScreen.winWord
 //   skip        a word is skipped           — GameplayScreen.skipWord
 //   tick        a beat at the start of every turn (startTurn/startRound),
-//               then once per second while a turn is live (see
-//               TICK_LAST_N_SECONDS in GameplayScreen)
+//               then once per second while a turn is live, twice a
+//               second in its last 10 (see TICK_LAST_N_SECONDS and
+//               urgentTickSeconds in GameplayScreen)
 //   buzzer      the turn timer expires      — GameplayScreen.handleTimerExpiry
 //   celebration final scoreboard appears, one winner — ScoreboardScreen
 //   tie         final scoreboard appears, a tie      — ScoreboardScreen
