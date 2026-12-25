@@ -48,4 +48,12 @@ describe("RoundIntroCurtain", () => {
 
     expect(screen.getByRole("button", { name: roundCurtain.beginButton })).toHaveFocus()
   })
+
+  it("wears its round's colour", () => {
+    for (const round of [1, 2, 3] as const) {
+      const { unmount } = renderWithSound(<RoundIntroCurtain round={round} nextTeamName="Red Team" onBegin={vi.fn()} />)
+      expect(screen.getByRole("region")).toHaveAttribute("data-round", String(round))
+      unmount()
+    }
+  })
 })

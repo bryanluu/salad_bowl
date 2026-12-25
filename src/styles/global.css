@@ -895,6 +895,57 @@ a.footer__logo {
    Round curtain (round intro, shown before a round's turns begin)
    ------------------------------------------------------------------------- */
 
+/* A round's colours (variables.css), for anything marked with its
+   data-round: the curtains, the turn screen and the scoreboard between
+   rounds, and the round pill. */
+.round-colour[data-round="1"] {
+  --round-soft: var(--round-1-soft);
+  --round-border: var(--round-1-border);
+  --round-solid: var(--round-1-solid);
+  --round-on-solid: var(--round-1-on-solid);
+}
+
+.round-colour[data-round="2"] {
+  --round-soft: var(--round-2-soft);
+  --round-border: var(--round-2-border);
+  --round-solid: var(--round-2-solid);
+  --round-on-solid: var(--round-2-on-solid);
+}
+
+.round-colour[data-round="3"] {
+  --round-soft: var(--round-3-soft);
+  --round-border: var(--round-3-border);
+  --round-solid: var(--round-3-solid);
+  --round-on-solid: var(--round-3-on-solid);
+}
+
+.screen.round-colour {
+  background: var(--round-soft);
+  border-color: var(--round-border);
+}
+
+/* .badge's own colours come later in this file. */
+.badge.badge--round {
+  color: var(--round-on-solid);
+  background: var(--round-solid);
+  border-color: var(--round-solid);
+  font-weight: var(--fw-semibold);
+}
+
+/* The scoreboard's table is white on a tinted screen, so its rows (a
+   lead's green, a tie's yellow) don't blend into the round's colour. */
+.screen.round-colour .score-table {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+
+/* The prompt card is white on a tinted turn screen, so it stands out.
+   Not while it flashes red or green for a skip or a point. */
+.screen.round-colour .word-card:not(.word-card--skip, .word-card--correct) {
+  background-color: var(--color-surface);
+  border-color: var(--round-border);
+}
+
 .round-curtain {
   align-items: center;
   text-align: center;
@@ -1579,6 +1630,12 @@ a.footer__logo {
   border-bottom: 1px solid var(--color-border);
 }
 
+/* A round's header is a small pill in its colour (.badge--round). */
+.score-table__round {
+  padding: 0.1em 0.6em;
+  font-size: inherit;
+}
+
 .score-table tbody td {
   border-bottom: 1px solid var(--color-border);
 }
@@ -1605,11 +1662,11 @@ a.footer__logo {
 }
 
 .score-table tr.is-tied {
-  background: var(--color-warning-soft);
+  background: var(--color-tie-soft);
 }
 
 .score-table tr.is-tied td {
-  color: var(--color-warning-strong);
+  color: var(--color-text);
 }
 
 /* -------------------------------------------------------------------------

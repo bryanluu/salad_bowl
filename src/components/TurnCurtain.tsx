@@ -77,7 +77,7 @@ function TurnCurtain({ correctCount, nextTeamName, round, roundEnded, onNext }: 
     : copy.gameplay.turnCurtain.goButton(roundEnded)
 
   return (
-    <section className="screen turn-curtain" aria-labelledby="turn-curtain-title">
+    <section className="screen turn-curtain round-colour" data-round={round} aria-labelledby="turn-curtain-title">
       <h1 className="turn-curtain__title" id="turn-curtain-title">
         {roundEnded ?
           copy.gameplay.turnCurtain.roundOverLabel(round)

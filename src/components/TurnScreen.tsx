@@ -371,7 +371,8 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
 
   return (
     <section
-      className={swipeCard ? "screen turn-stage turn-stage--swipe" : "screen turn-stage"}
+      className={swipeCard ? "screen turn-stage turn-stage--swipe round-colour" : "screen turn-stage round-colour"}
+      data-round={round}
       aria-label={copy.gameplay.title}
       // Handlers live on the whole screen, so a drag keeps going when the
       // finger leaves the card. With the knob, a drag can also start
@@ -385,7 +386,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
       onPointerLeave={swipeCard ? releaseCard : releaseKnob}
     >
       <div className="turn-meta">
-        <span className="badge">{copy.gameplay.roundLabel(round, copy.gameplay.round[round].label)}</span>
+        <span className="badge badge--round">{copy.gameplay.roundLabel(round, copy.gameplay.round[round].label)}</span>
         {/* Deliberately not an aria-live region: this updates every second,
             and a live region would re-announce the countdown to screen
             reader users every tick, which is disruptive rather than
