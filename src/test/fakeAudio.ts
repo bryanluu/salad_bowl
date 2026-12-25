@@ -75,7 +75,12 @@ export function installFakeAudio(): FakeAudio {
     state: AudioContextState = "suspended"
     currentTime = 0
     destination = {}
-    resume = vi.fn(async () => { this.state = "running" })
+    listeners: (() => void)[] = []
+    resume = vi.fn(async () => {
+      this.state = "running"
+      this.listeners.forEach((listener) => listener())
+    })
+    addEventListener(_type: "statechange", listener: () => void) { this.listeners.push(listener) }
     close = vi.fn(async () => { this.state = "closed" })
     constructor() { audio.contexts.push(this) }
     createBufferSource() { return new FakeSource(audio) }

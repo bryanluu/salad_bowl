@@ -51,7 +51,16 @@ type LoadedSound = { buffer: AudioBuffer, offset: number, gain: number }
 // A sound that couldn't be loaded, and why: warned about when it's played.
 type FailedSound = { reason: string }
 // One sound playing now, so it can be faded out.
-type Voice = { source: AudioBufferSourceNode, gain: GainNode }
+// queuedAt: when it was played while audio was paused (performance.now()),
+// so it waits for audio to come back; null once it's sounding.
+type Voice = { source: AudioBufferSourceNode, gain: GainNode, queuedAt: number | null }
+
+// A sound that waited longer than this for paused audio is dropped when
+// audio comes back, not played late: on iOS a dialog or a call pauses
+// audio, and the sounds played meanwhile came out at the next press, out of
+// place (a stray tick). A press's own sound waits only for the resume it
+// started, a few ms.
+const staleAfterMs = 250
 
 // How long a sound takes to fade out when stopped or restarted, rather than
 // cutting off with a click.
@@ -139,6 +148,19 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   }, [loaded, failed])
 
   useEffect(function wakeAudioOnEveryGesture() {
+    function dropStaleSounds() {
+      if (contextRef.current?.state !== "running") return
+      const now = performance.now()
+      for (const [name, voice] of voices) {
+        if (voice.queuedAt === null) continue
+        if (now - voice.queuedAt > staleAfterMs) {
+          voices.delete(name)
+          voice.source.stop()
+        } else {
+          voice.queuedAt = null
+        }
+      }
+    }
     function wake() {
       unlockedRef.current = true
       if (typeof AudioContext === "undefined") return
@@ -147,6 +169,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
         // "interactive": the shortest delay the device offers.
         context = new AudioContext({ latencyHint: "interactive" })
         contextRef.current = context
+        context.addEventListener("statechange", dropStaleSounds)
       }
       // Suspended before the first gesture, and by iOS after the app was
       // in the background ("interrupted"). Resuming inside the gesture is
@@ -164,7 +187,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("pointerdown", wake, true)
       window.removeEventListener("keydown", wake, true)
     }
-  }, [])
+  }, [voices])
 
   const fadeOut = useCallback(function fadeOutVoice(name: SoundName) {
     const voice = voices.get(name)
@@ -206,13 +229,14 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     const gain = context.createGain()
     gain.gain.value = sound.gain
     source.connect(gain).connect(context.destination)
-    const voice = { source, gain }
+    const paused = context.state !== "running"
+    const voice: Voice = { source, gain, queuedAt: paused ? performance.now() : null }
     source.onended = () => {
       if (voices.get(name) === voice) voices.delete(name)
     }
     voices.set(name, voice)
     // A dialog or a call can suspend audio without a press to wake it.
-    if (context.state !== "running") context.resume().catch(() => { })
+    if (paused) context.resume().catch(() => { })
     source.start(0, sound.offset)
     playingUntilRef.current = Math.max(playingUntilRef.current,
       performance.now() + (sound.buffer.duration - sound.offset) * 1000)

@@ -276,6 +276,39 @@ describe("useSoundEffects", () => {
     expect(started()).toHaveLength(1)
   })
 
+  describe("while audio is paused (iOS, after a dialog or a call)", () => {
+    async function pausedAudio() {
+      await renderLoaded()
+      gesture()
+      await act(async () => { await Promise.resolve() })
+      context().state = "suspended"
+    }
+
+    it("drops a sound that waited too long, instead of playing it late", async () => {
+      await pausedAudio()
+      const now = vi.spyOn(performance, "now").mockReturnValue(1000)
+      // iOS refuses to resume outside a press: audio stays paused.
+      context().resume.mockImplementationOnce(async () => { })
+      play("tick") // a tick in a paused turn: it waits for audio
+
+      now.mockReturnValue(1300)
+      await act(async () => { gesture(); await Promise.resolve() })
+
+      expect(started()[0].stoppedAt).not.toBeNull()
+    })
+
+    it("plays a sound once audio comes back right away", async () => {
+      await pausedAudio()
+      const now = vi.spyOn(performance, "now").mockReturnValue(1000)
+      play("tap") // the press that wakes audio
+
+      now.mockReturnValue(1020)
+      await act(async () => { await Promise.resolve() })
+
+      expect(started()[0].stoppedAt).toBeNull()
+    })
+  })
+
   describe("ask", () => {
     beforeEach(() => { vi.spyOn(window, "confirm").mockReturnValue(true) })
 
