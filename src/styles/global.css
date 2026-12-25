@@ -893,6 +893,30 @@ a.footer__logo {
 
 .join-code .btn {
   width: auto;
+  /* Beside the field, as tall as the field, not its count line too. */
+  align-self: flex-start;
+}
+
+/* The field, with its count in a small line underneath (in the field, it
+   would leave no room for 8 letters on a small phone). */
+.join-code__field {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+/* Faint until the code is long enough. */
+.join-code__count {
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--color-text-faint);
+}
+
+.join-code__count--enough {
+  color: var(--color-accent-strong);
 }
 
 /* The same column as the buttons it replaces, so the field and Join stack:
@@ -900,6 +924,10 @@ a.footer__logo {
 .game-start .join-code {
   flex-direction: column;
   width: 50%;
+}
+
+.game-start .join-code .btn {
+  align-self: stretch;
 }
 
 /* White, not the page's cream: on the start screen the field sits on the

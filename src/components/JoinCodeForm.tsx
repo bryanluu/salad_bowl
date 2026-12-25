@@ -2,7 +2,7 @@ import { useState } from "react"
 import { copy } from "../copy/en.ts"
 import { joinUrl, joinUrlFromStart } from "../rooms/joinUrl.ts"
 import { openAfterTap } from "../sounds.ts"
-import { validateRoomCode } from "../validation/validateRoomCode.ts"
+import { maxRoomCodeLength, minRoomCodeLength, validateRoomCode } from "../validation/validateRoomCode.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 
 type JoinCodeFormProps = {
@@ -53,9 +53,13 @@ function JoinCodeForm({ onJoin, fromStart = false, onCancel, buttonFirst = false
     >
       {buttonFirst && joinButton}
       <label className="sr-only" htmlFor="join-code-input">{copy.joinCode.inputLabel}</label>
+      {/* The count sits under the field, so it's plain a code has 4 to 8
+          letters: it turns green once there are enough. */}
+      <div className="join-code__field">
       <input
         id="join-code-input"
         className="input room-code__input"
+        aria-describedby="join-code-length"
         type="text"
         placeholder={copy.joinCode.placeholder}
         value={code}
@@ -69,8 +73,18 @@ function JoinCodeForm({ onJoin, fromStart = false, onCancel, buttonFirst = false
         // the button doesn't take focus, so this can't tell the two apart.
         onBlur={() => { if (code === "") onCancel?.() }}
         // Spaces too, in case the code is typed as it's read out: "K B M G".
-        onChange={(event) => setCode(event.target.value.toUpperCase().replace(/\s/g, ""))}
+        // Cut at the longest code here, not with maxLength, which would
+        // count those spaces.
+        onChange={(event) => setCode(event.target.value.toUpperCase().replace(/\s/g, "").slice(0, maxRoomCodeLength))}
       />
+      <span
+        className={code.length >= minRoomCodeLength ? "join-code__count join-code__count--enough" : "join-code__count"}
+        aria-hidden="true"
+      >
+        {copy.joinCode.count(code.length, maxRoomCodeLength)}
+      </span>
+      <span className="sr-only" id="join-code-length">{copy.joinCode.lengthHint(minRoomCodeLength, maxRoomCodeLength)}</span>
+      </div>
       {!buttonFirst && joinButton}
     </form>
   )

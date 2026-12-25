@@ -151,6 +151,9 @@ export const copy = {
     button: "Join",
     inputLabel: "Room code",
     placeholder: "Room code",
+    // In the field, as the code is typed: "3/8".
+    count: (length: number, max: number) => `${length}/${max}`,
+    lengthHint: (min: number, max: number) => `${min} to ${max} letters`,
   },
   start: {
     button: "Play",
