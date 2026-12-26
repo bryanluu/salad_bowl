@@ -688,10 +688,18 @@ a.footer__logo {
    Stepper (− value +)
    ------------------------------------------------------------------------- */
 
+/* One pill around both buttons and the value, a fixed width so steppers line
+   up in a column and leave room for the hints beside them. */
 .stepper {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  justify-content: space-between;
+  flex-shrink: 0;
+  width: var(--stepper-width);
+  padding: 2px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
 }
 
 .stepper__btn {
@@ -704,9 +712,9 @@ a.footer__logo {
   font-size: var(--fs-lg);
   line-height: 1;
   color: var(--color-text);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
 }
 
 .stepper__btn::before {
@@ -720,20 +728,17 @@ a.footer__logo {
 @media (any-hover: hover) {
   :where(:root:not([data-pointer="touch"])) {
     .stepper__btn:hover {
-      border-color: var(--color-text-faint);
+      background: var(--color-border);
     }
   }
 }
 
 .stepper__btn:active {
-  border-color: var(--color-text-faint);
+  background: var(--color-border);
   transform: scale(0.94);
 }
 
-/* Wide enough for the widest value, a timer's "180s", so every stepper on
-   setup is the same width and their buttons line up in two columns. */
 .stepper__value {
-  min-width: 4ch;
   text-align: center;
   font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
@@ -755,6 +760,12 @@ a.footer__logo {
   margin-top: calc(var(--space-1) * -1);
   font-size: var(--fs-xs);
   color: var(--color-text-muted);
+}
+
+/* A hint under a stepper's row wraps before the stepper, rather than running
+   on under its buttons. */
+.field-row:has(> .stepper) + .field-row__help {
+  max-width: calc(100% - var(--stepper-width) - var(--space-4));
 }
 
 /* -------------------------------------------------------------------------
