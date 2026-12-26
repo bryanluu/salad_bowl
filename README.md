@@ -107,7 +107,7 @@ held for 5 seconds (a tester's shortcut, never meant to ship). `debug`
 records playthroughs on the device (see Debug mode below), and isn't meant to
 ship either. `editInPlace` puts the prompt field at the end of the list and
 changes a tapped prompt in its own row, so the two ways can be compared with
-players. `rankScores` lists the score tables by score instead of in setup's order. `abTest` turns each A/B feature (every unpublished one, `abFlags()` in `src/abTest.ts`) on or off at random for every new game, and the debug log records which, for comparing them with players. `players` names whose turn it is, by number within each team (SB-72). `sharedPhones` lets a phone add prompts for players without a device; it's parked (SB-114) until it's reworked.
+players. `rankScores` lists the score tables by score instead of in setup's order. `abTest` turns each A/B feature (every unpublished one, `abFlags()` in `src/abTest.ts`) on or off at random for every new game, and the debug log records which, for comparing them with players. `players` names whose turn it is (SB-72), by a number that runs through the teams in setup's order (SB-115): with teams of 3 and 2, Team 2 has players 4 and 5. `sharedPhones` lets a phone add prompts for players without a device; it's parked (SB-114) until it's reworked.
 
 - **Default:** each flag comes from a build env var, like `VITE_FLAG_PHONES=on`.
   `.env.development` turns it on, so `npm run dev` and the Tailscale preview
@@ -149,6 +149,23 @@ players. `rankScores` lists the score tables by score instead of in setup's orde
 
 Flags only hide the app's screens. The server is public and keeps its own
 checks.
+
+### Tester guide
+
+The two-page guide given to playtesters is
+`docs/testing-guide/testing-guide.pdf`, made from `guide.html` beside it.
+Change the HTML, then render the PDF again and commit both:
+
+```sh
+npm run guide
+```
+
+It uses the Playwright installed globally (`npm install -g playwright`, then
+`playwright install chromium`), so the project doesn't depend on it.
+
+It uses the Playwright installed globally, so it isn't a dependency of the
+app. Update the guide whenever what testers do changes, like how they open
+the game or send what they noticed.
 
 ### Debug mode
 

@@ -9,3 +9,16 @@ export function playerName(team: Team, index: number): string | undefined {
   const name = team.playerNames?.[index]?.trim()
   return name ? name : undefined
 }
+
+// SB-115: players are numbered through the teams in setup's order, so each
+// number names one player: with teams of 3 and 2, Team 1 has players 1-3 and
+// Team 2 has 4-5. teams in setup's order (not the shuffled play order), and
+// index from 0 within the team.
+export function playerNumber(teams: readonly Team[], teamId: string, index: number): number {
+  let before = 0
+  for (const team of teams) {
+    if (team.id === teamId) return before + index + 1
+    before += team.players
+  }
+  return index + 1
+}

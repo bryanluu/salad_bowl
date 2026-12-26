@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Salad Bowl: testing guide</title>
+<style>
+  @page { size: A5; margin: 12mm 12mm; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1f2a1f; font-size: 11pt; line-height: 1.4; }
+  h1 { font-size: 20pt; margin: 0 0 2mm; color: #2f7a3a; }
+  .lede { margin: 0 0 6mm; }
+  h2 { font-size: 13pt; margin: 5mm 0 2mm; color: #2f7a3a; }
+  h2 span { display: inline-block; width: 7mm; height: 7mm; line-height: 7mm; text-align: center; border-radius: 50%; background: #2f7a3a; color: #fff; font-size: 10.5pt; margin-right: 2mm; }
+  a.button { display: block; text-align: center; background: #2f7a3a; color: #fff; text-decoration: none; font-weight: 700; padding: 3.5mm; border-radius: 3mm; margin: 2mm 0; }
+  .url { font-size: 8.5pt; color: #5b665b; word-break: break-all; text-align: center; margin: 0 0 2mm; }
+  ul { padding-left: 5mm; margin: 1mm 0; }
+  li { margin: 1mm 0; }
+  .round { display: inline-block; font-weight: 700; padding: 0 2mm; border-radius: 2mm; }
+  .r1 { background: #f2c12e; color: #3d2c00; } .r2 { background: #2f6fc0; color: #fff; } .r3 { background: #7448c0; color: #fff; }
+  .note { background: #f1f5ef; border-radius: 3mm; padding: 3mm 4mm; margin-top: 3mm; font-size: 10.5pt; }
+  section { break-inside: avoid; }
+</style></head><body>
+<h1>Salad Bowl 🥗</h1>
+<p class="lede">Thanks for testing! Salad Bowl is a party game: everyone writes prompts (names, things, phrases) into a shared “bowl”, then teams race to guess them over three rounds.</p>
+
+<section>
+<h2><span>1</span>Open the game</h2>
+<p>On the phone you’ll host from, tap this. It turns on the test features, and they stay on in that browser:</p>
+<a class="button" href="https://bryanluu.github.io/salad_bowl/?flags=all">Open Salad Bowl</a>
+<p class="url">bryanluu.github.io/salad_bowl/?flags=all</p>
+<p>Please use the same browser all evening, and not a private tab, so the test settings and the game’s log are kept.</p>
+</section>
+
+<section>
+<h2><span>2</span>Set up</h2>
+<ul>
+  <li>Tap <b>Host game</b>, then set the players, teams and turn timer.</li>
+  <li>To have guests add prompts from their own phones, turn that option on and start: a QR code appears. Guests scan it, type their prompts, and you start the game once they’re in.</li>
+  <li>Or pass your phone around and each player types their prompts in turn.</li>
+</ul>
+</section>
+
+<section>
+<h2><span>3</span>Play</h2>
+<p>Teams take turns. One player holds the phone and gets their team to guess as many prompts as they can before time runs out.</p>
+<ul>
+  <li><span class="round r1">Round 1</span> Describe the prompt without saying it.</li>
+  <li><span class="round r2">Round 2</span> Act it out, no words.</li>
+  <li><span class="round r3">Round 3</span> Give one single word as a clue.</li>
+</ul>
+<p>The same prompts come back every round, so they get easier to remember. Swipe the card right when your team gets it, or left to skip. Most points after round 3 wins!</p>
+<div class="note"><b>What are you testing?</b> Before each game, and again after it, tap <b>Testing</b> at the bottom of the screen. It lists what this game is testing and what to note for Bryan. Some features switch on or off at random for each game, so check it every game.</div>
+</section>
+
+<section>
+<h2><span>4</span>Afterwards: send Bryan the log</h2>
+<p>On the same phone and browser, open the test settings. The link is also at the bottom of <b>Testing</b>, or hold the salad bowl logo for 5 seconds:</p>
+<a class="button" href="https://bryanluu.github.io/salad_bowl/?flags">Open the test settings</a>
+<p class="url">bryanluu.github.io/salad_bowl/?flags</p>
+<p>Scroll down to <b>Debug log</b>, tap <b>Download</b>, and send Bryan the file. On iPhone, it’s in the Files app, under Downloads.</p>
+<div class="note">Send your notes too: what <b>Testing</b> asked about, anything confusing, anything that broke, and roughly when it happened.</div>
+</section>
+</body></html>

@@ -227,10 +227,10 @@ export const copy = {
     teamNamePlaceholder: (teamNumber: number) => `Team ${teamNumber}'s name`,
     // SB-107: names for each team's players, under the team's row.
     playerNames: {
-      // Each field's name, like "Team 1's player 2". The team's number
-      // when it has no name yet.
+      // Each field's name, like "Player 4 on Team 2", numbered through all
+      // the teams (SB-115). The team's number when it has no name yet.
       label: (team: string | number, number: number) =>
-        `${typeof team === "number" ? `Team ${team}` : team}'s player ${number}`,
+        `Player ${number} on ${typeof team === "number" ? `Team ${team}` : team}`,
       toggle: "Name players",
     },
     timerLabel: "Timer",
@@ -298,7 +298,7 @@ export const copy = {
       editInPlace: "Type prompts at the end of the list, and change one in its own row.",
       rankScores: "Score tables list teams by score, highest first, instead of in setup's order.",
       abTest: "Each new game turns the A/B features on or off at random. Their own switches are ignored meanwhile.",
-      players: "Name the player whose turn it is: Player 2 on Team 1, or a name from setup's Name players. Each team's players take turns in order.",
+      players: "Name the player whose turn it is: Player 4 on Team 2, or a name from setup's Name players. Players are numbered through the teams, and each team's players take turns in order.",
       sharedPhones: "A phone can add prompts for players without one.",
     },
     // SB-111: what testers should notice about each feature, in the
@@ -308,7 +308,7 @@ export const copy = {
       swipeCard: "Did swiping the card to score or skip feel natural? Note any swipes that went the wrong way.",
       editInPlace: "Adding prompts: was it easy to type them and to fix one? When on, new prompts go in the list's last row and a tapped one changes in its row.",
       rankScores: "The score tables: were they easy to follow? When on, teams are listed by score; when off, in setup's order.",
-      players: "Did naming the player (“Player 2 on Team 1”, or the names from setup) help everyone know whose turn it was? Was naming players in setup worth it? Note any mix-ups.",
+      players: "Did naming the player (“Player 4 on Team 2”, or the names from setup) help everyone know whose turn it was? Was naming players in setup worth it? Note any mix-ups.",
       sharedPhones: "If someone had no phone, did adding their prompts from another phone work? Note anything confusing about Other devices in setup.",
     } satisfies Record<FeatureName, string>,
     source: {

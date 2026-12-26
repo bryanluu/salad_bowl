@@ -40,9 +40,10 @@ export type Flags = Record<FlagName, boolean>
 //              log records which (SB-104, SB-111).
 //              For testing variants with players; not a feature to ship,
 //              and off in development too.
-//   players    each team's players are numbered, and the curtains and the turn
-//              name whose turn it is: Player 2 on Team 1 (SB-72). Teams take
-//              turns, and so do the players within each team.
+//   players    players are numbered through the teams in setup's order
+//              (SB-115), and the curtains and the turn name whose turn it is:
+//              Player 4 on Team 2 (SB-72). Teams take turns, and so do the
+//              players within each team.
 //   sharedPhones a phone can add prompts for players without one, and setup
 //              asks how many devices there are (SB-108). Needs phones too.
 //              Parked (SB-114): see parkedFeatures.
