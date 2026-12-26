@@ -453,6 +453,10 @@ describe("App rooms", () => {
   })
 
   describe("prompts typed on this device", () => {
+    // These are about saving prompts: Done goes straight to the next
+    // player, without SB-116's pass screen.
+    beforeEach(() => { setFlag("players", false) })
+
     function startTypingHere() {
       click(copy.start.hostButton)
       fireEvent.click(screen.getByLabelText(copy.gameSetup.collectWordsFromPhonesLabel))

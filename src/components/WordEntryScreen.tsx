@@ -14,6 +14,8 @@ import GenerateButton, { type PromptButtonMode } from "./GenerateButton.tsx"
 import { validateWord } from "../validation/validateWord.ts"
 import { focusAtEnd } from "./focusAtEnd.ts"
 import { flags } from "../flags.ts"
+import { playerAt, playerName } from "../teams/players.ts"
+import PassScreen from "./PassScreen.tsx"
 
 type WordEntryScreenProps = {
   config: GameConfig
@@ -73,6 +75,13 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
   // In place, a full list can still be changed: the field opens in a row.
   const showField = canAddMore || (inPlace && editing !== null)
 
+  // SB-116, with the players flag: who's adding prompts, from how many
+  // full shares are already in (players go in setup's order), and whether
+  // the phone is between them, waiting for the next to start.
+  const showPlayers = hiding && flags.players
+  const playerUp = Math.floor((count - turnWords.length) / share) + 1
+  const [passing, setPassing] = useState(false)
+
   const bowlValidation = validateBowl(words, source.maxWords)
   const showBowlError = !bowlValidation.ok && bowlFilledOnceAlready
 
@@ -131,10 +140,24 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
 
   function handlePass() {
     play("tap")
+    if (showPlayers && playerAt(config.teams, playerUp + 1)) {
+      // The next player starts from the pass screen (startNextPlayer).
+      addingGenerated.current = false
+      stopEditing()
+      setTurnWords([])
+      setPassing(true)
+      return
+    }
     addingGenerated.current = false
     stopEditing()
     // Render the empty list and the input first, then focus it.
     flushSync(() => setTurnWords([]))
+    wordInputRef.current?.focus()
+  }
+
+  function startNextPlayer() {
+    // Render the entry screen with its field first, then focus it.
+    flushSync(() => setPassing(false))
     wordInputRef.current?.focus()
   }
 
@@ -190,6 +213,28 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
       cancelInField={inPlace}
     />
 
+  // A player's name, or "Player 3" when theirs was left blank.
+  function playerLabel(number: number): string {
+    const at = playerAt(config.teams, number)
+    return (at && playerName(at.team, at.index)) ?? copy.gameplay.playerNumber(number)
+  }
+  function playerHint(number: number): string {
+    const at = playerAt(config.teams, number)
+    if (!at) return ""
+    return copy.wordEntry.playerHint(at.team.name, playerName(at.team, at.index) === undefined ? undefined : number)
+  }
+
+  if (passing) {
+    return (
+      <PassScreen
+        donePlayer={playerLabel(playerUp - 1)}
+        nextPlayer={playerLabel(playerUp)}
+        nextHint={playerHint(playerUp)}
+        onStart={startNextPlayer}
+      />
+    )
+  }
+
   return (
     <section className="screen" aria-labelledby="word-entry-title">
       {/* Says why prompts go in here when the room couldn't be set up. */}
@@ -197,7 +242,7 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
 
       <header className="screen__header">
         <h1 className="screen__title" id="word-entry-title">
-          {copy.wordEntry.title}
+          {showPlayers ? copy.wordEntry.playerTitle(playerLabel(playerUp)) : copy.wordEntry.title}
         </h1>
       </header>
 
@@ -209,7 +254,8 @@ function WordEntryScreen({ config, source, room, onSubmitWords, onChange, initia
       {hiding ?
         <>
           <p className="screen__hint">
-            {count < source.maxWords ? copy.wordEntry.hiddenWords : copy.wordEntry.hiddenWordsLast}
+            {showPlayers ? playerHint(playerUp)
+              : count < source.maxWords ? copy.wordEntry.hiddenWords : copy.wordEntry.hiddenWordsLast}
           </p>
           <WordList words={turnWords} onEdit={handleEditWord} onRemove={handleRemoveWord} field={inPlace ? field : undefined} editing={inPlace ? editing : null} />
         </>
