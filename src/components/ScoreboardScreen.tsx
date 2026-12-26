@@ -3,6 +3,7 @@ import type { Scores, TeamScore } from "../types.ts"
 import { copy } from "../copy/en.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { useQuietFocus } from "../hooks/useQuietFocus.ts"
+import { flags } from "../flags.ts"
 
 function total(rounds: readonly number[]): number {
   return rounds.reduce((sum, score) => sum + score, 0)
@@ -44,7 +45,9 @@ function ScoreboardScreen({ scores, onNext = () => { }, onHome }:
   const winners = computeWinners(scores)
   // Bold in the message under the table.
   const winnerNames = winners.map((team) => <strong key={team.id}>{team.name}</strong>)
-  const sortedScores = sortByScoreDescending(scores)
+  // Teams in setup's order, so each keeps its row from one round to the
+  // next. With the rankScores flag, highest first instead (SB-103).
+  const shownScores = flags.rankScores ? sortByScoreDescending(scores) : scores
 
   function hasTopScore(team: TeamScore) {
     return winners.find((t) => t.id === team.id)
@@ -108,7 +111,7 @@ function ScoreboardScreen({ scores, onNext = () => { }, onHome }:
           </tr>
         </thead>
         <tbody>
-          {sortedScores.map((team) => (
+          {shownScores.map((team) => (
             <tr key={team.id}
               className={hasTopScore(team) ?
                 (isTied() ? "is-tied" : "is-winner") : undefined}>

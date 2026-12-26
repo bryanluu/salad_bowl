@@ -14,7 +14,7 @@
 // A flag is temporary: once its feature ships, delete the flag and the checks
 // that read it (see "Feature flags" in the README).
 
-export type FlagName = "phones" | "swipeCard" | "flagsShortcut" | "debug" | "editInPlace"
+export type FlagName = "phones" | "swipeCard" | "flagsShortcut" | "debug" | "editInPlace" | "rankScores"
 
 export type Flags = Record<FlagName, boolean>
 
@@ -33,12 +33,15 @@ export type Flags = Record<FlagName, boolean>
 //              prompt is changed in its own row (SB-96), instead of going
 //              back into the field above the list. Kept behind a flag to
 //              compare the two with players.
+//   rankScores the score tables list teams by score, highest first (SB-103),
+//              instead of in setup's order. For A/B testing.
 export const buildDefaults: Flags = {
   phones: import.meta.env.VITE_FLAG_PHONES === "on",
   swipeCard: import.meta.env.VITE_FLAG_SWIPE_CARD === "on",
   flagsShortcut: import.meta.env.VITE_FLAG_FLAGS_SHORTCUT === "on",
   debug: import.meta.env.VITE_FLAG_DEBUG === "on",
   editInPlace: import.meta.env.VITE_FLAG_EDIT_IN_PLACE === "on",
+  rankScores: import.meta.env.VITE_FLAG_RANK_SCORES === "on",
 }
 
 export const flagNames = Object.keys(buildDefaults) as FlagName[]

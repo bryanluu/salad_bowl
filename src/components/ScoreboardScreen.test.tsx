@@ -4,6 +4,7 @@ import ScoreboardScreen from "./ScoreboardScreen.tsx"
 import { copy } from "../copy/en.ts"
 import type { Scores } from "../types.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
+import { setFlag } from "../test/flags.ts"
 import { SoundProvider } from "../hooks/useSoundEffects.tsx"
 import { installFakeAudio, unlockAudio, type FakeAudio } from "../test/fakeAudio.ts"
 
@@ -120,7 +121,21 @@ describe("ScoreboardScreen", () => {
   })
 
 
-  it("always displays teams in descending score order, regardless of input order", () => {
+  it("lists teams in setup's order, whatever their scores", () => {
+    setFlag("rankScores", false)
+    const scores: Scores = [
+      { id: "blue", name: "Blue Team", rounds: [1] },
+      { id: "red", name: "Red Team", rounds: [5] },
+      { id: "green", name: "Green Team", rounds: [3] },
+    ]
+
+    renderWithSound(<ScoreboardScreen scores={scores} onNext={vi.fn()} />)
+
+    const rows = screen.getAllByRole("row").slice(1) // drop the header row
+    expect(rows.map((row) => (row as HTMLTableRowElement).cells[0].textContent)).toEqual(["Blue Team", "Red Team", "Green Team"])
+  })
+
+  it("with rankScores, displays teams in descending score order, regardless of input order", () => {
     const scores: Scores = [
       { id: "blue", name: "Blue Team", rounds: [1] },
       { id: "red", name: "Red Team", rounds: [5] },
@@ -135,7 +150,7 @@ describe("ScoreboardScreen", () => {
     expect(rows[2]).toHaveTextContent("Blue Team")
   })
 
-  it("keeps tied teams in their original relative order", () => {
+  it("with rankScores, keeps tied teams in their original relative order", () => {
     const scores: Scores = [
       { id: "blue", name: "Blue Team", rounds: [5] },
       { id: "red", name: "Red Team", rounds: [5] },
