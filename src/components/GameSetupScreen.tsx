@@ -9,6 +9,7 @@ import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { useRoomCodeAvailability } from "../hooks/useRoomCodeAvailability.ts"
 import { maxRoomCodeLength, validateRoomCode, type Rejection as RoomCodeRejection } from "../validation/validateRoomCode.ts"
 import { flags } from "../flags.ts"
+import { playersWithoutDevice } from "../rooms/devices.ts"
 
 const minTeams = 2
 const minPlayers = 4
@@ -79,8 +80,7 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
   // SB-108: devices besides this one, one per other player unless some have
   // none. At least one, or there's nobody to collect prompts from.
   const otherPlayers = Math.max(1, newConfig.totalPlayers - 1)
-  const withoutDevice = flags.sharedPhones
-    ? Math.min(newConfig.playersWithoutDevice ?? 0, otherPlayers - 1) : 0
+  const withoutDevice = playersWithoutDevice(newConfig)
   const estimate = estimateGame(newConfig.totalPlayers * newConfig.wordsPerPlayer, newConfig.timerSeconds)
   useEffect(function keepSettingsOutsideSetup() {
     onChange?.(newConfig)

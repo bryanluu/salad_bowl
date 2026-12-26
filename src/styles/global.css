@@ -1422,6 +1422,11 @@ a.footer__logo {
   font-weight: 700;
 }
 
+/* SB-113: who has no device, under the count. */
+.lobby__without-device {
+  margin-top: var(--space-1);
+}
+
 /* While the room is set up: its place kept, nothing shown. */
 .lobby__count--waiting {
   visibility: hidden;

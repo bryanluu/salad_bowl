@@ -158,15 +158,20 @@ type StartProps = {
   onAddHere: () => void
 }
 
+export type WithoutDevice = { players: number, limited: boolean }
+
 type StartPanelProps = StartProps & {
   room: RoomCredentials
+  // SB-113: players setup said have no device, and whether each device is
+  // limited, for the hint under the count.
+  withoutDevice: WithoutDevice
   // The room's count, from the lobby's polling.
   count: RoomCount
   ownPending: boolean
 }
 
 // How many prompts are in so far, and Start game.
-function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelProps) {
+function StartPanel({ room, count, ownPending, withoutDevice, onStart, onAddHere }: StartPanelProps) {
   const { play } = useSoundEffects()
   const { ask } = useConfirm()
   const { room: info, failed } = count
@@ -227,6 +232,12 @@ function StartPanel({ room, count, ownPending, onStart, onAddHere }: StartPanelP
         </p>
         {failed && !startFailed && <p className="lobby__error">{copy.lobby.unreachable}</p>}
         {info?.status === "closed" && <p className="screen__hint">{copy.lobby.closed}</p>}
+        {/* Under the count everyone watches while scanning the QR code,
+            while the room still takes prompts. */}
+        {withoutDevice.players > 0 && info?.status !== "closed" &&
+          <p className="screen__hint lobby__without-device">
+            {copy.lobby.withoutDevice(withoutDevice.players, withoutDevice.limited)}
+          </p>}
       </div>
 
       {ownPending && <p className="screen__hint" id="lobby-saving-own">{copy.lobby.savingOwn}</p>}
@@ -282,7 +293,10 @@ function PendingLobby({ room }: { room: RoomState & { status: "creating" } }) {
 
 // The lobby once its room exists. Polls the count only then, and stops when
 // the lobby goes away.
-function ReadyLobby({ room, ...startProps }: StartProps & { room: RoomState & { status: "ready" } }) {
+function ReadyLobby({ room, withoutDevice, ...startProps }: StartProps & {
+  room: RoomState & { status: "ready" }
+  withoutDevice: WithoutDevice
+}) {
   const { checkNow, ...count } = useRoomCount(room.room.code)
   // The host's own last prompt is still being saved.
   const [ownPending, setOwnPending] = useState(false)
@@ -290,15 +304,17 @@ function ReadyLobby({ room, ...startProps }: StartProps & { room: RoomState & { 
     <>
       {/* The host's own save changes the count: show it now, not next poll. */}
       <LobbyTabs room={room} onPendingChange={setOwnPending} onSaved={checkNow} />
-      <StartPanel room={room.room} count={count} ownPending={ownPending} {...startProps} />
+      <StartPanel room={room.room} count={count} ownPending={ownPending} withoutDevice={withoutDevice} {...startProps} />
     </>
   )
 }
 
 // The host's screen while players add prompts from their own phones: the
 // room to join, how many prompts are in so far, and Start game.
-function LobbyScreen({ room, onCancel, ...startProps }: StartProps & {
+function LobbyScreen({ room, onCancel, withoutDevice = { players: 0, limited: true }, ...startProps }: StartProps & {
   room: RoomState
+  // Players setup said have no device (SB-113). None by default.
+  withoutDevice?: WithoutDevice
   // Gives up on this game: the footer's Quit, confirmation included.
   onCancel?: () => void
 }) {
@@ -311,7 +327,7 @@ function LobbyScreen({ room, onCancel, ...startProps }: StartProps & {
       </header>
 
       {room.status === "ready"
-        ? <ReadyLobby room={room} {...startProps} />
+        ? <ReadyLobby room={room} withoutDevice={withoutDevice} {...startProps} />
         : room.status === "creating"
           ? <PendingLobby room={room} />
           : <RoomPanel state={room} />}

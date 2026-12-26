@@ -1,6 +1,10 @@
 import { press, thisDevice } from "../device.ts"
 import type { FeatureName } from "../flags.ts"
 
+// The guest page's offer to add another player's prompts (SB-108), also
+// named in the lobby's hint.
+const addForSomeoneLabel = "Adding for someone without a device?"
+
 // "1 prompt", "2 prompts".
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`
@@ -346,7 +350,7 @@ export const copy = {
     exitButton: "Exit",
     // SB-108: adding prompts for players without a device too.
     sharing: {
-      addButton: "Adding for someone without a device?",
+      addButton: addForSomeoneLabel,
       label: "Players on this device",
       stepperName: "players on this device",
     },
@@ -423,6 +427,13 @@ export const copy = {
     // A room from before a reload that has since expired.
     closed: "This room is closed to new prompts. You can still start with the ones in.",
     count: (count: number, limit: number) => `${count} of ${limit} prompts in`,
+    // SB-113: setup said some players have no device. With each device
+    // limited, someone takes their share with the guest page's offer;
+    // otherwise any device can just add more.
+    withoutDevice: (players: number, limited: boolean) =>
+      `${plural(players, "player has", "players have")} no device: ` + (limited
+        ? `on another phone, tap “${addForSomeoneLabel}” to add theirs.`
+        : "anyone can add theirs."),
     startButton: "Start game",
     // The bowl isn't full yet: random prompts will fill the rest.
     startAnywayButton: "Start game anyway",
