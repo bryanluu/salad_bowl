@@ -91,6 +91,9 @@ export function unpublishedFeatures(): FeatureName[] {
 
 const STORAGE_KEY = "salad-bowl:flags"
 
+// In a link, and kept as it is: every flag but the parked ones.
+const ALL_FLAGS = "all"
+
 function isFlagName(name: string): name is FlagName {
   return (flagNames as string[]).includes(name)
 }
@@ -99,21 +102,35 @@ function isFlagName(name: string): name is FlagName {
 // save. Per tab (sessionStorage), so a reload of the page keeps them.
 const DRAFT_KEY = "salad-bowl:flags-draft"
 
+// Overrides as a link sets them and this browser keeps them: flag by flag,
+// plus `all` when the link turned every flag on. `all` is kept as it is,
+// not as the flags it meant then, so a flag added later is on too.
+type Saved = Partial<Flags> & { [ALL_FLAGS]?: true }
+
+// Every flag a saved `all` turns on, then the flags named one by one.
+function expand(saved: Saved): Partial<Flags> {
+  const { [ALL_FLAGS]: all, ...named } = saved
+  const every = all ? Object.fromEntries(flagNames.filter((name) => !isParked(name)).map((name) => [name, true])) : {}
+  return { ...every, ...named }
+}
+
 // This browser's overrides, like { "phones": true }. Anything malformed is
 // ignored, and storage that can't be read means no overrides.
 export function readOverrides(storage: Storage = window.localStorage): Partial<Flags> {
-  return readOverridesAt(STORAGE_KEY, storage) ?? {}
+  return expand(readSaved(STORAGE_KEY, storage) ?? {})
 }
 
 // Overrides saved under key, or null when there are none.
-function readOverridesAt(key: string, storage: Storage): Partial<Flags> | null {
+function readSaved(key: string, storage: Storage): Saved | null {
   try {
     const saved = storage.getItem(key)
     if (saved === null) return null
     const parsed: unknown = JSON.parse(saved)
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null
     return Object.fromEntries(
-      Object.entries(parsed).filter(([name, on]) => isFlagName(name) && !isParked(name) && typeof on === "boolean"),
+      Object.entries(parsed).filter(([name, on]) =>
+        (name === ALL_FLAGS && on === true)
+        || (isFlagName(name) && !isParked(name) && typeof on === "boolean")),
     )
   } catch {
     return null
@@ -121,19 +138,18 @@ function readOverridesAt(key: string, storage: Storage): Partial<Flags> | null {
 }
 
 // Overrides in a link: `?flags=phones,-other` turns phones on and other off.
-// `all` turns on every flag there is but the parked ones, so a tester's link
-// stays complete as flags come and go; later parts still apply, so
-// `all,-debug` is every flag but debug. Unknown names are ignored.
-const ALL_FLAGS = "all"
-
-function overridesFromUrl(search: string): Partial<Flags> {
+// `all` turns on every flag there is but the parked ones, now and as flags
+// are added, so a tester never has to open the link again; it replaces what
+// was saved before. Later parts still apply, so `all,-debug` is every flag
+// but debug. Unknown names are ignored.
+function overridesFromUrl(search: string): Saved {
   const param = new URLSearchParams(search).get("flags")
   if (param === null) return {}
-  const overrides: Partial<Flags> = {}
+  let overrides: Saved = {}
   for (const part of param.split(",")) {
     const name = part.trim().replace(/^-/, "")
     if (name === ALL_FLAGS && !part.trim().startsWith("-")) {
-      for (const flag of flagNames) if (!isParked(flag)) overrides[flag] = true
+      overrides = { [ALL_FLAGS]: true }
     } else if (isFlagName(name)) {
       overrides[name] = !part.trim().startsWith("-")
     }
@@ -149,7 +165,9 @@ export function readFlags(
   defaults: Flags = buildDefaults,
 ): Flags {
   const fromUrl = overridesFromUrl(search)
-  const overrides = { ...readOverrides(storage), ...fromUrl }
+  // A link with `all` starts afresh; any other adds to what was saved.
+  const saved = ALL_FLAGS in fromUrl ? {} : readSaved(STORAGE_KEY, storage) ?? {}
+  const overrides: Saved = { ...saved, ...fromUrl }
   if (Object.keys(fromUrl).length > 0) {
     try {
       storage.setItem(STORAGE_KEY, JSON.stringify(overrides))
@@ -157,11 +175,13 @@ export function readFlags(
       // Best-effort: the link still works for this visit.
     }
   }
-  return { ...defaults, ...overrides }
+  return { ...defaults, ...expand(overrides) }
 }
 
 // Replaces this browser's overrides; a flag left out goes back to the
-// build's default. Returns false when storage can't be written.
+// build's default. The flags page saves each flag by name, so after it a
+// saved `all` no longer turns on flags added later. Returns false when
+// storage can't be written.
 export function saveOverrides(overrides: Partial<Flags>, storage: Storage = window.localStorage): boolean {
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(overrides))
@@ -173,7 +193,8 @@ export function saveOverrides(overrides: Partial<Flags>, storage: Storage = wind
 
 // The flags page's unsaved changes, if any (see DRAFT_KEY).
 export function readDraft(storage: Storage = window.sessionStorage): Partial<Flags> | null {
-  return readOverridesAt(DRAFT_KEY, storage)
+  const draft = readSaved(DRAFT_KEY, storage)
+  return draft && expand(draft)
 }
 
 // Best-effort: without storage, the changes just don't survive a reload.
