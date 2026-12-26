@@ -11,6 +11,7 @@ import TurnCurtain from "./TurnCurtain.tsx"
 import ScoreboardScreen from "./ScoreboardScreen.tsx"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { useConfirm } from "../hooks/useConfirm.tsx"
+import { useHowToPlay } from "../hooks/useHowToPlay.tsx"
 import { SAVE_VERSION, saveGame, setPlaying } from "../persistence/gameStorage.ts"
 import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
 import { record } from "../debug/debugLog.ts"
@@ -58,7 +59,9 @@ function GameplayScreen({
   const [round, setRound] = useState<Round>(initialState?.round ?? 1)
   // A question (Quit?) holds the clock: the turn waits for the answer.
   const { asking } = useConfirm()
-  const { timeLeft, resetTimer, startTimer, stopTimer } = useTimer(config.timerSeconds, handleTimerExpiry, asking)
+  const { showingHowToPlay } = useHowToPlay()
+  // The turn waits while a question or the rules are open.
+  const { timeLeft, resetTimer, startTimer, stopTimer } = useTimer(config.timerSeconds, handleTimerExpiry, asking || showingHowToPlay)
   const [teams] = useState<Team[]>(
     function initTeamOrder() {
       if (initialState) return initialState.teams

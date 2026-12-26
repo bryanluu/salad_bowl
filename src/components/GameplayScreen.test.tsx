@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { screen, fireEvent, act } from "@testing-library/react"
 import GameplayScreen from "./GameplayScreen.tsx"
+import Footer from "./Footer.tsx"
 import { copy } from "../copy/en.ts"
 import type { GameConfig, Round, Team, Word, WordSource } from "../types.ts"
 import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
@@ -116,6 +117,24 @@ describe("GameplayScreen", () => {
     vi.useRealTimers()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+  })
+
+  it("holds the turn timer while How to play is open", () => {
+    renderWithSound(<>
+      <GameplayScreen config={buildConfig(30)} source={buildSource(["Apple", "Banana"])} onNewGame={vi.fn()} />
+      <Footer showLogo={true} onQuit={vi.fn()} />
+    </>)
+    beginRound()
+    act(() => { vi.advanceTimersByTime(1000) })
+    expect(screen.getByLabelText(copy.gameplay.timeRemainingLabel("0:29"))).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: copy.footer.helpLabel }))
+    act(() => { vi.advanceTimersByTime(5000) })
+    expect(screen.getByLabelText(copy.gameplay.timeRemainingLabel("0:29"))).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: copy.howToPlay.closeButton }))
+    act(() => { vi.advanceTimersByTime(1000) })
+    expect(screen.getByLabelText(copy.gameplay.timeRemainingLabel("0:28"))).toBeInTheDocument()
   })
 
   it("shows RoundIntroCurtain for round 1 while the bowl is full and untouched", () => {

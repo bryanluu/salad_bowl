@@ -27,6 +27,8 @@ export const copy = {
     cancel: "Cancel",
   },
   footer: {
+    // Opens How to play, on every screen.
+    helpLabel: "Help",
     quitConfirm: "Quit to the start screen? This game is kept: Resume picks it up at the start of this turn.",
     // For quitting before a game has started (setup, word entry): there's no
     // checkpoint for this game, so don't promise a resume.
@@ -101,6 +103,35 @@ export const copy = {
     wordsLeft: (count: number) => `${plural(count, "prompt", "prompts")} left`,
     // Under the turn, on computers: the arrow keys skip and score.
     keysHint: "Or press ← to skip, → when they got it",
+  },
+  // The How to play dialog (HowToPlayDialog): the rules, for new players,
+  // from the start screen or the footer's Help.
+  howToPlay: {
+    title: "How to play",
+    intro: "Everyone secretly writes prompts into a shared bowl: people, places, things, film titles. Teams take turns guessing them, over three rounds.",
+    setupTitle: "Before the game",
+    setup: (fromPhones: boolean) => [
+      "Choose the players, the teams and how long a turn lasts.",
+      fromPhones
+        ? "Everyone adds a few prompts: on this phone, passing it around, or on their own phones from a QR code."
+        : "Everyone adds a few prompts, passing this phone around.",
+      "Keep them secret, and pick things others can guess.",
+    ],
+    turnTitle: "A turn",
+    turn: [
+      "One player holds the phone and gives clues. Their team guesses.",
+      "When they get it, tap Got it! (or swipe right) for a point, and the next prompt shows.",
+      "Stuck? Skip it (or swipe left): it goes back in the bowl. The last prompt can't be skipped.",
+      "When time runs out, pass the phone to the next team.",
+    ],
+    roundsTitle: "Three rounds",
+    roundsIntro: "A round ends when the bowl is empty. Then every prompt goes back in for the next round.",
+    roundsOutro: "The prompts stay the same, so remember them: they get easier to guess.",
+    winTitle: "Winning",
+    win: "A point for every prompt guessed. The team with the most after round 3 wins.",
+    closeButton: "Got it",
+    // On the start screen, under Play.
+    startLink: "How to play",
   },
   gameSetup: {
     collectWordsFromPhonesLabel: "Allow prompts from other devices?",
