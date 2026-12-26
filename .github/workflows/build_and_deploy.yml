@@ -39,6 +39,9 @@ jobs:
           # Feature flags (src/flags.ts) are off unless set to "on" here, so
           # the published game hides unreleased features. To ship one, add
           # it here, e.g. VITE_FLAG_PHONES: "on"
+          # Shipped after the Dec 25 playtest (SB-112):
+          VITE_FLAG_PHONES: "on"
+          VITE_FLAG_SWIPE_CARD: "on"
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
