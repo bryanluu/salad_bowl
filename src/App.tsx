@@ -6,6 +6,7 @@ import GameplayScreen from "./components/GameplayScreen.tsx"
 import Footer from "./components/Footer.tsx"
 import GuestScreen from "./components/GuestScreen.tsx"
 import LobbyScreen from "./components/LobbyScreen.tsx"
+import { playersWithoutDevice } from "./rooms/devices.ts"
 import { LocalWordSource } from "./wordSources/LocalWordSource.ts"
 import { copy } from "./copy/en.ts"
 import type {
@@ -102,6 +103,7 @@ function renderScreen(screenId: ScreenId,
           room={room}
           onStart={onStartFromPhones}
           onAddHere={onAddWordsHere}
+          withoutDevice={{ players: playersWithoutDevice(config), limited: config.limitWordsPerPhone }}
           onCancel={onQuit} />
       }
       return <WordEntryScreen

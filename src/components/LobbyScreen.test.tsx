@@ -31,11 +31,11 @@ function serverWith(wordCount: number, words: string[] = []) {
   })
 }
 
-function renderLobby(room: RoomState = readyRoom) {
+function renderLobby(room: RoomState = readyRoom, withoutDevice?: { players: number, limited: boolean }) {
   const onStart = vi.fn()
   const onAddHere = vi.fn()
   const view = renderWithSound(
-    <LobbyScreen room={room} onStart={onStart} onAddHere={onAddHere} />,
+    <LobbyScreen room={room} onStart={onStart} onAddHere={onAddHere} withoutDevice={withoutDevice} />,
   )
   return { onStart, onAddHere, ...view }
 }
@@ -331,5 +331,30 @@ describe("LobbyScreen", () => {
 
     // Well before the next poll, 5 seconds after the first.
     expect(await screen.findByText(copy.lobby.count(4, 20), {}, { timeout: 2500 })).toBeInTheDocument()
+  })
+})
+
+// SB-113: setup said some players have no device.
+describe("LobbyScreen players without a device", () => {
+  beforeEach(() => serverWith(3))
+
+  it("says how their prompts get in, under the count", async () => {
+    renderLobby(readyRoom, { players: 1, limited: true })
+
+    expect(await screen.findByText(copy.lobby.withoutDevice(1, true))).toBeInTheDocument()
+    expect(copy.lobby.withoutDevice(1, true)).toContain(copy.guest.sharing.addButton)
+  })
+
+  it("says anyone can add theirs when devices aren't limited", async () => {
+    renderLobby(readyRoom, { players: 2, limited: false })
+
+    expect(await screen.findByText(copy.lobby.withoutDevice(2, false))).toBeInTheDocument()
+  })
+
+  it("says nothing when everyone has a device", async () => {
+    renderLobby(readyRoom, { players: 0, limited: true })
+
+    await screen.findByText(copy.lobby.count(3, 20))
+    expect(screen.queryByText(/no device/)).not.toBeInTheDocument()
   })
 })
