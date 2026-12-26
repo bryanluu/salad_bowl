@@ -1,4 +1,5 @@
 import { press, thisDevice } from "../device.ts"
+import type { FeatureName } from "../flags.ts"
 
 // "1 prompt", "2 prompts".
 function plural(count: number, one: string, many: string): string {
@@ -40,6 +41,8 @@ export const copy = {
     quitLabel: "Quit",
     // Its speaker icon (and aria-pressed) say whether sound is on.
     soundLabel: "SFX",
+    // Opens Playtesting, for testers (the debug flag on).
+    playtestLabel: "Testing",
   },
   gameplay: {
     gotItButton: "Got it!",
@@ -132,6 +135,31 @@ export const copy = {
     closeButton: "Got it",
     // On the start screen, under Play.
     startLink: "How to play",
+  },
+  // SB-111: for testers, from the footer's Testing link. Which features are
+  // listed comes from the flags, so it stays right as flags come and go.
+  playtest: {
+    title: "Playtesting",
+    intro: "Thanks for testing! Play as you normally would, and keep a few notes for Bryan.",
+    featuresTitle: "Testing this game",
+    noFeatures: "Nothing new this game: just play, and note anything odd.",
+    // A/B features are switched at random as each game starts.
+    abIntro: "Some features are switched on or off at random for each game, to compare the two. Notes on how each felt help most.",
+    state: (on: boolean | undefined) => on === undefined ? "Decided when the game starts" : on ? "On this game" : "Off this game",
+    abBadge: "A/B",
+    duringTitle: "During the game",
+    during: [
+      "Use the same phone and browser all evening, not a private tab, so the game's log is kept.",
+      "Jot down anything confusing, anything that broke, and roughly when.",
+    ],
+    afterTitle: "Afterwards",
+    after: [
+      "Open the test settings, or hold the salad bowl logo for 5 seconds.",
+      "Under Debug log, tap Download, and send Bryan the file with your notes.",
+      "On iPhone, the file is in the Files app, under Downloads.",
+    ],
+    settingsLink: "Open the test settings",
+    closeButton: "Got it",
   },
   gameSetup: {
     collectWordsFromPhonesLabel: "Allow prompts from other devices?",
@@ -249,8 +277,18 @@ export const copy = {
       rankScores: "Score tables list teams by score, highest first, instead of in setup's order.",
       abTest: "Each new game turns the A/B features on or off at random. Their own switches are ignored meanwhile.",
       players: "Name the player whose turn it is: Player 2 on Team 1. Each team's players take turns in order.",
-      sharedPhones: "A phone can add prompts for players without one",
+      sharedPhones: "A phone can add prompts for players without one.",
     },
+    // SB-111: what testers should notice about each feature, in the
+    // Playtesting dialog. Every feature flag needs one, or the build fails.
+    watchFor: {
+      phones: "Did guests manage to join with the QR code or room code and add their prompts? Note anyone who got stuck.",
+      swipeCard: "Did swiping the card to score or skip feel natural? Note any swipes that went the wrong way.",
+      editInPlace: "Adding prompts: was it easy to type them and to fix one? When on, new prompts go in the list's last row and a tapped one changes in its row.",
+      rankScores: "The score tables: were they easy to follow? When on, teams are listed by score; when off, in setup's order.",
+      players: "Did naming the player (“Player 2 on Team 1”) help everyone know whose turn it was? Note any mix-ups.",
+      sharedPhones: "If someone had no phone, did adding their prompts from another phone work? Note anything confusing about Other devices in setup.",
+    } satisfies Record<FeatureName, string>,
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,
       override: (on: boolean, defaultOn: boolean) =>
