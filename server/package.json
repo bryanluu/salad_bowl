@@ -7,6 +7,7 @@
     "dev": "node --watch src/index.ts",
     "start": "node src/index.ts",
     "migrate": "node src/migrate.ts",
+    "reports": "node src/reports-cli.ts",
     "typecheck": "tsc",
     "test": "vitest"
   },
