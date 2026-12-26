@@ -60,6 +60,21 @@ function click(name: string) {
   fireEvent.click(screen.getByRole("button", { name }))
 }
 
+describe("App's How to play", () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it("offers one way to it on the start screen, and Help in the footer after", () => {
+    renderWithSound(<App />)
+    expect(screen.getByRole("button", { name: copy.howToPlay.startLink })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: copy.footer.helpLabel })).toBeNull()
+
+    click(copy.start.hostButton)
+    expect(screen.getByRole("button", { name: copy.footer.helpLabel })).toBeInTheDocument()
+  })
+})
+
 describe("App save & resume", () => {
   beforeEach(() => {
     // These name teams only; "players" has its own tests below.

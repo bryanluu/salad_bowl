@@ -524,7 +524,8 @@ function Game() {
             initialState: resumeState,
           })}
       </div>
-      <Footer showLogo={started} onQuit={handleQuit} />
+      {/* The start screen has its own How to play link. */}
+      <Footer showLogo={started} onQuit={handleQuit} showHelp={started} />
     </main>
   )
 }
