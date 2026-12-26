@@ -685,7 +685,7 @@ describe("GameplayScreen players", () => {
   }
 
   it("takes turns by team, and by player within each team, wrapping round", () => {
-    // Red Team has 3 players and Blue Team 2: R1 B1 R2 B2 R3 B1 R1.
+    // Red Team has players 1-3 and Blue Team 4-5 (SB-115): R1 B4 R2 B5 R3 B4 R1.
     const config = { ...buildConfig(3), teams: [{ ...teamA, players: 3 }, teamB], totalPlayers: 5 }
     renderWithSound(<GameplayScreen config={config} source={buildSource(["Apple", "Banana"])} onNewGame={vi.fn()} />)
 
@@ -694,11 +694,11 @@ describe("GameplayScreen players", () => {
     expect(screen.getByText(copy.gameplay.turnIndicator(teamA.name, copy.gameplay.playerNumber(1)))).toBeInTheDocument()
 
     expect([nextUp(), nextUp(), nextUp(), nextUp(), nextUp(), nextUp()]).toEqual([
-      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(1)),
+      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(4)),
       turnCurtain.readyPrompt(teamA.name, copy.gameplay.playerNumber(2)),
-      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(2)),
+      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(5)),
       turnCurtain.readyPrompt(teamA.name, copy.gameplay.playerNumber(3)),
-      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(1)),
+      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(4)),
       turnCurtain.readyPrompt(teamA.name, copy.gameplay.playerNumber(1)),
     ])
   })
@@ -714,9 +714,9 @@ describe("GameplayScreen players", () => {
     expect(screen.getByText(copy.gameplay.turnIndicator(teamA.name, "Ana"))).toBeInTheDocument()
 
     expect([nextUp(), nextUp(), nextUp(), nextUp()]).toEqual([
-      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(1)),
+      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(4)),
       turnCurtain.readyPrompt(teamA.name, copy.gameplay.playerNumber(2)),
-      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(2)),
+      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(5)),
       turnCurtain.readyPrompt(teamA.name, "Cy"),
     ])
   })
@@ -729,6 +729,20 @@ describe("GameplayScreen players", () => {
       initialState={buildSnapshot({ turn: 1, playerUp: [1, 1], turnEnded: true, currentWord: "Apple" })}
     />)
 
-    expect(screen.getByText(turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(2)))).toBeInTheDocument()
+    // Blue Team's second player: Red Team has 1-2, so Blue Team 3-4.
+    expect(screen.getByText(turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(4)))).toBeInTheDocument()
+  })
+
+  it("numbers players in setup's team order, whichever team plays first", () => {
+    // Blue Team was drawn to go first, but Red Team is first in setup.
+    renderWithSound(<GameplayScreen
+      config={buildConfig(30)}
+      source={buildSource(["Apple", "Banana", "Cherry"])}
+      onNewGame={vi.fn()}
+      initialState={buildSnapshot({ teams: [teamB, teamA], turnEnded: true, currentWord: "Apple" })}
+    />)
+
+    // Blue Team's first player is Player 3, after Red Team's 1-2.
+    expect(screen.getByText(turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(3)))).toBeInTheDocument()
   })
 })
