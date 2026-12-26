@@ -221,6 +221,7 @@ export const copy = {
       debug: "Debug mode",
       editInPlace: "Edit in place",
       rankScores: "Rank the scores",
+      abTest: "A/B test",
     },
     descriptions: {
       phones: "Collect prompts from guests' devices, with a room code and QR code.",
@@ -229,6 +230,7 @@ export const copy = {
       debug: "Record what happens on this device, for playtests. Players see no difference.",
       editInPlace: "Type prompts at the end of the list, and change one in its own row.",
       rankScores: "Score tables list teams by score, highest first, instead of in setup's order.",
+      abTest: "Each new game turns the A/B features on or off at random. Their own switches are ignored meanwhile.",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,
