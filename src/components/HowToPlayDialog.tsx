@@ -26,14 +26,14 @@ function HowToPlayDialog({ onClose }: HowToPlayDialogProps) {
   return (
     <dialog
       ref={ref}
-      className="how-to-play"
+      className="info-dialog"
       aria-labelledby={titleId}
       // Esc: closed by React rather than the browser.
       onCancel={(event) => { event.preventDefault(); onClose() }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose() }}
     >
-      <div className="how-to-play__body">
-        <h2 className="how-to-play__title" id={titleId}>{copy.howToPlay.title}</h2>
+      <div className="info-dialog__body">
+        <h2 className="info-dialog__title" id={titleId}>{copy.howToPlay.title}</h2>
         <p>{copy.howToPlay.intro}</p>
 
         <h3>{copy.howToPlay.setupTitle}</h3>
@@ -63,7 +63,7 @@ function HowToPlayDialog({ onClose }: HowToPlayDialogProps) {
         <h3>{copy.howToPlay.winTitle}</h3>
         <p>{copy.howToPlay.win}</p>
       </div>
-      <div className="how-to-play__actions">
+      <div className="info-dialog__actions">
         <button className="btn btn--primary" type="button" onClick={onClose} autoFocus>
           {copy.howToPlay.closeButton}
         </button>

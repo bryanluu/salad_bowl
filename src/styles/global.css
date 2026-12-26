@@ -2246,13 +2246,13 @@ a.footer__logo {
 }
 
 /* -------------------------------------------------------------------------
-   How to play (HowToPlayDialog): the rules, over any screen
+   Info dialogs (HowToPlayDialog, PlaytestDialog): over any screen
    ------------------------------------------------------------------------- */
 
-/* Like the confirm dialog, in the app's plain colours rather than a
-   round's: it's about the whole game. Its text scrolls, and its button
-   stays at the bottom. */
-.how-to-play {
+/* How to play and Playtesting (SB-101, SB-111): like the confirm dialog, in
+   the app's plain colours rather than a round's, as they're about the whole
+   game. Their text scrolls, and their button stays at the bottom. */
+.info-dialog {
   display: none;
   width: min(calc(100% - 2 * var(--space-6)), var(--app-max-width));
   max-height: calc(100dvh - 2 * var(--space-6));
@@ -2266,24 +2266,24 @@ a.footer__logo {
   animation: confirm-appear var(--duration-fast) var(--ease-standard);
 }
 
-.how-to-play[open] {
+.info-dialog[open] {
   display: flex;
   flex-direction: column;
 }
 
-.how-to-play::backdrop {
+.info-dialog::backdrop {
   background: rgba(28, 27, 24, 0.4);
   animation: confirm-fade var(--duration-fast) var(--ease-standard);
 }
 
-.how-to-play__body {
+.info-dialog__body {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-6) var(--space-6) var(--space-4);
   line-height: 1.5;
 }
 
-.how-to-play__title {
+.info-dialog__title {
   font-family: var(--font-display);
   font-size: var(--fs-xl);
   font-weight: var(--fw-semibold);
@@ -2291,26 +2291,26 @@ a.footer__logo {
   margin-bottom: var(--space-2);
 }
 
-.how-to-play h3 {
+.info-dialog h3 {
   font-family: var(--font-display);
   font-size: var(--fs-lg);
   font-weight: var(--fw-semibold);
   margin: var(--space-5) 0 var(--space-2);
 }
 
-.how-to-play__body > ul {
+.info-dialog__body > ul {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
 /* Small green dots, as reset.css takes the list's own away. */
-.how-to-play__body > ul > li {
+.info-dialog__body > ul > li {
   position: relative;
   padding-inline-start: var(--space-4);
 }
 
-.how-to-play__body > ul > li::before {
+.info-dialog__body > ul > li::before {
   content: "";
   position: absolute;
   inset-inline-start: 0;
@@ -2338,15 +2338,75 @@ a.footer__logo {
   gap: var(--space-1);
 }
 
-.how-to-play__actions {
+.info-dialog__actions {
   display: grid;
   padding: var(--space-4) var(--space-6) var(--space-6);
   border-top: 1px solid var(--color-border);
 }
 
+/* Playtesting (SB-111): each feature this game tests, with whether it's on
+   and what to notice. */
+.playtest__features {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A card each, so without the dots of the dialog's other lists. */
+.info-dialog__body > .playtest__features > .playtest__feature {
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.info-dialog__body > .playtest__features > .playtest__feature::before {
+  content: none;
+}
+
+.playtest__feature-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.playtest__ab {
+  padding: 0 var(--space-2);
+}
+
+.playtest__state {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--color-text-muted);
+}
+
+.playtest__state[data-on="true"] {
+  color: var(--color-accent-strong);
+}
+
+.playtest__feature p {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.playtest__settings {
+  margin-top: var(--space-3);
+}
+
+.playtest__settings a {
+  color: var(--color-accent-strong);
+  font-weight: var(--fw-semibold);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .how-to-play,
-  .how-to-play::backdrop {
+  .info-dialog,
+  .info-dialog::backdrop {
     animation: none;
   }
 }

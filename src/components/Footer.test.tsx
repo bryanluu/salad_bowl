@@ -3,6 +3,7 @@ import { screen, fireEvent } from "@testing-library/react"
 import Footer from "./Footer.tsx"
 import { copy } from "../copy/en.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
+import { setFlag } from "../test/flags.ts"
 
 // The logo is decorative (aria-hidden, empty alt), so it's invisible to
 // ordinary role queries by design — find its images by their `presentation`
@@ -18,6 +19,23 @@ function comesBefore(first: Node, second: Node): boolean {
 describe("Footer", () => {
   beforeEach(() => {
     localStorage.clear()
+    // Testing is for testers: tests that want it turn debug back on.
+    setFlag("debug", false)
+  })
+
+  it("offers testers Playtesting on every screen, the start screen too", () => {
+    setFlag("debug", true)
+    renderWithSound(<Footer showLogo={false} showHelp={false} />)
+
+    fireEvent.click(screen.getByRole("button", { name: copy.footer.playtestLabel }))
+
+    expect(screen.getByRole("dialog", { name: copy.playtest.title })).toBeInTheDocument()
+  })
+
+  it("leaves Testing out for players (debug off)", () => {
+    renderWithSound(<Footer showLogo={false} />)
+
+    expect(screen.queryByRole("button", { name: copy.footer.playtestLabel })).not.toBeInTheDocument()
   })
 
   it("leaves Help out where asked: the start screen has its own link", () => {

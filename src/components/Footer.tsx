@@ -1,9 +1,10 @@
-import { CircleHelp, LogOut, Volume2, VolumeX } from "lucide-react"
+import { CircleHelp, FlaskConical, LogOut, Volume2, VolumeX } from "lucide-react"
 import { copy } from "../copy/en.ts"
 import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { useHoldForFlags } from "../hooks/useHoldForFlags.ts"
 import { useHowToPlay } from "../hooks/useHowToPlay.tsx"
+import { flags } from "../flags.ts"
 
 type FooterProps = {
   showLogo: boolean
@@ -28,7 +29,7 @@ function LogoFaces() {
 function Footer({ showLogo, onQuit, homeHref, showHelp = true }: FooterProps) {
   const { soundOn, setSoundOn } = useSoundEffects()
   const holdForFlags = useHoldForFlags()
-  const { showHowToPlay } = useHowToPlay()
+  const { showHowToPlay, showPlaytest } = useHowToPlay()
   const currentYear = new Date().getFullYear()
 
   return (
@@ -55,6 +56,14 @@ function Footer({ showLogo, onQuit, homeHref, showHelp = true }: FooterProps) {
         {/* A grid, so the links' icons line up in one column after their
             text. */}
         <div className="footer__links">
+          {/* SB-111: for testers, on every screen, the start screen too. */}
+          {flags.debug &&
+            <button type="button" className="footer__link footer__playtest" onClick={showPlaytest}>
+              <span className="footer__label" data-widest={copy.footer.playtestLabel}>
+                {copy.footer.playtestLabel}
+              </span>
+              <FlaskConical size="1.15em" aria-hidden="true" />
+            </button>}
           {/* The rules, past the start screen: a turn waits while they're
               open. */}
           {showHelp &&

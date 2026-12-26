@@ -35,8 +35,9 @@ export type Flags = Record<FlagName, boolean>
 //              compare the two with players.
 //   rankScores the score tables list teams by score, highest first (SB-103),
 //              instead of in setup's order. For A/B testing.
-//   abTest     each new game turns every A/B flag (abFlags in src/abTest.ts)
-//              on or off at random, and the debug log records which (SB-104).
+//   abTest     each new game turns every A/B flag (abFlags() in src/abTest.ts:
+//              every unpublished feature) on or off at random, and the debug
+//              log records which (SB-104, SB-111).
 //              For testing variants with players; not a feature to ship,
 //              and off in development too.
 //   players    each team's players are numbered, and the curtains and the turn
@@ -57,6 +58,24 @@ export const buildDefaults: Flags = {
 }
 
 export const flagNames = Object.keys(buildDefaults) as FlagName[]
+
+// Flags for testers, not features of the game: never in the A/B draw, nor
+// in the Playtesting dialog's list of what a game tests (SB-111).
+export const testerTools = ["flagsShortcut", "debug", "abTest"] as const satisfies readonly FlagName[]
+
+export type TesterTool = typeof testerTools[number]
+
+export type FeatureName = Exclude<FlagName, TesterTool>
+
+export function isFeature(name: FlagName): name is FeatureName {
+  return !(testerTools as readonly FlagName[]).includes(name)
+}
+
+// The features being tested: every one the build doesn't turn on. Publishing
+// one (its VITE_FLAG_* in the Pages build) takes it out.
+export function unpublishedFeatures(): FeatureName[] {
+  return flagNames.filter((name): name is FeatureName => isFeature(name) && !buildDefaults[name])
+}
 
 const STORAGE_KEY = "salad-bowl:flags"
 

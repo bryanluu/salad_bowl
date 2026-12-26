@@ -107,7 +107,7 @@ held for 5 seconds (a tester's shortcut, never meant to ship). `debug`
 records playthroughs on the device (see Debug mode below), and isn't meant to
 ship either. `editInPlace` puts the prompt field at the end of the list and
 changes a tapped prompt in its own row, so the two ways can be compared with
-players. `rankScores` lists the score tables by score instead of in setup's order. `abTest` turns each A/B feature (`abFlags` in `src/abTest.ts`) on or off at random for every new game, and the debug log records which, for comparing them with players. `players` names whose turn it is, by number within each team (SB-72). `sharedPhones` lets a phone add prompts for players without a device.
+players. `rankScores` lists the score tables by score instead of in setup's order. `abTest` turns each A/B feature (every unpublished one, `abFlags()` in `src/abTest.ts`) on or off at random for every new game, and the debug log records which, for comparing them with players. `players` names whose turn it is, by number within each team (SB-72). `sharedPhones` lets a phone add prompts for players without a device.
 
 - **Default:** each flag comes from a build env var, like `VITE_FLAG_PHONES=on`.
   `.env.development` turns it on, so `npm run dev` and the Tailscale preview
@@ -130,9 +130,16 @@ players. `rankScores` lists the score tables by score instead of in setup's orde
 - **Add one:** add it to `FlagName` and `buildDefaults` in `src/flags.ts`, with
   a comment on what it hides and its ticket, to `.env.development`, and its
   label and description to `copy.flags` in `src/copy/en.ts` for the flags page.
-  Tests run with every flag on, like development, except `abTest`; turn one
-  off in a test with `setFlag` from `src/test/flags.ts`. If it's one of two
-  ways to play, both fine to ship, add it to `abFlags` in `src/abTest.ts` too.
+  A feature (anything but the tester tools in `testerTools`) also needs a
+  `copy.flags.watchFor` line, or the build fails: the **Playtesting** dialog
+  shows it to testers. Tests run with every flag on, like development, except
+  `abTest`; turn one off in a test with `setFlag` from `src/test/flags.ts`.
+- **Testing it:** every feature the build doesn't turn on is in the A/B draw
+  (`abFlags()` in `src/abTest.ts`) and in Playtesting's list, so a new flag is
+  tested as soon as it exists, and shipping one takes it out of both.
+  Testers open Playtesting from the footer's **Testing** link, there whenever
+  `debug` is on: it lists what this game tests, on or off, with what to watch
+  for, and how to send the log afterwards.
 
 Flags only hide the app's screens. The server is public and keeps its own
 checks.

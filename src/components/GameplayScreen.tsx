@@ -59,9 +59,9 @@ function GameplayScreen({
   const [round, setRound] = useState<Round>(initialState?.round ?? 1)
   // A question (Quit?) holds the clock: the turn waits for the answer.
   const { asking } = useConfirm()
-  const { showingHowToPlay } = useHowToPlay()
+  const { showingHelp } = useHowToPlay()
   // The turn waits while a question or the rules are open.
-  const { timeLeft, resetTimer, startTimer, stopTimer } = useTimer(config.timerSeconds, handleTimerExpiry, asking || showingHowToPlay)
+  const { timeLeft, resetTimer, startTimer, stopTimer } = useTimer(config.timerSeconds, handleTimerExpiry, asking || showingHelp)
   const [teams] = useState<Team[]>(
     function initTeamOrder() {
       if (initialState) return initialState.teams
