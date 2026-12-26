@@ -689,17 +689,35 @@ describe("GameplayScreen players", () => {
     const config = { ...buildConfig(3), teams: [{ ...teamA, players: 3 }, teamB], totalPlayers: 5 }
     renderWithSound(<GameplayScreen config={config} source={buildSource(["Apple", "Banana"])} onNewGame={vi.fn()} />)
 
-    expect(screen.getByText(roundCurtain.readyPrompt(teamA.name, 1))).toBeInTheDocument()
+    expect(screen.getByText(roundCurtain.readyPrompt(teamA.name, copy.gameplay.playerNumber(1)))).toBeInTheDocument()
     beginRound()
-    expect(screen.getByText(copy.gameplay.turnIndicator(teamA.name, 1))).toBeInTheDocument()
+    expect(screen.getByText(copy.gameplay.turnIndicator(teamA.name, copy.gameplay.playerNumber(1)))).toBeInTheDocument()
 
     expect([nextUp(), nextUp(), nextUp(), nextUp(), nextUp(), nextUp()]).toEqual([
-      turnCurtain.readyPrompt(teamB.name, 1),
-      turnCurtain.readyPrompt(teamA.name, 2),
-      turnCurtain.readyPrompt(teamB.name, 2),
-      turnCurtain.readyPrompt(teamA.name, 3),
-      turnCurtain.readyPrompt(teamB.name, 1),
-      turnCurtain.readyPrompt(teamA.name, 1),
+      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(1)),
+      turnCurtain.readyPrompt(teamA.name, copy.gameplay.playerNumber(2)),
+      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(2)),
+      turnCurtain.readyPrompt(teamA.name, copy.gameplay.playerNumber(3)),
+      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(1)),
+      turnCurtain.readyPrompt(teamA.name, copy.gameplay.playerNumber(1)),
+    ])
+  })
+
+  it("names players the host named, and numbers the rest", () => {
+    // Red Team: Ana, (blank), Cy. Blue Team: no names.
+    const red = { ...teamA, players: 3, playerNames: ["Ana", " ", "Cy"] }
+    const config = { ...buildConfig(3), teams: [red, teamB], totalPlayers: 5 }
+    renderWithSound(<GameplayScreen config={config} source={buildSource(["Apple", "Banana"])} onNewGame={vi.fn()} />)
+
+    expect(screen.getByText(roundCurtain.readyPrompt(teamA.name, "Ana"))).toBeInTheDocument()
+    beginRound()
+    expect(screen.getByText(copy.gameplay.turnIndicator(teamA.name, "Ana"))).toBeInTheDocument()
+
+    expect([nextUp(), nextUp(), nextUp(), nextUp()]).toEqual([
+      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(1)),
+      turnCurtain.readyPrompt(teamA.name, copy.gameplay.playerNumber(2)),
+      turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(2)),
+      turnCurtain.readyPrompt(teamA.name, "Cy"),
     ])
   })
 
@@ -711,6 +729,6 @@ describe("GameplayScreen players", () => {
       initialState={buildSnapshot({ turn: 1, playerUp: [1, 1], turnEnded: true, currentWord: "Apple" })}
     />)
 
-    expect(screen.getByText(turnCurtain.readyPrompt(teamB.name, 2))).toBeInTheDocument()
+    expect(screen.getByText(turnCurtain.readyPrompt(teamB.name, copy.gameplay.playerNumber(2)))).toBeInTheDocument()
   })
 })

@@ -68,6 +68,13 @@ describe("gameStorage", () => {
       expect(loadGame()).toEqual(game)
     })
 
+    it("keeps player names (SB-107)", () => {
+      const named = { ...teamA, playerNames: ["Ana", ""] }
+      const game = buildSavedGame({ teams: [named, teamB], config: { ...buildSavedGame().config, teams: [named, teamB] } })
+      saveGame(game)
+      expect(loadGame()?.teams[0].playerNames).toEqual(["Ana", ""])
+    })
+
     it("round-trips a null currentWord as null (the undefined boundary is GameplayScreen’s)", () => {
       saveGame(buildSavedGame({ currentWord: null }))
       expect(loadGame()?.currentWord).toBeNull()
@@ -118,6 +125,10 @@ describe("gameStorage", () => {
 
     it("rejects a team missing a field", () => {
       expectRejected((game) => { game.teams = [{ id: "team-a", name: "Red" }, teamB] })
+    })
+
+    it("rejects player names that aren't strings", () => {
+      expectRejected((game) => { game.teams = [{ id: "team-a", name: "Red", players: 2, playerNames: ["Ana", 3] }, teamB] })
     })
 
     it("rejects a round that is not 1, 2, or 3", () => {
@@ -266,7 +277,7 @@ describe("SAVE_VERSION", () => {
       { version: SAVE_VERSION, fields: listSavedFields(buildSavedGame()) },
       "The saved fields changed: change SAVE_VERSION, then update this test",
     ).toEqual({
-      version: "2026-12-26-devices",
+      version: "2026-12-26-player-names",
       fields: [
         "bowl[]: string",
         "config.collectWordsFromPhones: boolean",

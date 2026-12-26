@@ -57,9 +57,9 @@ export const copy = {
     },
     roundCurtain: {
       beginButton: "Begin",
-      // With the players flag, the player's number within the team (SB-72).
-      readyPrompt: (team: string, player?: number) =>
-        player === undefined ? `Ready, ${team}?` : `Ready, Player ${player} on ${team}?`,
+      // With the players flag, the player's name or number (SB-72, SB-107).
+      readyPrompt: (team: string, player?: string) =>
+        player === undefined ? `Ready, ${team}?` : `Ready, ${player} on ${team}?`,
       roundLabel: (roundNumber: number) => `Round ${roundNumber}`,
     },
     roundLabel: (number: number, type: string) => `Round ${number} · ${type}`,
@@ -93,14 +93,16 @@ export const copy = {
       goButton: (roundEnded: boolean) => `Double-${press} to ${roundEnded ? "continue" : "go"}`,
       pressAgainButton: (roundEnded: boolean) =>
         `${press === "tap" ? "Tap" : "Click"} again to ${roundEnded ? "continue" : "go"}`,
-      readyPrompt: (team: string, player?: number) =>
-        player === undefined ? `Next player on ${team}, ready?` : `Player ${player} on ${team}, ready?`,
+      readyPrompt: (team: string, player?: string) =>
+        player === undefined ? `Next player on ${team}, ready?` : `${player} on ${team}, ready?`,
       resultLabel: (count: number) => `You got ${count} correct.`,
       roundOverLabel: (round: number) => `Round ${round} finished!`,
       turnOverLabel: "Turn over!",
     },
-    turnIndicator: (team: string, player?: number) =>
-      player === undefined ? `${team}'s turn` : `${team} · Player ${player}`,
+    turnIndicator: (team: string, player?: string) =>
+      player === undefined ? `${team}'s turn` : `${team} · ${player}`,
+    // A player the host didn't name, by their number within the team.
+    playerNumber: (number: number) => `Player ${number}`,
     // Swipe card: the blurred text on the card behind the prompt. It's
     // blurred past reading, and only there to look like a prompt; the real
     // next prompt isn't drawn until this one is scored or skipped.
@@ -215,6 +217,14 @@ export const copy = {
       devices: "other devices",
     },
     teamNamePlaceholder: (teamNumber: number) => `Team ${teamNumber}'s name`,
+    // SB-107: names for each team's players, under the team's row.
+    playerNames: {
+      // Each field's name, like "Team 1's player 2". The team's number
+      // when it has no name yet.
+      label: (team: string | number, number: number) =>
+        `${typeof team === "number" ? `Team ${team}` : team}'s player ${number}`,
+      toggle: "Name players",
+    },
     timerLabel: "Timer",
     timerUnit: "s",
     title: "Game setup",
@@ -280,7 +290,7 @@ export const copy = {
       editInPlace: "Type prompts at the end of the list, and change one in its own row.",
       rankScores: "Score tables list teams by score, highest first, instead of in setup's order.",
       abTest: "Each new game turns the A/B features on or off at random. Their own switches are ignored meanwhile.",
-      players: "Name the player whose turn it is: Player 2 on Team 1. Each team's players take turns in order.",
+      players: "Name the player whose turn it is: Player 2 on Team 1, or a name from setup's Name players. Each team's players take turns in order.",
       sharedPhones: "A phone can add prompts for players without one.",
     },
     // SB-111: what testers should notice about each feature, in the
@@ -290,7 +300,7 @@ export const copy = {
       swipeCard: "Did swiping the card to score or skip feel natural? Note any swipes that went the wrong way.",
       editInPlace: "Adding prompts: was it easy to type them and to fix one? When on, new prompts go in the list's last row and a tapped one changes in its row.",
       rankScores: "The score tables: were they easy to follow? When on, teams are listed by score; when off, in setup's order.",
-      players: "Did naming the player (“Player 2 on Team 1”) help everyone know whose turn it was? Note any mix-ups.",
+      players: "Did naming the player (“Player 2 on Team 1”, or the names from setup) help everyone know whose turn it was? Was naming players in setup worth it? Note any mix-ups.",
       sharedPhones: "If someone had no phone, did adding their prompts from another phone work? Note anything confusing about Other devices in setup.",
     } satisfies Record<FeatureName, string>,
     source: {

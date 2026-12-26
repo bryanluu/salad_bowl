@@ -12,8 +12,9 @@ import { flags } from "../flags.ts"
 type TurnScreenProps = {
   round: Round
   team: Team
-  // The player's number within the team, with the players flag (SB-72).
-  player?: number
+  // The player's name, or "Player 2" when theirs was left blank (SB-72,
+  // SB-107). Left out when the players flag is off.
+  player?: string
   timeLeft: number
   currentWord: Word | undefined
   // Words remaining in the bowl, not counting currentWord. Drives the

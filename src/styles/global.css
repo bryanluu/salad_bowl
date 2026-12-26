@@ -1604,6 +1604,22 @@ a.footer__logo {
   flex-shrink: 0;
 }
 
+/* SB-107: a team's player names, folded under its row. */
+.player-names__toggle {
+  width: fit-content;
+  padding-block: var(--space-1);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.player-names__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
 .setup-status {
   font-size: var(--fs-xs);
   color: var(--color-text-muted);

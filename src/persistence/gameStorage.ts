@@ -20,7 +20,7 @@ import { record } from "../debug/debugLog.ts"
 // made on different days can't pick the same version by accident, the way
 // two branches could both bump a number from 2 to 3. Saves are only checked
 // for an exact match, never compared as older or newer.
-export const SAVE_VERSION = "2026-12-26-devices"
+export const SAVE_VERSION = "2026-12-26-player-names"
 const STORAGE_KEY = "salad-bowl:game"
 
 // The point in a game we can safely resume from — captured at a curtain,
@@ -63,6 +63,7 @@ function isTeam(value: unknown): value is Team {
   return typeof team.id === "string"
     && typeof team.name === "string"
     && typeof team.players === "number"
+    && (team.playerNames === undefined || isStringArray(team.playerNames))
 }
 
 function isTeamArray(value: unknown): value is Team[] {

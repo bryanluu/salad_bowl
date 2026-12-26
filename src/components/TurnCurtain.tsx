@@ -17,9 +17,10 @@ type TurnCurtainProps = {
   correctCount: number
   // Name of the team whose turn is about to start.
   nextTeamName: string
-  // The next player's number within that team, with the players flag
-  // (SB-72); undefined names the team only.
-  nextPlayer?: number
+  // The next player's name, or "Player 2" when theirs was left blank
+  // (SB-72, SB-107). Left out when the players flag is off, and then the
+  // curtain names only the team.
+  nextPlayer?: string
   // Whether this is a round-ending turn that just finished
   roundEnded: boolean,
   // The round number that just finished

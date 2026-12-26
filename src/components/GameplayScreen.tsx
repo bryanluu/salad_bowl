@@ -15,6 +15,8 @@ import { useHowToPlay } from "../hooks/useHowToPlay.tsx"
 import { SAVE_VERSION, saveGame, setPlaying } from "../persistence/gameStorage.ts"
 import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
 import { record } from "../debug/debugLog.ts"
+import { playerName } from "../teams/players.ts"
+import { copy } from "../copy/en.ts"
 
 type Bowl = Word[]
 type Turn = number
@@ -102,8 +104,10 @@ function GameplayScreen({
   // Display order follows the (possibly shuffled) team order, not the
   // original config order — the two can differ once shuffleTeamOrder is set.
   const team = teams[turn]
-  // The player's number within the team, shown with the players flag.
-  const player = flags.players ? playerUp[turn] + 1 : undefined
+  // The player's name, or number within the team, with the players flag.
+  const player = flags.players
+    ? playerName(team, playerUp[turn]) ?? copy.gameplay.playerNumber(playerUp[turn] + 1)
+    : undefined
   const roundReadyToStart = bowl.length > 0 && currentWord === undefined
   const inPlay = Boolean(currentWord) // only false when bowl is empty
   const gameEnded = bowl.length === 0 && currentWord === undefined
