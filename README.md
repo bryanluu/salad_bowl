@@ -125,7 +125,8 @@ players.
   page too.
 - **Ship it:** set `VITE_FLAG_PHONES: "on"` in the Pages build
   (`.github/workflows/build_and_deploy.yml`). Once it's been out for a while,
-  delete the flag and every check that reads it.
+  delete the flag and every check that reads it. `phones` and `swipeCard`
+  shipped this way after the Dec 25 playtest.
 - **Add one:** add it to `FlagName` and `buildDefaults` in `src/flags.ts`, with
   a comment on what it hides and its ticket, to `.env.development`, and its
   label and description to `copy.flags` in `src/copy/en.ts` for the flags page.
