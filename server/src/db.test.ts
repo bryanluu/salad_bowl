@@ -166,11 +166,24 @@ describe("migrateTo", () => {
 
     const steps = migrateTo(db, 1)
 
-    expect(steps).toEqual([{ direction: "down", version: 2, name: "002_prompts_and_phone_limits" }])
+    expect(steps).toEqual([
+      { direction: "down", version: 3, name: "003_game_reports" },
+      { direction: "down", version: 2, name: "002_prompts_and_phone_limits" },
+    ])
     expect(readVersion(db)).toBe(1)
     expect(tables(db)).toEqual(["rooms"])
     expect(columns(db, "rooms")).not.toContain("phone_word_limit")
     expect(db.prepare("SELECT code FROM rooms").all()).toEqual([{ code: "PARTY" }])
+  })
+
+  it("rolls back to version 2, dropping playtest reports", () => {
+    const db = openDatabase(":memory:")
+    db.exec("INSERT INTO game_reports (id, build, report, created_at, updated_at) VALUES ('game-1', 'dev', '{}', 0, 0)")
+
+    const steps = migrateTo(db, 2)
+
+    expect(steps).toEqual([{ direction: "down", version: 3, name: "003_game_reports" }])
+    expect(tables(db)).toEqual(["rooms", "words"])
   })
 
   it("rolls all the way back to an empty file", () => {
@@ -189,7 +202,7 @@ describe("migrateTo", () => {
     migrateTo(db, 0)
     const steps = migrateTo(db, schemaVersion)
 
-    expect(steps.map((step) => step.version)).toEqual([1, 2])
+    expect(steps.map((step) => step.version)).toEqual([1, 2, 3])
     expect(schema(db)).toEqual(upOnce)
   })
 

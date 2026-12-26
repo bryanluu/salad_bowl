@@ -44,6 +44,8 @@ let unsavedSince: number | undefined
 // twice in development, in one go: a second identical entry in the same
 // task is that, not a second event (two taps can't share a task).
 let thisTask: Set<string> | undefined
+// Told of each entry as it's recorded (see onRecord).
+const listeners = new Set<(entry: DebugEntry) => void>()
 
 export function isRecording(): boolean {
   return flags.debug
@@ -84,12 +86,27 @@ export function record(type: string, details: Record<string, unknown> = {}): voi
 
     const log = loaded()
     const t = Date.now()
-    log.push({ ...details, n: nextN++, t, type })
+    const entry: DebugEntry = { ...details, n: nextN++, t, type }
+    log.push(entry)
     trim(log)
     scheduleSave(t)
+    for (const listener of listeners) {
+      try {
+        listener(entry)
+      } catch {
+        // A listener's failure mustn't stop the others, or the game.
+      }
+    }
   } catch {
     // Recording is best-effort: the game carries on without it.
   }
+}
+
+// Calls listener with each entry as it's recorded, after it's in the log,
+// as playtest reports do (SB-118). Returns a function that stops it.
+export function onRecord(listener: (entry: DebugEntry) => void): () => void {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
 }
 
 // An entry's details: everything but its number, time and type.

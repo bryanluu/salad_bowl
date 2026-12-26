@@ -158,10 +158,18 @@ export const copy = {
       "Use the same phone and browser all evening, not a private tab, so the game's log is kept.",
       "Jot down anything confusing, anything that broke, and roughly when.",
     ],
+    // SB-118: what this phone sends Bryan by itself, and whether the last
+    // send worked.
+    reports: {
+      title: "Game reports",
+      body: "When a game ends or is quit, this phone sends Bryan a short report: the settings, how each turn went, and the phone model. Never your prompts or anyone's names.",
+      sent: "Last game's report sent",
+      failed: "The last report didn't go through. It'll try again after the next round, or when you next open the game.",
+    },
     afterTitle: "Afterwards",
     after: [
-      "Open the test settings, or hold the salad bowl logo for 5 seconds.",
-      "Under Debug log, tap Download, and send Bryan the file with your notes.",
+      "Send Bryan your notes. The game reports reach him by themselves.",
+      "Only if he asks for the debug log: open the test settings (or hold the salad bowl logo for 5 seconds), and under Debug log, tap Download.",
       "On iPhone, the file is in the Files app, under Downloads.",
     ],
     settingsLink: "Open the test settings",

@@ -187,6 +187,16 @@ only records. With the flag off, nothing is recorded or stored.
 - **Getting it off the phone:** the flags page (`?flags`) has a Debug log
   section, to download it as JSON, copy it, or clear it. It says how many
   games haven't been downloaded or copied yet.
+- **Playtest reports (SB-118):** each game also sends the server a short
+  report, at the end of each round, at the game's end and on Quit, each
+  replacing the one before. It holds the setup, the phone, the flags and A/B
+  draw, each turn's team, player number, wins, skips and length, the scores,
+  and how many requests failed, but never prompts or names (see
+  `src/debug/gameReport.ts`). A failed send is tried again at the next round's
+  end or the next load. The Playtesting dialog says whether the last one went
+  through. Read them with `npm run reports` (see [Playtest
+  reports](#playtest-reports)). In `npm run dev`, games send them to your
+  local server too, as build `dev`.
 - **Replaying a checkpoint:** the same section restores any checkpoint, from
   this device's log or from another device's download (**Load a file**),
   and opens the game there. Checkpoints from a build with another
@@ -267,6 +277,7 @@ npx vitest run
 | `PUT /rooms/:code/phones/:phoneId/words` | Body `{ words }`. Replaces this phone's prompts; `200` with `{ words }`. See below for errors                                                           |
 | `GET /rooms/:code/phones/:phoneId/words` | `{ words }`: this phone's prompts. `400` for a bad phone id, `404` for an unknown room                                                                  |
 | `POST /rooms/:code/close`                | Needs `Authorization: Bearer <hostToken>`. `200` with `{ status, words }`, every prompt in the room; `403` for a wrong token, `404` for an unknown room |
+| `PUT /reports/:id`                       | A playtest report, replacing any earlier one with that id. `201` when new, `200` when replaced. See [Playtest reports](#playtest-reports)               |
 
 - **Codes:** random codes are 4 letters without I or O. A custom code is 4–8
   capital letters (lowercase is converted).
@@ -298,6 +309,30 @@ Sending prompts can fail with:
 
 `400` means the request itself is wrong; `409` means it clashes with the room
 as it is now.
+
+### Playtest reports
+
+Testers' phones (with the `debug` flag) send a report of each game to
+`PUT /reports/:id`, and send it again as the game goes on. The id is the
+phone's random id and the game's start time, 8–32 letters, digits or dashes.
+The body is the report as JSON, under 32 KB, with `version: 1` and a
+`build`. They're kept in the `game_reports` table, and there's no endpoint to
+read them back: read them on the server's computer, with the server running
+or not:
+
+```sh
+cd server
+npm run reports
+```
+
+That prints a table per day: each game's outcome, rounds played, team sizes,
+timer, turns, wins, skips, failed requests, errors and phone.
+`npm run reports -- --json` prints every report in full.
+
+As the endpoint is public, it takes at most 300 new reports a day (`429` with
+`too-many-reports` after that), and replaces each one at most 20 times (`429`
+with `too-many-updates`). A wrong id or body gets `400`, and a body over 32 KB
+`413`.
 
 ### Database migrations
 

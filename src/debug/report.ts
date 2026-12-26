@@ -92,6 +92,8 @@ export function timeline(log: readonly DebugEntry[]): string[] {
 export type TurnSummary = {
   round: number
   team: string
+  // The player's number (SB-72), when the log has it.
+  player?: number
   // Wall-clock length, from its first prompt to time up, the round's end, a
   // reload, or the end of the log. Against the timer's length, it shows how
   // far the timer drifted (or how long the page was hidden).
@@ -144,6 +146,7 @@ export function summary(log: readonly DebugEntry[]): { turns: TurnSummary[], pro
       case "turn-start":
         closeTurn(entry.t)
         turn = { round: Number(d.round), team: String(d.team), from: entry.t, seconds: 0, won: 0, skipped: 0 }
+        if (typeof d.player === "number") turn.player = d.player
         break
       case "prompt":
         closeShown(entry.t)

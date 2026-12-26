@@ -1,8 +1,8 @@
 // Debug mode's start-up (SB-86), run once by main.tsx when the `debug` flag
 // is on, and never otherwise. Records the session, listens for what the game
 // itself doesn't see (errors, the page hiding or losing focus, an undo, going
-// offline), times every server request, and puts `saladBowlDebug` in the
-// console.
+// offline), times every server request, puts `saladBowlDebug` in the
+// console, and sends playtest reports (SB-118, reportSender.ts).
 //
 // Every listener only records: none prevents a default or changes a value,
 // and fetch is wrapped to time requests, returning exactly what the real
@@ -11,6 +11,7 @@
 import { clearLog, markSaved, readLog, record, saveNow, type DebugEntry } from "./debugLog.ts"
 import { parseLog, restoreCheckpoint, summary, timeline } from "./report.ts"
 import { flags } from "../flags.ts"
+import { watchGameReports } from "./reportSender.ts"
 
 export type DebugConsole = {
   // Every entry, oldest first.
@@ -180,6 +181,8 @@ export function installDebug(): void {
     listen()
     timeFetch()
     exposeConsole()
+    // After timeFetch, so a report's own request shows in the log.
+    watchGameReports()
   } catch {
     // Debug mode is best-effort: the game starts regardless.
   }

@@ -378,3 +378,70 @@ describe("GET /rooms/:code/phones/:phoneId/words", () => {
     expect(response.status).toBe(400)
   })
 })
+
+describe("PUT /reports/:id", () => {
+  const report = { version: 1, build: "index-abc.js", outcome: "finished", turns: [] }
+
+  function put(id: string, body: unknown, headers: Record<string, string> = {}) {
+    return app.request(`/reports/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    })
+  }
+
+  it("saves a new report, then replaces it", async () => {
+    const created = await put("game-1234", report)
+    expect(created.status).toBe(201)
+    expect(await created.json()).toEqual({ status: "saved" })
+
+    const replaced = await put("game-1234", { ...report, outcome: "quit" })
+    expect(replaced.status).toBe(200)
+  })
+
+  it("refuses an id that isn't 8 to 32 letters, digits or dashes", async () => {
+    for (const id of ["short", "a".repeat(33), "game_1234", "game%201234"]) {
+      const response = await put(id, report)
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({ error: "invalid-report-id" })
+    }
+  })
+
+  it("refuses a body that isn't a report", async () => {
+    for (const body of ["not json", [], null, { build: "x" }, { version: 2, build: "x" }, { version: 1 }, { version: 1, build: "x".repeat(101) }]) {
+      const response = await put("game-1234", body)
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({ error: "invalid-report" })
+    }
+  })
+
+  it("refuses a report over 32 KB", async () => {
+    const response = await put("game-1234", { ...report, padding: "x".repeat(33 * 1024) })
+
+    expect(response.status).toBe(413)
+    expect(await response.json()).toEqual({ error: "report-too-large" })
+  })
+
+  it("says so when a limit is reached", async () => {
+    await put("game-1234", report)
+    for (let i = 0; i < 20; i++) await put("game-1234", report)
+
+    const response = await put("game-1234", report)
+    expect(response.status).toBe(429)
+    expect(await response.json()).toEqual({ error: "too-many-updates" })
+  })
+
+  it("lets the app send one cross-origin", async () => {
+    const response = await app.request("/reports/game-1234", {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://allowed.example",
+        "Access-Control-Request-Method": "PUT",
+        "Access-Control-Request-Headers": "Content-Type",
+      },
+    })
+
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://allowed.example")
+    expect(response.headers.get("Access-Control-Allow-Methods")).toContain("PUT")
+  })
+})

@@ -59,6 +59,42 @@ describe("PlaytestDialog", () => {
     for (const tool of testerTools) expect(feature(labels[tool])).toBeNull()
   })
 
+  describe("game reports (SB-118)", () => {
+    it("says what's sent, with whether the last report went through", () => {
+      setFlag("debug", true, { byOverride: true })
+      localStorage.setItem("salad-bowl:report-status", JSON.stringify({ sent: true, at: 1 }))
+      renderDialog()
+
+      const reports = screen.getByRole("region", { name: copy.playtest.reports.title })
+      expect(within(reports).getByText(copy.playtest.reports.body)).toBeInTheDocument()
+      expect(within(reports).getByText(copy.playtest.reports.sent)).toBeInTheDocument()
+    })
+
+    it("says when the last one didn't go through", () => {
+      setFlag("debug", true, { byOverride: true })
+      localStorage.setItem("salad-bowl:report-status", JSON.stringify({ sent: false, at: 1 }))
+      renderDialog()
+
+      expect(screen.getByText(copy.playtest.reports.failed)).toBeInTheDocument()
+    })
+
+    it("has no status before the first report", () => {
+      setFlag("debug", true, { byOverride: true })
+      localStorage.removeItem("salad-bowl:report-status")
+      renderDialog()
+
+      expect(screen.queryByText(copy.playtest.reports.sent)).toBeNull()
+      expect(screen.queryByText(copy.playtest.reports.failed)).toBeNull()
+    })
+  })
+
+  it("has no game reports box without debug mode", () => {
+    setFlag("debug", false)
+    renderDialog()
+
+    expect(screen.queryByRole("region", { name: copy.playtest.reports.title })).toBeNull()
+  })
+
   it("never lists a parked feature (SB-114)", () => {
     setFlag("sharedPhones", true, { byOverride: true })
     setFlag("abTest", false)
