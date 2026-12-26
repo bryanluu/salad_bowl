@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { abFlags, currentVariants, drawVariants, restoreAbVariants, startAbGame } from "./abTest.ts"
-import { flagNames, flags, isFeature, testerTools } from "./flags.ts"
+import { flagNames, flags, isFeature, isParked, testerTools } from "./flags.ts"
 import { clearLog, readLog } from "./debug/debugLog.ts"
 import { setFlag } from "./test/flags.ts"
 import { memoryStorage } from "./test/memoryStorage.ts"
@@ -17,10 +17,11 @@ describe("A/B testing", () => {
     for (const name of flagNames.filter(isFeature)) setFlag(name, false)
   })
 
-  it("draws every feature the build doesn't turn on, and no tester tools", () => {
+  it("draws every feature the build doesn't turn on, and no tester tools or parked features", () => {
     setFlag("players", true) // published
 
-    expect(abFlags()).toEqual(flagNames.filter((name) => isFeature(name) && name !== "players"))
+    expect(abFlags()).toEqual(flagNames.filter((name) => isFeature(name) && !isParked(name) && name !== "players"))
+    expect(abFlags()).not.toContain("sharedPhones")
     for (const tool of testerTools) expect(abFlags()).not.toContain(tool)
   })
 

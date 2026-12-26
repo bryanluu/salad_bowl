@@ -29,6 +29,12 @@ describe("FlagsScreen", () => {
     expect(resetAllButton()).toBeDisabled()
   })
 
+  it("has no switch for a parked feature (SB-114)", () => {
+    renderFlags()
+
+    expect(screen.queryByLabelText(copy.flags.labels.sharedPhones)).toBeNull()
+  })
+
   it("saves several changes together, then reloads", () => {
     const { storage, onSave } = renderFlags()
 
