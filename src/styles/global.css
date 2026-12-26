@@ -2416,6 +2416,45 @@ a.footer__logo {
   color: var(--color-text-muted);
 }
 
+.playtest__reports {
+  display: grid;
+  gap: var(--space-1);
+  margin-block: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.info-dialog__body .playtest__reports-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.playtest__reports p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.playtest__reports .playtest__reports-status {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.playtest__reports-status[data-sent="true"] {
+  color: var(--color-accent-strong);
+}
+
+.playtest__reports-status[data-sent="true"]::before {
+  content: "✓ ";
+}
+
+.playtest__reports-status[data-sent="false"] {
+  color: var(--color-danger);
+}
+
 .playtest__settings {
   margin-top: var(--space-3);
 }

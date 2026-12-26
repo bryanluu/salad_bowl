@@ -11,9 +11,9 @@ export type RoomCredentials = {
 export class RoomCodeInUseError extends Error {}
 
 // Give up on a request after this long, rather than leave the host waiting.
-const requestTimeoutMs = 8000
+export const requestTimeoutMs = 8000
 
-function apiUrl(path: string): string {
+export function apiUrl(path: string): string {
   const base = import.meta.env.VITE_API_URL
   if (!base) throw new Error("VITE_API_URL is not set")
   return base.replace(/\/$/, "") + path

@@ -2,6 +2,8 @@ import { useEffect, useId, useRef } from "react"
 import { copy } from "../copy/en.ts"
 import { flags, flagsPageUrl, unpublishedFeatures, type FeatureName } from "../flags.ts"
 import { abFlags, currentVariants } from "../abTest.ts"
+import { readReportStatus } from "../debug/reportSender.ts"
+import { Send } from "lucide-react"
 
 type PlaytestDialogProps = {
   onClose: () => void
@@ -26,13 +28,16 @@ function testedFeatures(): Tested[] {
 }
 
 // For testers (SB-111): what to do at a playtest, what this game tests and
-// what to notice in each, and how to send the log afterwards. Built from the
+// what to notice in each, what this phone reports by itself (SB-118), and
+// what to send afterwards. Built from the
 // flags, so it stays right as they come and go. A modal <dialog> like How to
 // play, sharing its look (.info-dialog).
 function PlaytestDialog({ onClose }: PlaytestDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const tested = testedFeatures()
+  // Reports are sent with debug mode on, which every tester has.
+  const reportStatus = flags.debug ? readReportStatus() : null
 
   useEffect(function openAsModal() {
     const dialog = ref.current
@@ -53,6 +58,21 @@ function PlaytestDialog({ onClose }: PlaytestDialogProps) {
       <div className="info-dialog__body">
         <h2 className="info-dialog__title" id={titleId}>{copy.playtest.title}</h2>
         <p>{copy.playtest.intro}</p>
+
+        {flags.debug && (
+          <section className="playtest__reports" aria-labelledby={`${titleId}-reports`}>
+            <h3 className="playtest__reports-title" id={`${titleId}-reports`}>
+              <Send size={18} aria-hidden="true" />
+              {copy.playtest.reports.title}
+            </h3>
+            <p>{copy.playtest.reports.body}</p>
+            {reportStatus && (
+              <p className="playtest__reports-status" data-sent={reportStatus.sent}>
+                {reportStatus.sent ? copy.playtest.reports.sent : copy.playtest.reports.failed}
+              </p>
+            )}
+          </section>
+        )}
 
         <h3>{copy.playtest.featuresTitle}</h3>
         {tested.length === 0

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
-  clearLog, forgetLoadedLog, GAMES_KEPT, gamesSinceSaved, markSaved, MAX_ENTRIES, readLog, record, saveNow, STORAGE_KEY,
+  clearLog, forgetLoadedLog, GAMES_KEPT, gamesSinceSaved, markSaved, MAX_ENTRIES, onRecord, readLog, record, saveNow, STORAGE_KEY,
 } from "./debugLog.ts"
 import { setFlag } from "../test/flags.ts"
 
@@ -24,6 +24,21 @@ describe("debugLog", () => {
 
     expect(readLog()).toEqual([])
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  it("tells a listener of each entry once it's in the log, until stopped (SB-118)", () => {
+    setFlag("debug", true)
+    const seen: string[] = []
+    const stop = onRecord((entry) => seen.push(`${entry.type}:${readLog().at(-1)?.n === entry.n}`))
+    const failing = onRecord(() => { throw new Error("listener broke") })
+
+    record("win")
+    stop()
+    failing()
+    record("skip")
+
+    expect(seen).toEqual(["win:true"])
+    expect(readLog().map((entry) => entry.type)).toEqual(["win", "skip"])
   })
 
   it("numbers and times each entry", () => {
