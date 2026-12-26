@@ -150,6 +150,23 @@ players. `rankScores` lists the score tables by score instead of in setup's orde
 Flags only hide the app's screens. The server is public and keeps its own
 checks.
 
+### Tester guide
+
+The two-page guide given to playtesters is
+`docs/testing-guide/testing-guide.pdf`, made from `guide.html` beside it.
+Change the HTML, then render the PDF again and commit both:
+
+```sh
+npm run guide
+```
+
+It uses the Playwright installed globally (`npm install -g playwright`, then
+`playwright install chromium`), so the project doesn't depend on it.
+
+It uses the Playwright installed globally, so it isn't a dependency of the
+app. Update the guide whenever what testers do changes, like how they open
+the game or send what they noticed.
+
 ### Debug mode
 
 With the `debug` flag on (by default in `npm run dev` and the Tailscale
