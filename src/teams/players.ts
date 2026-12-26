@@ -22,3 +22,14 @@ export function playerNumber(teams: readonly Team[], teamId: string, index: numb
   }
   return index + 1
 }
+
+// SB-116: who player `number` is (counted through the teams, from 1): their
+// team and their index in it, or undefined past the last player.
+export function playerAt(teams: readonly Team[], number: number): { team: Team, index: number } | undefined {
+  let before = 0
+  for (const team of teams) {
+    if (number <= before + team.players) return number > before ? { team, index: number - before - 1 } : undefined
+    before += team.players
+  }
+  return undefined
+}

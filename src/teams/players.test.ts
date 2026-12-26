@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { playerName, playerNumber } from "./players.ts"
+import { playerAt, playerName, playerNumber } from "./players.ts"
 
 const team = { id: "team-1", name: "Team 1", players: 3, playerNames: ["  Ana ", "", "Bo"] }
 
@@ -33,5 +33,24 @@ describe("playerNumber", () => {
 
   it("counts from 1 for a team it doesn't know", () => {
     expect(playerNumber(teams, "z", 1)).toBe(2)
+  })
+})
+
+describe("playerAt", () => {
+  const teams = [
+    { id: "a", name: "Team 1", players: 3 },
+    { id: "b", name: "Team 2", players: 2 },
+  ]
+
+  it("finds a player's team and place in it from their number", () => {
+    expect(playerAt(teams, 1)).toEqual({ team: teams[0], index: 0 })
+    expect(playerAt(teams, 3)).toEqual({ team: teams[0], index: 2 })
+    expect(playerAt(teams, 4)).toEqual({ team: teams[1], index: 0 })
+    expect(playerAt(teams, 5)).toEqual({ team: teams[1], index: 1 })
+  })
+
+  it("is undefined past the last player, or before the first", () => {
+    expect(playerAt(teams, 6)).toBeUndefined()
+    expect(playerAt(teams, 0)).toBeUndefined()
   })
 })

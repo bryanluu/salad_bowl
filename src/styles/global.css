@@ -584,7 +584,7 @@ a.footer__logo {
 /* TurnCurtain's continue button: outlined in green, and filled in green once
    the first press arms it, so the change reads as "one more press". See
    TurnCurtain.tsx for why it takes two presses. */
-.turn-curtain__continue {
+.double-press {
   color: var(--color-accent-strong);
   background: var(--color-surface);
   border-color: var(--color-accent);
@@ -601,21 +601,21 @@ a.footer__logo {
 
 /* Only where hovering is real: a phone keeps :hover after a tap, which
    would tint the waiting button as if it had been pressed. */
-.turn-curtain__continue:active {
+.double-press:active {
   background: var(--color-accent-soft);
 }
 
 @media (any-hover: hover) {
   :where(:root:not([data-pointer="touch"])) {
-    .turn-curtain__continue:hover {
+    .double-press:hover {
       background: var(--color-accent-soft);
     }
   }
 }
 
-.turn-curtain__continue--armed,
-.turn-curtain__continue--armed:hover,
-.turn-curtain__continue--armed:active {
+.double-press--armed,
+.double-press--armed:hover,
+.double-press--armed:active {
   color: #fff;
   background: var(--color-accent);
   border-color: var(--color-accent);
@@ -623,7 +623,7 @@ a.footer__logo {
 
 /* Arming answers the first tap, so it fills at once, not after a
    touchscreen's release hold. */
-.turn-curtain__continue--armed {
+.double-press--armed {
   transition-duration: var(--duration-fast);
   transition-delay: 0s;
 }
@@ -640,7 +640,7 @@ a.footer__logo {
 .btn--primary,
 .btn--secondary,
 .btn--danger,
-.turn-curtain__continue,
+.double-press,
 .stepper__btn {
   box-shadow: 0 0 0 transparent, inset 0 0 0 transparent;
 }
@@ -653,14 +653,14 @@ a.footer__logo {
 @media (any-hover: hover) {
   :where(:root:not([data-pointer="touch"])) {
     .btn--secondary:hover,
-    .turn-curtain__continue:hover,
+    .double-press:hover,
     .stepper__btn:hover {
       box-shadow: var(--shadow-raised), inset 0 0 0 transparent;
     }
 
     .btn--primary:hover,
     .btn--danger:hover,
-    .turn-curtain__continue--armed:hover {
+    .double-press--armed:hover {
       box-shadow: var(--shadow-raised-dark), inset 0 0 0 transparent;
     }
 
@@ -672,20 +672,20 @@ a.footer__logo {
 
 /* Pressed (with or without a mouse over it). */
 .btn--secondary:active,
-.turn-curtain__continue:active,
+.double-press:active,
 .stepper__btn:active,
 .btn--secondary:hover:active,
-.turn-curtain__continue:hover:active,
+.double-press:hover:active,
 .stepper__btn:hover:active {
   box-shadow: 0 0 0 transparent, var(--shadow-pressed);
 }
 
 .btn--primary:active,
 .btn--danger:active,
-.turn-curtain__continue--armed:active,
+.double-press--armed:active,
 .btn--primary:hover:active,
 .btn--danger:hover:active,
-.turn-curtain__continue--armed:hover:active {
+.double-press--armed:hover:active {
   box-shadow: 0 0 0 transparent, var(--shadow-pressed-dark);
 }
 
@@ -1248,6 +1248,34 @@ a.footer__logo {
 /* -------------------------------------------------------------------------
    Screen: Word entry
    ------------------------------------------------------------------------- */
+
+/* SB-116: between players, with prompts hidden. Centred like the curtains. */
+.pass-screen {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.pass-screen__done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-accent-strong);
+  font-weight: var(--fw-semibold);
+}
+
+.pass-screen__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+}
+
+.pass-screen__who {
+  margin-top: calc(-1 * var(--space-4));
+  color: var(--color-text-muted);
+  font-weight: var(--fw-semibold);
+}
 
 /* The list and the field under it, spaced like the list's rows. */
 .word-list-group {

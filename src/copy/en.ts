@@ -497,6 +497,18 @@ export const copy = {
     hiddenWordsLast: "Earlier prompts are hidden 🙈 Yours show here until you start the game.",
     // The player is done: their prompts hide, and the phone goes to the next.
     passButton: "Done",
+    // SB-116, with the players flag: whose prompts these are, by name or
+    // number, with their team (and number, when named) under it.
+    playerTitle: (player: string) => `${player}'s prompts`,
+    playerHint: (team: string, number?: number) => number === undefined ? team : `${team} · Player ${number}`,
+    // SB-116: after Done, the phone shows who to pass it to, and the next
+    // player starts with two presses so a stray tap can't skip them.
+    pass: {
+      done: (player: string) => `${player} is done`,
+      title: (player: string) => `Pass to ${player}`,
+      goButton: `Double-${press} to start`,
+      pressAgainButton: `${press === "tap" ? "Tap" : "Click"} again to start`,
+    },
     // The bowl is full: the last player starts the game.
     startButton: "Start game",
     turnCounter: (count: number, share: number, bowlCount: number, bowlSize: number) =>

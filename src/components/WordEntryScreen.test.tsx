@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, screen } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import WordEntryScreen from "./WordEntryScreen.tsx"
 import { LocalWordSource } from "../wordSources/LocalWordSource.ts"
 import { copy } from "../copy/en.ts"
@@ -272,6 +272,9 @@ describe("WordEntryScreen focus", () => {
 describe("WordEntryScreen with prompts hidden", () => {
   // 2 prompts per player, in a bowl of 4.
   const hidingConfig: GameConfig = { ...config, hideWordsDuringEntry: true, wordsPerPlayer: 2 }
+  // Without players, Done passes straight to the next player's empty list.
+  // With it, a pass screen comes between (SB-116, below).
+  beforeEach(() => { setFlag("players", false) })
   const input = () => screen.getByLabelText(copy.wordEntry.inputLabel)
   const passButton = () => screen.getByRole("button", { name: copy.wordEntry.passButton })
 
@@ -387,5 +390,94 @@ describe("WordEntryScreen with prompts hidden", () => {
 
     expect(screen.getByRole("button", { name: copy.wordEntry.startButton })).toBeDisabled()
     expect(screen.getByText("Cats")).toBeInTheDocument()
+  })
+})
+
+describe("WordEntryScreen passing the phone (SB-116)", () => {
+  // Teams of 2, 1 prompt each, in a bowl of 4: Ana and Player 2 on Team 1.
+  const passConfig: GameConfig = {
+    ...config,
+    hideWordsDuringEntry: true,
+    wordsPerPlayer: 1,
+    teams: [
+      { id: "team-1", name: "Team 1", players: 2, playerNames: ["Ana", ""] },
+      { id: "team-2", name: "Team 2", players: 2, playerNames: ["", "Dee"] },
+    ],
+  }
+  const input = () => screen.getByLabelText(copy.wordEntry.inputLabel)
+  const title = () => screen.getByRole("heading", { level: 1 })
+
+  beforeEach(() => {
+    setFlag("players", true)
+    vi.useFakeTimers()
+  })
+  afterEach(() => { vi.useRealTimers() })
+
+  function renderPassing() {
+    renderWithSound(<WordEntryScreen config={passConfig} source={new LocalWordSource(4)} room={{ status: "off" }} onSubmitWords={vi.fn()} />)
+  }
+
+  function addPrompt(word: string) {
+    fireEvent.change(input(), { target: { value: word } })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.addButton }))
+  }
+
+  // Done, then the next player's two presses.
+  function passTo() {
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.passButton }))
+    act(() => { vi.advanceTimersByTime(500) })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.pass.goButton }))
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.pass.pressAgainButton }))
+  }
+
+  it("names whose prompts they are, by name or number, with their team", () => {
+    renderPassing()
+
+    expect(title()).toHaveTextContent(copy.wordEntry.playerTitle("Ana"))
+    expect(screen.getByText(copy.wordEntry.playerHint("Team 1", 1))).toBeInTheDocument()
+
+    addPrompt("Cats")
+    passTo()
+
+    expect(title()).toHaveTextContent(copy.wordEntry.playerTitle("Player 2"))
+    expect(screen.getByText(copy.wordEntry.playerHint("Team 1"))).toBeInTheDocument()
+  })
+
+  it("shows who to pass to after Done, and waits for two presses", () => {
+    renderPassing()
+    addPrompt("Cats")
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.passButton }))
+
+    expect(screen.getByText(copy.wordEntry.pass.done("Ana"))).toBeInTheDocument()
+    expect(title()).toHaveTextContent(copy.wordEntry.pass.title("Player 2"))
+    expect(screen.queryByText("Cats")).not.toBeInTheDocument()
+
+    // A tap that comes with Done's is ignored; one press only arms it.
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.pass.goButton }))
+    act(() => { vi.advanceTimersByTime(500) })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.pass.goButton }))
+    expect(title()).toHaveTextContent(copy.wordEntry.pass.title("Player 2"))
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.pass.pressAgainButton }))
+    expect(title()).toHaveTextContent(copy.wordEntry.playerTitle("Player 2"))
+    expect(input()).toHaveFocus()
+  })
+
+  it("goes on through the teams, and the last player starts the game", () => {
+    renderPassing()
+    addPrompt("Cats")
+    passTo()
+    addPrompt("Dogs")
+    passTo()
+
+    expect(title()).toHaveTextContent(copy.wordEntry.playerTitle("Player 3"))
+    expect(screen.getByText(copy.wordEntry.playerHint("Team 2"))).toBeInTheDocument()
+    addPrompt("Fish")
+    passTo()
+
+    expect(title()).toHaveTextContent(copy.wordEntry.playerTitle("Dee"))
+    addPrompt("Owls")
+    expect(screen.getByRole("button", { name: copy.wordEntry.startButton })).toBeEnabled()
   })
 })
