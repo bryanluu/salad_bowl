@@ -34,6 +34,11 @@ it's played and the files stay small (665 KB in all before, 151 KB after):
 - `tie.mp3` keeps only 0.42–4.5 s of the 13.8 s of clapping, fading out over
   its last second: the claps alone, without the room noise before them.
 - `bump.mp3` was trimmed earlier, from its first 0.15 s.
+- `skip.mp3` was then brightened, as nearly all of the whoosh was below 300 Hz,
+  which phone speakers hardly play: the performer heard it, the guessers across
+  the room didn't. Its bass is cut and its 2 kHz range raised, then it's made
+  louder to a -1 dBFS peak:
+  `ffmpeg -i skip.mp3 -af "highpass=f=300:p=2,equalizer=f=2000:t=o:w=2.5:g=10,equalizer=f=5000:t=o:w=1:g=4,volume=11.5dB" -c:a libmp3lame -q:a 2 skip.mp3`.
 - `press.mp3` is `tap.mp3` raised in pitch and 6 dB quieter, for a lighter
   pop: `ffmpeg -i tap.mp3 -af "asetrate=44100*1.4,aresample=44100,volume=-6dB" -c:a libmp3lame -q:a 2 press.mp3`.
 - `cancel.mp3` is `tap.mp3` lowered in pitch and 3 dB quieter, for a softer

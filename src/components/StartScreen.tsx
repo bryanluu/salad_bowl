@@ -4,6 +4,7 @@ import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { useHoldForFlags } from "../hooks/useHoldForFlags.ts"
 import JoinCodeForm from "./JoinCodeForm.tsx"
+import FadeInImage from "./FadeInImage.tsx"
 import { useQuietFocus } from "../hooks/useQuietFocus.ts"
 
 type StartScreenProps = {
@@ -33,7 +34,15 @@ function StartScreen({ onStart, onResume, canJoin = false, onJoin }: StartScreen
           {copy.start.title}
         </h1>
       </header>
-      <img src={assetUrl("logo.svg")} alt={copy.start.logoAlt} className="logo" draggable={false} {...holdForFlags} />
+      {/* Its space is held while it loads, so the buttons don't jump. */}
+      <FadeInImage
+        slotClassName="game-start__logo"
+        src={assetUrl("logo.svg")}
+        alt={copy.start.logoAlt}
+        className="logo"
+        draggable={false}
+        {...holdForFlags}
+      />
       {/* Grouped closer than the title and logo, so the room code field
           opens higher, clear of the keyboard. */}
       <div className="game-start__actions">
