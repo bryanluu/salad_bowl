@@ -13,7 +13,8 @@ import { assetUrl } from "./assets.ts"
 //   press       a lighter tap, for small changes: setup's steppers and
 //               switches, editing or removing a prompt, the first press
 //               of TurnCurtain's press-twice button, and any press that
-//               opens a dialog (see ask in useSoundEffects.tsx)
+//               opens a dialog (see ask in useSoundEffects.tsx), and
+//               opening or closing How to play (useHowToPlay.tsx)
 //   cancel      a lower tap, for a dialog answered Cancel
 //   quit        the footer quit button and logo (deliberately distinct,
 //               lower-key): on the press when it leaves at once, or once
