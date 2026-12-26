@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest"
 import { beforeEach } from "vitest"
 import { setAllFlags, setFlag } from "./flags.ts"
+import { forgetAbVariants } from "../abTest.ts"
 
 // jsdom has no Web Audio, so SoundProvider loads and plays nothing in
 // component tests. useSoundEffects.test.tsx stubs it to test playback.
@@ -13,6 +14,7 @@ beforeEach(() => {
   // Except A/B testing, which would turn other flags on and off at random
   // (src/abTest.ts tests it on its own).
   setFlag("abTest", false)
+  forgetAbVariants()
 })
 
 // jsdom has <dialog> but not its methods: open and close it by attribute.
