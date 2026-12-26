@@ -16,6 +16,12 @@ export function useWordSource(source: WordSource) {
     return success
   }
 
-  return { words, addWord, removeWord, count: words.length }
+  const replaceWord = (oldWord: Word, newWord: Word): boolean => {
+    const success = source.replaceWord(oldWord, newWord)
+    if (success) setWords(source.getWords())
+    return success
+  }
+
+  return { words, addWord, removeWord, replaceWord, count: words.length }
 }
 

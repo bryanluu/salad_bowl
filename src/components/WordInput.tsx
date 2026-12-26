@@ -19,13 +19,17 @@ type WordInputProps = {
   // Locks adding, like while the list is being saved. The field stays
   // open, so the next prompt can be typed and the keyboard doesn't close.
   addDisabled?: boolean
-  // Called on Escape, like to stop editing a prompt.
+  // Given while a prompt is being edited: Escape stops editing, putting it
+  // back as it was.
   onCancel?: () => void
+  // The × stops editing too, rather than clearing the field: when the
+  // field is in the prompt's own row (the editInPlace flag).
+  cancelInField?: boolean
 }
 
 // The prompt field, an × to clear it, and the reason a prompt can't be
 // added.
-function WordInput({ value, onChange, onAdd, words, inputRef, addDisabled = false, onCancel }: WordInputProps) {
+function WordInput({ value, onChange, onAdd, words, inputRef, addDisabled = false, onCancel, cancelInField = false }: WordInputProps) {
   const validation = validateWord(value, words)
   const showError = !validation.ok && validation.reason !== "empty"
 
@@ -56,9 +60,20 @@ function WordInput({ value, onChange, onAdd, words, inputRef, addDisabled = fals
           ref={inputRef}
           required
         />
-        {/* In the field, at its end, only when there's something to clear.
-            Back to the field after, ready for the next prompt. */}
-        {value !== "" &&
+        {/* In the field, at its end. While editing in a prompt's row, it
+            stops editing. Otherwise it clears the field, only when there's
+            something to clear, and goes back to it, ready for the next
+            prompt. */}
+        {onCancel && cancelInField
+          ? <button
+            className="input-add__clear"
+            type="button"
+            aria-label={copy.wordEntry.cancelEditButton}
+            onClick={onCancel}
+          >
+            <X size={iconSize} aria-hidden="true" />
+          </button>
+          : value !== "" &&
           <button
             className="input-add__clear"
             type="button"

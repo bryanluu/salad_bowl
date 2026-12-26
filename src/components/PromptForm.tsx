@@ -10,6 +10,8 @@ import WordList from "./WordList.tsx"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import GenerateButton, { type PromptButtonMode } from "./GenerateButton.tsx"
 import { validateWord } from "../validation/validateWord.ts"
+import { focusAtEnd } from "./focusAtEnd.ts"
+import { flags } from "../flags.ts"
 
 // How long the list must stay unchanged before it's saved. None: each change
 // is sent right away, and the list's buttons lock until the server answers,
@@ -102,20 +104,28 @@ function PromptForm({
   // it, Generate's next press adds it.
   const [generatedWord, setGeneratedWord] = useState<Word | null>(null)
   const generatedInField = generatedWord !== null && candidateWord === generatedWord
-  // The button under the field: generate, add what it generated, or add
-  // what was typed (only once it could go in).
-  // While a saved prompt is being changed, it saves the change.
+  // The button under the field: generate, add what it generated, add what
+  // was typed (only once it could go in), or save a change. Generate still
+  // fills an emptied edit.
   const promptButtonMode: PromptButtonMode =
     candidateWord === "" ? "generate"
       : editing !== null ? "save"
       : generatedInField ? "add-generated"
       : "add"
 
-  // The list as shown: without the prompt that's in the field.
-  const shownWords = editing === null ? words : words.filter((w) => w !== editing)
-  const canAddTyped = validateWord(candidateWord, shownWords).ok
+  // SB-96: the field is the list's last row, and a tapped prompt is changed
+  // in its own row. Without the flag, the field sits above the list, and a
+  // tapped prompt leaves the list for it until it's saved.
+  const inPlace = flags.editInPlace
+  // What the field's prompt is checked against: all but the one it replaces.
+  const otherWords = editing === null ? words : words.filter((w) => w !== editing)
+  const canAddTyped = validateWord(candidateWord, otherWords).ok
+  // The list as shown: out of place, without the prompt in the field.
+  const shownWords = inPlace ? words : otherWords
   const count = shownWords.length
   const full = count >= phoneWordLimit
+  // In place, a full list can still be changed: the field opens in a row.
+  const showField = !full || (inPlace && editing !== null)
   const unsaved = !sameWords(words, savedList)
   // A save is waiting for the guest to pause, or is on its way.
   const saveDue = unsaved && !problem && !failed
@@ -194,13 +204,17 @@ function PromptForm({
   }, [saving])
 
   useEffect(function focusNextControlAfterCountChanges() {
+    if (inPlace && editing !== null) {
+      focusAtEnd(wordInputRef.current)
+      return
+    }
     if (count >= phoneWordLimit) return
     if (addingGenerated.current) {
       generateButtonRef.current?.focus()
     } else {
       wordInputRef.current?.focus()
     }
-  }, [count, phoneWordLimit])
+  }, [count, phoneWordLimit, editing, inPlace])
 
   function changeWords(newWords: Word[]) {
     setWords(newWords)
@@ -242,6 +256,7 @@ function PromptForm({
   }
 
   function handleCancelEdit() {
+    if (inPlace) play("press")
     setEditing(null)
     setCandidateWord("")
   }
@@ -252,11 +267,14 @@ function PromptForm({
     changeWords(words.filter((w) => w !== word))
   }
 
-  // Into the field to change. Whatever was typed there is replaced, and a
-  // prompt that was being edited goes back as it was.
+  // In place, the field opens in the prompt's row to change it; otherwise
+  // the prompt goes into the field above the list. Whatever was typed in
+  // the field is dropped, and a prompt that was being changed goes back as
+  // it was.
   function handleEditWord(word: Word) {
     play("press")
     addingGenerated.current = false
+    setGeneratedWord(null)
     setEditing(word)
     setCandidateWord(word)
   }
@@ -267,20 +285,23 @@ function PromptForm({
   else if (saveDue || saving) status = copy.guest.status.saving
   else if (savedList.length > 0) status = copy.guest.status.saved
 
+  const field = showField &&
+    <WordInput
+      value={candidateWord}
+      onChange={handleTyping}
+      onAdd={handleAddWord}
+      words={otherWords}
+      inputRef={wordInputRef}
+      addDisabled={saving}
+      onCancel={editing === null ? undefined : handleCancelEdit}
+      cancelInField={inPlace}
+    />
+
   return (
     <>
-      {!full &&
-        <WordInput
-          value={candidateWord}
-          onChange={handleTyping}
-          onAdd={handleAddWord}
-          words={shownWords}
-          inputRef={wordInputRef}
-          addDisabled={saving}
-          onCancel={editing === null ? undefined : handleCancelEdit}
-        />}
+      {!inPlace && field}
 
-      {editing !== null &&
+      {!inPlace && editing !== null &&
         <p className="prompt-form__editing">
           {copy.guest.editing(editing)}{" "}
           <button className="prompt-form__cancel" type="button" onClick={handleCancelEdit}>
@@ -294,13 +315,15 @@ function PromptForm({
         onRemove={handleRemoveWord}
         disabled={saving}
         flagged={problem?.reason === "duplicate-words" ? problem.words : []}
+        field={inPlace ? field : undefined}
+        editing={inPlace ? editing : null}
       />
 
       <p className="counter">
         {limited ? copy.guest.counter.limited(count, phoneWordLimit) : copy.guest.counter.open(count, phoneWordLimit)}
       </p>
 
-      {!full &&
+      {showField &&
         <GenerateButton
           buttonRef={generateButtonRef}
           mode={promptButtonMode}

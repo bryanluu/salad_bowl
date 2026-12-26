@@ -219,12 +219,14 @@ export const copy = {
       swipeCard: "Swipe card",
       flagsShortcut: "Flags shortcut",
       debug: "Debug mode",
+      editInPlace: "Edit in place",
     },
     descriptions: {
       phones: "Collect prompts from guests' devices, with a room code and QR code.",
       swipeCard: "Swipe the prompt card itself to score or skip, instead of the slider.",
       flagsShortcut: "Hold the salad bowl logo for 5 seconds to open this page.",
       debug: "Record what happens on this device, for playtests. Players see no difference.",
+      editInPlace: "Type prompts at the end of the list, and change one in its own row.",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,
@@ -273,7 +275,8 @@ export const copy = {
   },
   // The page a guest's phone opens from the host's QR code, join link or code.
   guest: {
-    // Under the field while a saved prompt is being changed.
+    // Without the editInPlace flag: under the field while a saved prompt is
+    // being changed.
     editing: (word: string) => `Editing “${word}”.`,
     cancelEditButton: "Cancel",
     // Only after the start screen's Join game, not a scanned QR code: on the
@@ -376,10 +379,12 @@ export const copy = {
   },
   wordEntry: {
     addButton: "Add prompt",
-    // The button under the field while a prompt from the list is being changed.
+    // The button under the list while a prompt is being changed in its row.
     saveEditButton: "Save change",
     // The × in the prompt field.
     clearInputButton: "Clear the field",
+    // The × in the field while a prompt is being changed: it goes back as it was.
+    cancelEditButton: "Stop editing",
     counter: (count: number, total: number) => `${count} of ${total} in the bowl`,
     errors: {
       duplicate: "Already in the bowl.",

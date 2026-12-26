@@ -1249,11 +1249,23 @@ a.footer__logo {
    Screen: Word entry
    ------------------------------------------------------------------------- */
 
+/* The list and the field under it, spaced like the list's rows. */
+.word-list-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .word-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   min-height: 2.5rem;
+}
+
+/* With the editInPlace flag, no prompts yet: the field alone. */
+.word-list-group .word-list:empty {
+  display: none;
 }
 
 .word-list__item {
@@ -1267,7 +1279,7 @@ a.footer__logo {
   border-radius: var(--radius-sm);
 }
 
-/* The prompt's text: tapping it puts it back in the field to change. */
+/* The prompt's text: tapping it opens the field in its row to change it. */
 .word-list__edit {
   flex: 1;
   min-width: 0;
@@ -1318,7 +1330,8 @@ a.footer__logo {
   }
 }
 
-/* Under the field while a saved prompt is being changed. */
+/* Without the editInPlace flag: under the field while a saved prompt is
+   being changed. */
 .prompt-form__editing {
   font-size: var(--fs-xs);
   color: var(--color-text-muted);
@@ -1332,6 +1345,36 @@ a.footer__logo {
   color: var(--color-accent-strong);
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* The prompt field as the list's last row (the editInPlace flag): dashed, white, an empty slot
+   for the next prompt. Typing shows in the card's font and capitals, as
+   the rows above it do. */
+.word-list-group .input {
+  background: var(--color-surface);
+  border-style: dashed;
+  /* The size of a prompt's row, with its text where a prompt's starts (the
+     row's padding plus its button's), so changing one doesn't move a thing. */
+  padding-block: calc(var(--space-3) + 1px);
+  padding-inline-start: calc(var(--space-3) + 6px);
+}
+
+.word-list-group .input:not(:placeholder-shown) {
+  font-family: var(--font-prompt);
+  text-transform: uppercase;
+  color: var(--color-prompt);
+}
+
+/* In a prompt's row while it's being changed: a solid green edge, like the
+   green outline of the button that saves it. */
+.word-list__field--editing .input {
+  border-style: solid;
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.word-list__field--editing .input:focus-visible {
+  outline-color: var(--color-accent);
 }
 
 .counter {

@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react"
 import GuestScreen from "./GuestScreen.tsx"
 import { copy } from "../copy/en.ts"
 import { renderWithSound } from "../test/renderWithSound.tsx"
+import { setFlag } from "../test/flags.ts"
 
 // A small stand-in for the server: one room, and the prompts each phone sent.
 type FakeRoom = { status: "open" | "closed"; wordLimit: number; phoneWordLimit: number | null }
@@ -252,6 +253,45 @@ describe("GuestScreen", () => {
     const saves = savesSoFar()
 
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    expect(screen.getByLabelText(copy.wordEntry.inputLabel)).toHaveValue("Cats")
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.saveEditButton }))
+
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Cats", "Dogs"])
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(savesSoFar()).toBe(saves)
+  })
+
+  it("cancels an edit with its × or Escape, sending nothing", async () => {
+    await renderOpenRoom()
+    addPrompt("Cats")
+    await screen.findByText(copy.guest.status.saved)
+    const saves = savesSoFar()
+    const input = () => screen.getByLabelText(copy.wordEntry.inputLabel)
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    fireEvent.change(input(), { target: { value: "Kitt" } })
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.cancelEditButton }))
+    expect(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") })).toBeInTheDocument()
+    expect(input()).toHaveValue("")
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
+    fireEvent.keyDown(input(), { key: "Escape" })
+    expect(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") })).toBeInTheDocument()
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(savesSoFar()).toBe(saves)
+  })
+
+  it("without editInPlace, says which prompt is being changed, and sends nothing unchanged", async () => {
+    setFlag("editInPlace", false)
+    await renderOpenRoom()
+    addPrompt("Cats")
+    addPrompt("Dogs")
+    await waitFor(() => expect([...phoneWords.values()]).toEqual([["Cats", "Dogs"]]))
+    await screen.findByText(copy.guest.status.saved)
+    const saves = savesSoFar()
+
+    fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.editLabel("Cats") }))
     expect(screen.getByText(copy.guest.editing("Cats"))).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: copy.wordEntry.saveEditButton }))
 
@@ -260,7 +300,8 @@ describe("GuestScreen", () => {
     expect(savesSoFar()).toBe(saves)
   })
 
-  it("cancels an edit with Cancel or Escape, sending nothing", async () => {
+  it("without editInPlace, cancels an edit with Cancel or Escape, sending nothing", async () => {
+    setFlag("editInPlace", false)
     await renderOpenRoom()
     addPrompt("Cats")
     await screen.findByText(copy.guest.status.saved)

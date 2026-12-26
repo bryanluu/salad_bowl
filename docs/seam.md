@@ -12,6 +12,7 @@ The plan below was written before milestone 3. What changed once it was built:
 - **The lobby polls the count.** It reads `GET /rooms/:code` every 5 seconds while the page is visible (`useRoomCount`), only for the count, never the prompts (decided 2026-12-21). The prompts still arrive in one fetch.
 - **Backend:** a small Hono + SQLite server in `server/`, on Bryan's computer behind Tailscale Funnel. Rooms have 4–8 letter codes and expire after 24 hours. See the README's Server section.
 - **Host reload:** the lobby's room (code and host token) is saved under `salad-bowl:lobby` (`src/persistence/lobbyStorage.ts`), separate from the game save.
+- **`replaceWord` (2026-12-25):** changing a prompt in the word entry list now edits it in place, so the interface gained `replaceWord(oldWord, newWord)`. It keeps the word's position and checks the new word as `addWord` would, the old word aside. It works on a full bowl. `WordEntryScreen` is still the only caller, through `useWordSource`.
 
 ## Objective
 
@@ -33,6 +34,9 @@ export interface WordSource {
   addWord(word: Word): boolean
   // Removes a word from the bowl. Returns false if the word wasn't found.
   removeWord(word: Word): boolean
+  // Changes a word, keeping its place. Returns false if the old word wasn't
+  // found or the new one is rejected, as addWord would (the old word aside).
+  replaceWord(oldWord: Word, newWord: Word): boolean
   // Returns all words in the bowl
   getWords(): readonly Word[]
   // Count words in the bowl
@@ -49,7 +53,7 @@ Today's only implementation is `LocalWordSource` (`src/wordSources/LocalWordSour
 **How it's actually consumed** (this is the part worth documenting — it's not obvious from the interface alone):
 
 - `App.tsx` constructs one `LocalWordSource` per game (`maxWords = totalPlayers * wordsPerPlayer`) and passes it down as a prop; it's rebuilt from scratch on every new game.
-- `WordEntryScreen` is the only place that calls `addWord`/`removeWord`, via the `useWordSource` hook, which just mirrors the source's internal list into React state after each call.
+- `WordEntryScreen` is the only place that calls `addWord`/`removeWord`/`replaceWord`, via the `useWordSource` hook, which just mirrors the source's internal list into React state after each call.
 - `GameplayScreen` calls `source.getWords()` exactly once per round (in `startRound`/`prepareRound`), to seed a local `bowl` array. From that point, gameplay logic (`pickWord`, `switchWord`, `winWord`, `skipWord`) only ever mutates that local `bowl` copy — **it never calls back into `source`** for the rest of the round.
 - `maxWords` is only ever read by `LocalWordSource.addWord` itself; nothing outside the class consults it.
 

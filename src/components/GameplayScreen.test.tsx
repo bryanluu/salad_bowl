@@ -24,6 +24,7 @@ function buildSource(words: Word[]): WordSource {
     maxWords: words.length,
     addWord: () => false,
     removeWord: () => false,
+    replaceWord: () => false,
     getWords: () => [...words],
     count: () => words.length,
   }

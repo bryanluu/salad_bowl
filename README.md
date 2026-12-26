@@ -99,13 +99,15 @@ salad_bowl/
 ## Feature flags
 
 A flag hides a feature that's merged but not ready for everyone. Flags live
-in `src/flags.ts`. Today there are four: `phones` hides the whole phones suite
+in `src/flags.ts`. Today there are five: `phones` hides the whole phones suite
 (setup's phone options, rooms and the guest page), `swipeCard` makes the
 prompt card follow the finger and fly off when swiped, instead of the slider
 knob, and `flagsShortcut` opens the flags page when the salad bowl logo is
 held for 5 seconds (a tester's shortcut, never meant to ship). `debug`
 records playthroughs on the device (see Debug mode below), and isn't meant to
-ship either.
+ship either. `editInPlace` puts the prompt field at the end of the list and
+changes a tapped prompt in its own row, so the two ways can be compared with
+players.
 
 - **Default:** each flag comes from a build env var, like `VITE_FLAG_PHONES=on`.
   `.env.development` turns it on, so `npm run dev` and the Tailscale preview
