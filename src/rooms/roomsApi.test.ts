@@ -167,6 +167,14 @@ describe("sendPhoneWords", () => {
     expect(JSON.parse(init.body)).toEqual({ words: ["Cats", "Dogs"] })
   })
 
+  it("says how many players the prompts are for, when more than one", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ words: ["Cats"] }))
+
+    await sendPhoneWords("PARTY", phoneId, ["Cats"], 2)
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ words: ["Cats"], players: 2 })
+  })
+
   it.each([
     [404, { error: "room-not-found" }, { reason: "room-not-found" }],
     [409, { error: "room-closed" }, { reason: "room-closed" }],

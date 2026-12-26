@@ -136,6 +136,13 @@ export const copy = {
   gameSetup: {
     collectWordsFromPhonesLabel: "Allow prompts from other devices?",
     limitWordsPerPhoneLabel: (count: number) => `Limit each device to ${count} prompts?`,
+    // SB-108: devices besides this one. Fewer than the other players means
+    // some have no device, and another device adds their prompts.
+    devicesLabel: "Other devices",
+    devicesHelp: (withoutDevice: number, limited: boolean) =>
+      withoutDevice === 0 ? "One for each player besides you"
+        : limited ? `${plural(withoutDevice, "player has", "players have")} none: another device adds theirs`
+        : `${plural(withoutDevice, "player has", "players have")} none: any device can add theirs`,
     customRoomCode: {
       available: "This code is free.",
       checking: "Checking the code…",
@@ -173,6 +180,7 @@ export const copy = {
       timer: "timer",
       totalPlayers: "total players",
       wordsPerPlayer: "prompts per player",
+      devices: "other devices",
     },
     teamNamePlaceholder: (teamNumber: number) => `Team ${teamNumber}'s name`,
     timerLabel: "Timer",
@@ -230,6 +238,7 @@ export const copy = {
       rankScores: "Rank the scores",
       abTest: "A/B test",
       players: "Players",
+      sharedPhones: "Shared phones",
     },
     descriptions: {
       phones: "Collect prompts from guests' devices, with a room code and QR code.",
@@ -240,6 +249,7 @@ export const copy = {
       rankScores: "Score tables list teams by score, highest first, instead of in setup's order.",
       abTest: "Each new game turns the A/B features on or off at random. Their own switches are ignored meanwhile.",
       players: "Name the player whose turn it is: Player 2 on Team 1. Each team's players take turns in order.",
+      sharedPhones: "A phone can add prompts for players without one",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,
@@ -296,6 +306,12 @@ export const copy = {
     // closed, not found and unreachable messages, and on the prompt page.
     returnButton: "Return to start",
     exitButton: "Exit",
+    // SB-108: adding prompts for players without a device too.
+    sharing: {
+      addButton: "Adding for someone without a device?",
+      label: "Players on this device",
+      stepperName: "players on this device",
+    },
     counter: {
       // Each phone can add up to `limit`.
       limited: (count: number, limit: number) => {

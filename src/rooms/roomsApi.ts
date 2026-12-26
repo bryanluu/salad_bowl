@@ -142,11 +142,14 @@ export type SendResult = { ok: true; words: string[] } | ({ ok: false } & SendRe
 
 // Replaces everything this phone sent to the room before. Rejects only when
 // the server can't be reached or answers with something unexpected.
-export async function sendPhoneWords(code: string, phoneId: string, words: string[]): Promise<SendResult> {
+//
+// `players`: how many players' prompts these are, the phone's own and those
+// of players without a device (SB-108). Left out for 1.
+export async function sendPhoneWords(code: string, phoneId: string, words: string[], players = 1): Promise<SendResult> {
   const response = await fetch(apiUrl(phoneWordsPath(code, phoneId)), {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ words }),
+    body: JSON.stringify(players === 1 ? { words } : { words, players }),
     signal: AbortSignal.timeout(requestTimeoutMs),
   })
   const body: unknown = await response.json().catch(() => null)

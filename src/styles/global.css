@@ -1347,6 +1347,20 @@ a.footer__logo {
   cursor: pointer;
 }
 
+/* SB-108: "Adding for someone without a device?", under the counter. A
+   quiet link: most guests only add their own. */
+.prompt-form__share {
+  align-self: center;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--color-accent-strong);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* The prompt field as the list's last row (the editInPlace flag): dashed, white, an empty slot
    for the next prompt. Typing shows in the card's font and capitals, as
    the rows above it do. */

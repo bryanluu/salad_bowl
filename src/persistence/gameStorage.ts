@@ -20,7 +20,7 @@ import { record } from "../debug/debugLog.ts"
 // made on different days can't pick the same version by accident, the way
 // two branches could both bump a number from 2 to 3. Saves are only checked
 // for an exact match, never compared as older or newer.
-export const SAVE_VERSION = "2026-12-26-players"
+export const SAVE_VERSION = "2026-12-26-devices"
 const STORAGE_KEY = "salad-bowl:game"
 
 // The point in a game we can safely resume from — captured at a curtain,
@@ -101,6 +101,7 @@ export function isConfig(value: unknown): value is GameConfig {
     && typeof config.limitWordsPerPhone === "boolean"
     && typeof config.useCustomRoomCode === "boolean"
     && typeof config.customRoomCode === "string"
+    && (config.playersWithoutDevice === undefined || typeof config.playersWithoutDevice === "number")
 }
 
 // Cross-field checks the per-field guards can't see. Cheap on purpose: just

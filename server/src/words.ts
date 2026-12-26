@@ -34,12 +34,17 @@ export type ReplaceWordsResult =
 // Replaces every prompt one phone has sent to a room with `words`, or
 // changes nothing and says why. Sending an empty list removes the phone's
 // prompts.
+//
+// `players` is how many players' prompts the phone sends: more than one when
+// it also adds them for players without a device (SB-108). Each brings one
+// more share of the per-phone limit; the room's total still caps them all.
 export function replacePhoneWords(
   db: DatabaseSync,
   code: string,
   phoneId: string,
   words: string[],
   now = Date.now(),
+  players = 1,
 ): ReplaceWordsResult {
   // In one transaction, so the checks below still hold when the prompts
   // are written.
@@ -55,7 +60,7 @@ export function replacePhoneWords(
     })
     if (invalid.length > 0) return { ok: false, reason: "invalid-words", words: invalid }
 
-    if (room.phoneWordLimit !== null && trimmed.length > room.phoneWordLimit) {
+    if (room.phoneWordLimit !== null && trimmed.length > room.phoneWordLimit * players) {
       return { ok: false, reason: "too-many-words", phoneWordLimit: room.phoneWordLimit }
     }
 
