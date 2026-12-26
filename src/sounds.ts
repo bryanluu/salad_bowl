@@ -49,9 +49,11 @@ export const sounds = {
 export type SoundName = keyof typeof sounds
 
 // Each sound's volume change, in decibels, so the set sounds even: quick
-// feedback (tap, tick, skip, bump, quit) at one level, press a little
-// under it (its file is quieter), the bigger moments (win, round, buzzer,
-// the final scores) a little louder. The files came
+// feedback (tap, tick, bump, quit) at one level, press a little under it
+// (its file is quieter), the bigger moments (win, skip, round, buzzer, the
+// final scores) a little louder. Skip sits with win: the guessers across
+// the room need to hear both, and its file was brightened for that (see
+// public/sounds/CREDITS.md). The files came
 // from different places at very different levels: these were set from
 // each file's loudest moment (ffmpeg's ebur128 filter, momentary max),
 // aiming at about -20 LUFS for feedback and -14 for moments, without
@@ -62,7 +64,7 @@ export const soundLevels: Record<SoundName, number> = {
   cancel: 5,
   quit: 0,
   win: -2,
-  skip: 4,
+  skip: 0,
   tick: 10,
   buzzer: -2,
   celebration: 0,
