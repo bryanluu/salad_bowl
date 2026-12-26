@@ -85,7 +85,7 @@ describe("TurnCurtain", () => {
       fireEvent.click(button, { detail: 1 })
       expect(onNext).not.toHaveBeenCalled()
       expect(button).toHaveAccessibleName(turnCurtain.pressAgainButton(false))
-      expect(button).toHaveClass("turn-curtain__continue--armed")
+      expect(button).toHaveClass("double-press--armed")
 
       fireEvent.click(button, { detail: 2 })
       expect(onNext).toHaveBeenCalledTimes(1)
