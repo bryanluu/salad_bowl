@@ -179,6 +179,9 @@ export const copy = {
     wordsPerPlayerLabel: "Prompts / player",
     // Under prompts per player: the bowl's size, so nobody does the sum.
     bowlTotal: (prompts: number) => `${prompts} prompts in the bowl`,
+    // Under the timer (src/estimate/gameLength.ts): a turn's prompts, and the game's length.
+    timeEstimate: (promptsPerTurn: number, minutes: number) =>
+      `About ${plural(promptsPerTurn, "prompt", "prompts")} a turn · ${minutes} min a game`,
   },
   // Typing the code the host reads out, instead of scanning.
   joinCode: {
