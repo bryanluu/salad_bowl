@@ -458,3 +458,46 @@ describe("GameSetupScreen steppers", () => {
     expect(screen.getByPlaceholderText(copy.gameSetup.teamNamePlaceholder(3))).toBeInTheDocument()
   })
 })
+
+// SB-107: names for each team's players, with the players flag.
+describe("GameSetupScreen player names", () => {
+  const label = copy.gameSetup.playerNames.label
+  const nameField = (team: string, player: number) => screen.getByLabelText(label(team, player))
+
+  it("saves a name for each player, keeping blanks for the rest", () => {
+    const onSubmit = renderSetup()
+
+    fireEvent.change(nameField("Team 1", 2), { target: { value: "Bo" } })
+    fireEvent.click(startButton())
+
+    const submitted = onSubmit.mock.calls[0][0] as GameConfig
+    expect(submitted.teams[0].playerNames).toEqual(["", "Bo"])
+    expect(submitted.teams[1].playerNames).toBeUndefined()
+  })
+
+  it("has a field for each player, shown as their number until named", () => {
+    renderSetup()
+
+    expect(nameField("Team 2", 1)).toHaveAttribute("placeholder", copy.gameplay.playerNumber(1))
+    fireEvent.click(screen.getByRole("button", { name: copy.stepper.increaseLabel(copy.gameSetup.stepperNames.totalPlayers) }))
+    // 5 players split 3 and 2.
+    expect(nameField("Team 1", 3)).toBeInTheDocument()
+  })
+
+  it("starts open when names were given before", () => {
+    const named = { ...config, teams: [{ ...config.teams[0], playerNames: ["Ana"] }, config.teams[1]] }
+    renderWithSound(<GameSetupScreen config={named} onSubmit={vi.fn()} />)
+
+    const [first, second] = document.querySelectorAll("details.player-names")
+    expect(first).toHaveAttribute("open")
+    expect(second).not.toHaveAttribute("open")
+    expect(nameField("Team 1", 1)).toHaveValue("Ana")
+  })
+
+  it("isn't offered with the players flag off", () => {
+    setFlag("players", false)
+    renderSetup()
+
+    expect(screen.queryByText(copy.gameSetup.playerNames.toggle)).not.toBeInTheDocument()
+  })
+})

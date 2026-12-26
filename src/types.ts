@@ -25,6 +25,10 @@ export interface Team {
   id: string
   name: string
   players: number
+  // SB-107: names for the team's players, in turn order, with the players
+  // flag. Blank or missing names show as "Player 2". Can be longer than
+  // `players`, so taking a player away and back keeps their name.
+  playerNames?: string[]
 }
 
 export interface GameConfig {

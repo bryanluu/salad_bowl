@@ -10,6 +10,7 @@ import { useRoomCodeAvailability } from "../hooks/useRoomCodeAvailability.ts"
 import { maxRoomCodeLength, validateRoomCode, type Rejection as RoomCodeRejection } from "../validation/validateRoomCode.ts"
 import { flags } from "../flags.ts"
 import { playersWithoutDevice } from "../rooms/devices.ts"
+import { maxPlayerNameLength } from "../teams/players.ts"
 
 const minTeams = 2
 const minPlayers = 4
@@ -29,25 +30,64 @@ type TeamRowProps = {
   onSuppressEnter: (event: React.KeyboardEvent<HTMLInputElement>) => void
 }
 
+// SB-107: a field for each of the team's players, folded away under the
+// team's row. Blank fields keep the player's number.
+function PlayerNames({ team, index, onEditTeam, onSuppressEnter }: Omit<TeamRowProps, "totalPlayers" | "assignedPlayers">) {
+  const names = team.playerNames ?? []
+  const teamName = team.name.trim() || index + 1
+  // Open from the start when names were given before (a rematch, a
+  // reload). After that, only the player opens and closes it.
+  const [startOpen] = useState(() => names.slice(0, team.players).some((name) => name.trim()))
+  return (
+    <details className="player-names" open={startOpen}>
+      <summary className="player-names__toggle">{copy.gameSetup.playerNames.toggle}</summary>
+      <div className="player-names__fields">
+        {Array.from({ length: team.players }, (_, player) => (
+          <input
+            key={player}
+            className="input"
+            type="text"
+            aria-label={copy.gameSetup.playerNames.label(teamName, player + 1)}
+            placeholder={copy.gameplay.playerNumber(player + 1)}
+            maxLength={maxPlayerNameLength}
+            autoComplete="off"
+            value={names[player] ?? ""}
+            onChange={(e) => {
+              const next = Array.from({ length: Math.max(names.length, player + 1) }, (_, i) => names[i] ?? "")
+              next[player] = e.target.value
+              onEditTeam("playerNames", next)
+            }}
+            onKeyDown={onSuppressEnter}
+          />
+        ))}
+      </div>
+    </details>
+  )
+}
+
 function TeamRow({ team, index, totalPlayers, assignedPlayers, onEditTeam, onSuppressEnter }: TeamRowProps) {
   return (
-    <div className="team-row">
-      <input
-        className="input"
-        type="text"
-        placeholder={copy.gameSetup.teamNamePlaceholder(index + 1)}
-        value={team.name}
-        onChange={(e) => onEditTeam("name", e.target.value)}
-        onKeyDown={onSuppressEnter}
-        required
-      />
-      <Stepper
-        label={copy.gameSetup.stepperNames.teamPlayers(index + 1)}
-        value={team.players}
-        min={minPlayersPerTeam}
-        max={maxPlayersForTeam(totalPlayers, assignedPlayers, team.players)}
-        onChange={(v) => onEditTeam("players", v)}
-      />
+    <div className="team">
+      <div className="team-row">
+        <input
+          className="input"
+          type="text"
+          placeholder={copy.gameSetup.teamNamePlaceholder(index + 1)}
+          value={team.name}
+          onChange={(e) => onEditTeam("name", e.target.value)}
+          onKeyDown={onSuppressEnter}
+          required
+        />
+        <Stepper
+          label={copy.gameSetup.stepperNames.teamPlayers(index + 1)}
+          value={team.players}
+          min={minPlayersPerTeam}
+          max={maxPlayersForTeam(totalPlayers, assignedPlayers, team.players)}
+          onChange={(v) => onEditTeam("players", v)}
+        />
+      </div>
+      {flags.players &&
+        <PlayerNames team={team} index={index} onEditTeam={onEditTeam} onSuppressEnter={onSuppressEnter} />}
     </div>
   )
 }
@@ -158,7 +198,9 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
   function setTeamCount(teamCount: number) {
     setNewConfig(prev => ({
       ...prev,
-      teams: splitPlayersEvenly(prev.totalPlayers, teamCount, prev.teams.map(t => t.name)),
+      // Teams that stay keep their players' names (SB-107).
+      teams: splitPlayersEvenly(prev.totalPlayers, teamCount, prev.teams.map(t => t.name))
+        .map((team, i) => prev.teams[i]?.playerNames ? { ...team, playerNames: prev.teams[i].playerNames } : team),
     }))
   }
 
