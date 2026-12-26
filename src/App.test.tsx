@@ -1,6 +1,6 @@
 import { StrictMode } from "react"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { screen, fireEvent } from "@testing-library/react"
+import { screen, fireEvent, waitFor } from "@testing-library/react"
 import App from "./App.tsx"
 import { copy } from "./copy/en.ts"
 import type { Team } from "./types.ts"
@@ -705,7 +705,9 @@ describe("App rooms", () => {
     answerQuestion(true)
 
     await screen.findByText(copy.gameplay.roundCurtain.roundLabel(1))
-    expect(loadLobby()).toBeNull()
+    // The save is cleared by an effect, just after the curtain shows. On a
+    // slow machine, checking once can come before it (SB-88).
+    await waitFor(() => expect(loadLobby()).toBeNull())
   })
 
   it("closes the room and forgets the lobby on Quit", async () => {
