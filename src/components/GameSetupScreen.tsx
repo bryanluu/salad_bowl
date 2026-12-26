@@ -269,7 +269,7 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
             min={minTimerSeconds}
             max={maxTimerSeconds}
             step={timerStepSeconds}
-            formatValue={(s) => `${s}s`}
+            unit={copy.gameSetup.timerUnit}
             onChange={(v) => editConfig("timerSeconds", v)}
           />
         </div>
