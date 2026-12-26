@@ -213,6 +213,13 @@ describe("GuestScreen", () => {
 
       expect(screen.queryByRole("button", { name: copy.guest.sharing.addButton })).not.toBeInTheDocument()
     })
+
+    it("isn't offered with the sharedPhones flag off", async () => {
+      setFlag("sharedPhones", false)
+      await renderOpenRoom()
+
+      expect(screen.queryByRole("button", { name: copy.guest.sharing.addButton })).not.toBeInTheDocument()
+    })
   })
 
   it("generates a prompt on the first press, and adds it on the second", async () => {

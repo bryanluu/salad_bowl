@@ -79,7 +79,8 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
   // SB-108: devices besides this one, one per other player unless some have
   // none. At least one, or there's nobody to collect prompts from.
   const otherPlayers = Math.max(1, newConfig.totalPlayers - 1)
-  const withoutDevice = Math.min(newConfig.playersWithoutDevice ?? 0, otherPlayers - 1)
+  const withoutDevice = flags.sharedPhones
+    ? Math.min(newConfig.playersWithoutDevice ?? 0, otherPlayers - 1) : 0
   const estimate = estimateGame(newConfig.totalPlayers * newConfig.wordsPerPlayer, newConfig.timerSeconds)
   useEffect(function keepSettingsOutsideSetup() {
     onChange?.(newConfig)
@@ -313,7 +314,7 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
           </div>
         )}
 
-        {collectsFromPhones && (
+        {collectsFromPhones && flags.sharedPhones && (
           <div>
             <div className="field-row">
               <span className="field-row__label">{copy.gameSetup.devicesLabel}</span>

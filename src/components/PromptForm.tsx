@@ -85,9 +85,10 @@ function PromptForm({
   // SB-108: how many players this phone adds prompts for, its own and those
   // of players without a device. Each brings one more share of a limited
   // room's per-phone limit. After a reload, enough for what it sent before.
+  const sharing = limited && flags.sharedPhones
   const [players, setPlayers] = useState(
-    () => limited ? Math.max(1, Math.ceil(savedWords.length / limitPerPlayer)) : 1)
-  const phoneWordLimit = limited ? limitPerPlayer * players : limitPerPlayer
+    () => sharing ? Math.max(1, Math.ceil(savedWords.length / limitPerPlayer)) : 1)
+  const phoneWordLimit = sharing ? limitPerPlayer * players : limitPerPlayer
   // What the server has now. When it differs from `words`, a save is due.
   const [savedList, setSavedList] = useState<Word[]>(savedWords)
   const [candidateWord, setCandidateWord] = useState("")
@@ -343,8 +344,9 @@ function PromptForm({
         />}
 
       {/* SB-108: a phone can add prompts for players without one too. Only
-          for a limited room: otherwise it can already fill the bowl. */}
-      {limited && (players === 1
+          for a limited room (otherwise it can already fill the bowl), and
+          behind the sharedPhones flag. */}
+      {sharing && (players === 1
         ? <button className="prompt-form__share" type="button" onClick={() => { play("tap"); setPlayers(2) }}>
           {copy.guest.sharing.addButton}
         </button>

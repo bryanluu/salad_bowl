@@ -108,6 +108,13 @@ describe("GameSetupScreen reset", () => {
 
       expect(screen.getByText(devicesHelp(config.totalPlayers - 2, config.limitWordsPerPhone))).toBeInTheDocument()
     })
+
+    it("isn't asked with the sharedPhones flag off", () => {
+      setFlag("sharedPhones", false)
+      renderSetup()
+
+      expect(screen.queryByRole("button", { name: copy.stepper.decreaseLabel(copy.gameSetup.stepperNames.devices) })).not.toBeInTheDocument()
+    })
   })
 
   it("estimates a turn's prompts and the game's length under the timer", () => {

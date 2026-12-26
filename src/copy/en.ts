@@ -205,6 +205,7 @@ export const copy = {
       rankScores: "Rank the scores",
       abTest: "A/B test",
       players: "Players",
+      sharedPhones: "Shared phones",
     },
     descriptions: {
       phones: "Collect prompts from guests' devices, with a room code and QR code.",
@@ -215,6 +216,7 @@ export const copy = {
       rankScores: "Score tables list teams by score, highest first, instead of in setup's order.",
       abTest: "Each new game turns the A/B features on or off at random. Their own switches are ignored meanwhile.",
       players: "Name the player whose turn it is: Player 2 on Team 1. Each team's players take turns in order.",
+      sharedPhones: "A phone can add prompts for players without one",
     },
     source: {
       build: (on: boolean) => `${on ? "On" : "Off"} by default`,
