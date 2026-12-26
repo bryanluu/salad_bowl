@@ -23,10 +23,17 @@ type BowlState = { bowl: Bowl; currentWord: Word | undefined }
 type WonWords = Record<string, Word[]>
 
 // SB-50: how many seconds before expiry the tick sound starts playing.
-// Infinity means "tick for the whole turn". Set this to something smaller
-// (e.g. 5) for an urgency-ramp instead — an open design question, left at
-// "always tick" for now; adjust here only, no call sites need to change.
+// Infinity means "tick for the whole turn"; adjust here only, no call sites
+// need to change.
 const TICK_LAST_N_SECONDS = Infinity
+// SB-99: in a turn's last seconds the tick doubles, twice a second, so the
+// room hears time running out: the last 10 s (a sixth of the default 60 s
+// turn), or the last third of a turn shorter than 30 s, so it still feels
+// like the end.
+function urgentTickSeconds(turnSeconds: number): number {
+  return Math.min(10, Math.floor(turnSeconds / 3))
+}
+const URGENT_TICK_GAP_MS = 500
 
 function GameplayScreen({
   config,
@@ -135,7 +142,8 @@ function GameplayScreen({
   }, [inPlay, turnEnded, startTimer, stopTimer])
 
   // The urgency tick, driven by the same timeLeft the countdown displays —
-  // exactly one tick per second. Guards against firing on timeLeft
+  // one tick per second, and in the last few (urgentTickSeconds) a second
+  // one halfway to the next. Guards against firing on timeLeft
   // increasing (shouldn't normally happen, but this way the effect only
   // reacts to genuine countdown ticks) and skips the final tick to zero —
   // that moment belongs to the expiry buzzer instead (see
@@ -150,9 +158,15 @@ function GameplayScreen({
       timeLeft <= TICK_LAST_N_SECONDS
     ) {
       play("tick")
+      if (timeLeft <= urgentTickSeconds(config.timerSeconds)) {
+        // Cleared if the turn stops or the next second comes first.
+        const halfTick = window.setTimeout(() => play("tick"), URGENT_TICK_GAP_MS)
+        prevTimeLeftRef.current = timeLeft
+        return () => window.clearTimeout(halfTick)
+      }
     }
     prevTimeLeftRef.current = timeLeft
-  }, [timeLeft, inPlay, play])
+  }, [timeLeft, inPlay, play, config.timerSeconds])
 
   // Save a checkpoint exactly when a curtain for a *new* turn or round is on
   // screen — the only moments we can safely resume from. The rule: a turn-
