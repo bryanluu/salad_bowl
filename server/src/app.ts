@@ -1,10 +1,12 @@
 import type { DatabaseSync } from "node:sqlite"
 import { Hono } from "hono"
+import { bodyLimit } from "hono/body-limit"
 import { cors } from "hono/cors"
 import { config } from "./config.ts"
 import { isValidRoomCode } from "./roomCode.ts"
 import { closeRoom, createRoom, findRoom } from "./rooms.ts"
 import { listPhoneWords, listRoomWords, replacePhoneWords } from "./words.ts"
+import { saveReport } from "./reports.ts"
 
 // The biggest game the app allows: 30 players with 15 words each.
 const maxWordLimit = 450
@@ -17,6 +19,14 @@ const maxPlayersPerPhone = 10
 // A phone's id is a random UUID it makes once (crypto.randomUUID()). The
 // server only checks the format, so nothing else can sneak into the URL.
 const phoneIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// A playtest report's id, made by the phone (SB-118): letters, digits and
+// dashes, so nothing else can sneak into the URL.
+const reportIdPattern = /^[A-Za-z0-9-]{8,32}$/
+// A report is a few KB; this leaves room for a long game.
+const maxReportBytes = 32 * 1024
+// The report format the app sends. A new one would mean a new number.
+const reportVersion = 1
 
 function isIntegerBetween(value: unknown, min: number, max: number): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max
@@ -127,6 +137,32 @@ export function createApp(db: DatabaseSync) {
     if (!findRoom(db, code)) return c.json({ error: "room-not-found" }, 404)
     return c.json({ words: listPhoneWords(db, code, phoneId) })
   })
+
+  // SB-118: a tester's phone sends a summary of the game it's playing, and
+  // sends it again later in the game to replace it. Only the Desktop reads
+  // them (npm run reports), so there's no GET.
+  app.put(
+    "/reports/:id",
+    // Refuses a bigger body before reading it. https://hono.dev/docs/middleware/builtin/body-limit
+    bodyLimit({ maxSize: maxReportBytes, onError: (c) => c.json({ error: "report-too-large" }, 413) }),
+    async (c) => {
+      const id = c.req.param("id")
+      if (!reportIdPattern.test(id)) return c.json({ error: "invalid-report-id" }, 400)
+
+      const body = await c.req.json<unknown>().catch(() => null)
+      if (typeof body !== "object" || body === null || Array.isArray(body)) {
+        return c.json({ error: "invalid-report" }, 400)
+      }
+      const { version, build } = body as { version?: unknown; build?: unknown }
+      if (version !== reportVersion || typeof build !== "string" || build.length > 100) {
+        return c.json({ error: "invalid-report" }, 400)
+      }
+
+      const result = saveReport(db, id, build, JSON.stringify(body))
+      if (result.ok) return c.json({ status: "saved" }, result.created ? 201 : 200)
+      return c.json({ error: result.reason }, 429)
+    },
+  )
 
   return app
 }
