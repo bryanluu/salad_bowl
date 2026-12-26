@@ -475,13 +475,15 @@ describe("GameSetupScreen player names", () => {
     expect(submitted.teams[1].playerNames).toBeUndefined()
   })
 
-  it("has a field for each player, shown as their number until named", () => {
+  it("has a field for each player, numbered through the teams until named", () => {
     renderSetup()
 
-    expect(nameField("Team 2", 1)).toHaveAttribute("placeholder", copy.gameplay.playerNumber(1))
+    // Team 1 has players 1-2, Team 2 has 3-4 (SB-115).
+    expect(nameField("Team 2", 3)).toHaveAttribute("placeholder", copy.gameplay.playerNumber(3))
     fireEvent.click(screen.getByRole("button", { name: copy.stepper.increaseLabel(copy.gameSetup.stepperNames.totalPlayers) }))
-    // 5 players split 3 and 2.
+    // 5 players split 3 and 2: Team 2 now has 4-5.
     expect(nameField("Team 1", 3)).toBeInTheDocument()
+    expect(nameField("Team 2", 4)).toHaveAttribute("placeholder", copy.gameplay.playerNumber(4))
   })
 
   it("starts open when names were given before", () => {

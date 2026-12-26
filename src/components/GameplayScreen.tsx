@@ -15,7 +15,7 @@ import { useHowToPlay } from "../hooks/useHowToPlay.tsx"
 import { SAVE_VERSION, saveGame, setPlaying } from "../persistence/gameStorage.ts"
 import type { GameplaySnapshot } from "../persistence/gameStorage.ts"
 import { record } from "../debug/debugLog.ts"
-import { playerName } from "../teams/players.ts"
+import { playerName, playerNumber } from "../teams/players.ts"
 import { copy } from "../copy/en.ts"
 
 type Bowl = Word[]
@@ -104,9 +104,11 @@ function GameplayScreen({
   // Display order follows the (possibly shuffled) team order, not the
   // original config order — the two can differ once shuffleTeamOrder is set.
   const team = teams[turn]
-  // The player's name, or number within the team, with the players flag.
+  // Who's up: their number through all the teams (SB-115), and their name
+  // or that number with the players flag.
+  const number = playerNumber(config.teams, team.id, playerUp[turn])
   const player = flags.players
-    ? playerName(team, playerUp[turn]) ?? copy.gameplay.playerNumber(playerUp[turn] + 1)
+    ? playerName(team, playerUp[turn]) ?? copy.gameplay.playerNumber(number)
     : undefined
   const roundReadyToStart = bowl.length > 0 && currentWord === undefined
   const inPlay = Boolean(currentWord) // only false when bowl is empty
@@ -228,7 +230,7 @@ function GameplayScreen({
   }, [inTurn])
 
   function startTurn() {
-    record("turn-start", { round, team: team.name, player: playerUp[turn] + 1 })
+    record("turn-start", { round, team: team.name, player: number })
     resetTimer()
     startTimer()
     setWonWords({ ...wonWords, onTurn: [] })
@@ -240,7 +242,7 @@ function GameplayScreen({
 
   function startRound() {
     const { word, remaining } = pickWord(source.getWords())
-    record("round-start", { round, team: team.name, player: playerUp[turn] + 1 })
+    record("round-start", { round, team: team.name, player: number })
 
     setBowlState({ bowl: remaining, currentWord: word })
     // Full reset, not just onTurn: a new round means no team carries over

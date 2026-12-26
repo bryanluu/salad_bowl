@@ -10,7 +10,7 @@ import { useRoomCodeAvailability } from "../hooks/useRoomCodeAvailability.ts"
 import { maxRoomCodeLength, validateRoomCode, type Rejection as RoomCodeRejection } from "../validation/validateRoomCode.ts"
 import { flags } from "../flags.ts"
 import { playersWithoutDevice } from "../rooms/devices.ts"
-import { maxPlayerNameLength } from "../teams/players.ts"
+import { maxPlayerNameLength, playerNumber } from "../teams/players.ts"
 
 const minTeams = 2
 const minPlayers = 4
@@ -26,6 +26,8 @@ type TeamRowProps = {
   index: number
   totalPlayers: number
   assignedPlayers: number
+  // The number of the team's first player (SB-115).
+  firstNumber: number
   onEditTeam: <K extends keyof Team>(field: K, value: Team[K]) => void
   onSuppressEnter: (event: React.KeyboardEvent<HTMLInputElement>) => void
 }
@@ -34,7 +36,8 @@ type TeamRowProps = {
 // team's row. Blank fields keep the player's number. Each team gets as many
 // fields as it has players, so a team of 4 next to a team of 3 shows 4 and
 // 3, two to a row.
-function PlayerNames({ team, index, onEditTeam, onSuppressEnter }: Omit<TeamRowProps, "totalPlayers" | "assignedPlayers">) {
+// Numbers run through the teams (SB-115): firstNumber is this team's first.
+function PlayerNames({ team, index, firstNumber, onEditTeam, onSuppressEnter }: Omit<TeamRowProps, "totalPlayers" | "assignedPlayers">) {
   const names = team.playerNames ?? []
   const teamName = team.name.trim() || index + 1
   // Open from the start when names were given before (a rematch, a
@@ -49,8 +52,8 @@ function PlayerNames({ team, index, onEditTeam, onSuppressEnter }: Omit<TeamRowP
             key={player}
             className="input"
             type="text"
-            aria-label={copy.gameSetup.playerNames.label(teamName, player + 1)}
-            placeholder={copy.gameplay.playerNumber(player + 1)}
+            aria-label={copy.gameSetup.playerNames.label(teamName, firstNumber + player)}
+            placeholder={copy.gameplay.playerNumber(firstNumber + player)}
             maxLength={maxPlayerNameLength}
             autoComplete="off"
             value={names[player] ?? ""}
@@ -67,7 +70,7 @@ function PlayerNames({ team, index, onEditTeam, onSuppressEnter }: Omit<TeamRowP
   )
 }
 
-function TeamRow({ team, index, totalPlayers, assignedPlayers, onEditTeam, onSuppressEnter }: TeamRowProps) {
+function TeamRow({ team, index, totalPlayers, assignedPlayers, firstNumber, onEditTeam, onSuppressEnter }: TeamRowProps) {
   return (
     <div className="team">
       <div className="team-row">
@@ -89,7 +92,7 @@ function TeamRow({ team, index, totalPlayers, assignedPlayers, onEditTeam, onSup
         />
       </div>
       {flags.players &&
-        <PlayerNames team={team} index={index} onEditTeam={onEditTeam} onSuppressEnter={onSuppressEnter} />}
+        <PlayerNames team={team} index={index} firstNumber={firstNumber} onEditTeam={onEditTeam} onSuppressEnter={onSuppressEnter} />}
     </div>
   )
 }
@@ -280,6 +283,7 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
               index={index}
               totalPlayers={newConfig.totalPlayers}
               assignedPlayers={assignedPlayers}
+              firstNumber={playerNumber(newConfig.teams, team.id, 0)}
               onEditTeam={(field, value) => editTeam(team.id, field, value)}
               onSuppressEnter={suppressEnter}
             />
