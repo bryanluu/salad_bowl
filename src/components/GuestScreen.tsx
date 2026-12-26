@@ -87,7 +87,7 @@ function GuestScreen({ code, saveDelay, recheckDelay, onJoin, fromStart = false 
     case "loading":
       return (
         <section className="screen" aria-busy="true">
-          <p role="status">{copy.guest.loading}</p>
+          <p className="loading" role="status">{copy.guest.loading}</p>
         </section>
       )
     case "not-found":
