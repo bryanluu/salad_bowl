@@ -31,7 +31,9 @@ type TeamRowProps = {
 }
 
 // SB-107: a field for each of the team's players, folded away under the
-// team's row. Blank fields keep the player's number.
+// team's row. Blank fields keep the player's number. Each team gets as many
+// fields as it has players, so a team of 4 next to a team of 3 shows 4 and
+// 3, two to a row.
 function PlayerNames({ team, index, onEditTeam, onSuppressEnter }: Omit<TeamRowProps, "totalPlayers" | "assignedPlayers">) {
   const names = team.playerNames ?? []
   const teamName = team.name.trim() || index + 1
@@ -198,7 +200,8 @@ function GameSetupScreen({ config, onSubmit, onChange, defaults }: GameSetupScre
   function setTeamCount(teamCount: number) {
     setNewConfig(prev => ({
       ...prev,
-      // Teams that stay keep their players' names (SB-107).
+      // Fewer teams drops the last ones, more teams adds blank ones. Team 1,
+      // Team 2 and so on keep the names typed for them (SB-107).
       teams: splitPlayersEvenly(prev.totalPlayers, teamCount, prev.teams.map(t => t.name))
         .map((team, i) => prev.teams[i]?.playerNames ? { ...team, playerNames: prev.teams[i].playerNames } : team),
     }))

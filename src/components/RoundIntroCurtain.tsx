@@ -8,8 +8,9 @@ type RoundIntroCurtainProps = {
   // Name of the team whose turn is about to start. Purely display — the
   // caller owns the actual turn/team state, this component doesn't touch it.
   nextTeamName: string
-  // The next player's name, or "Player 2", with the players flag
-  // (SB-72, SB-107); undefined names the team only.
+  // The next player's name, or "Player 2" when theirs was left blank
+  // (SB-72, SB-107). Left out when the players flag is off, and then the
+  // curtain names only the team.
   nextPlayer?: string
   // Fired when the player taps "Begin". The caller decides what that means
   // (close the curtain, start the timer, etc.) — no state transition is
