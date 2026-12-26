@@ -514,7 +514,8 @@ export const copy = {
     turnCounter: (count: number, share: number, bowlCount: number, bowlSize: number) =>
       `${count} of your ${share} · ${bowlCount} of ${bowlSize} in the bowl`,
     inputLabel: "Prompt",
-    placeholder: "Enter something for your team to guess",
+    // Short enough to show whole beside the field's button on a phone.
+    placeholder: "Something to guess",
     editLabel: (word: string) => `Edit ${word}`,
     removeLabel: "Remove prompt",
     room: {
