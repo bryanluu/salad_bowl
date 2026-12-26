@@ -107,7 +107,7 @@ held for 5 seconds (a tester's shortcut, never meant to ship). `debug`
 records playthroughs on the device (see Debug mode below), and isn't meant to
 ship either. `editInPlace` puts the prompt field at the end of the list and
 changes a tapped prompt in its own row, so the two ways can be compared with
-players. `rankScores` lists the score tables by score instead of in setup's order. `abTest` turns each A/B feature (every unpublished one, `abFlags()` in `src/abTest.ts`) on or off at random for every new game, and the debug log records which, for comparing them with players. `players` names whose turn it is, by number within each team (SB-72). `sharedPhones` lets a phone add prompts for players without a device.
+players. `rankScores` lists the score tables by score instead of in setup's order. `abTest` turns each A/B feature (every unpublished one, `abFlags()` in `src/abTest.ts`) on or off at random for every new game, and the debug log records which, for comparing them with players. `players` names whose turn it is, by number within each team (SB-72). `sharedPhones` lets a phone add prompts for players without a device; it's parked (SB-114) until it's reworked.
 
 - **Default:** each flag comes from a build env var, like `VITE_FLAG_PHONES=on`.
   `.env.development` turns it on, so `npm run dev` and the Tailscale preview
@@ -137,6 +137,11 @@ players. `rankScores` lists the score tables by score instead of in setup's orde
 - **Testing it:** every feature the build doesn't turn on is in the A/B draw
   (`abFlags()` in `src/abTest.ts`) and in Playtesting's list, so a new flag is
   tested as soon as it exists, and shipping one takes it out of both.
+- **Park it:** a feature that isn't ready for testers yet goes in
+  `parkedFeatures` in `src/flags.ts`. It's then left out of the A/B draw,
+  Playtesting, the flags page and `?flags=all`, and saved overrides for it
+  are ignored, so testers stop seeing it. Development still shows it, and a
+  link that names it (`?flags=sharedPhones`) turns it on for that visit.
   Testers open Playtesting from the footer's **Testing** link, there whenever
   `debug` is on: it lists what this game tests, on or off, with what to watch
   for, and how to send the log afterwards.

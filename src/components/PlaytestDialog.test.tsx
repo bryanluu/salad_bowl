@@ -59,6 +59,14 @@ describe("PlaytestDialog", () => {
     for (const tool of testerTools) expect(feature(labels[tool])).toBeNull()
   })
 
+  it("never lists a parked feature (SB-114)", () => {
+    setFlag("sharedPhones", true, { byOverride: true })
+    setFlag("abTest", false)
+    renderDialog()
+
+    expect(feature(labels.sharedPhones)).toBeNull()
+  })
+
   describe("with A/B testing", () => {
     beforeEach(() => {
       setFlag("abTest", true, { byOverride: true })

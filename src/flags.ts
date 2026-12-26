@@ -45,6 +45,7 @@ export type Flags = Record<FlagName, boolean>
 //              turns, and so do the players within each team.
 //   sharedPhones a phone can add prompts for players without one, and setup
 //              asks how many devices there are (SB-108). Needs phones too.
+//              Parked (SB-114): see parkedFeatures.
 export const buildDefaults: Flags = {
   phones: import.meta.env.VITE_FLAG_PHONES === "on",
   swipeCard: import.meta.env.VITE_FLAG_SWIPE_CARD === "on",
@@ -71,10 +72,21 @@ export function isFeature(name: FlagName): name is FeatureName {
   return !(testerTools as readonly FlagName[]).includes(name)
 }
 
-// The features being tested: every one the build doesn't turn on. Publishing
-// one (its VITE_FLAG_* in the Pages build) takes it out.
+// Features taken out of playtests until they're reworked (SB-114): not in
+// the A/B draw or the Playtesting dialog, not on the flags page, and not
+// turned on by `?flags=all` or a saved override, so testers who saved one
+// before don't keep seeing it. Only a build that turns one on (development,
+// the Tailscale preview) or a link that names it shows it, for that visit.
+export const parkedFeatures = ["sharedPhones"] as const satisfies readonly FeatureName[]
+
+export function isParked(name: FlagName): boolean {
+  return (parkedFeatures as readonly FlagName[]).includes(name)
+}
+
+// The features being tested: every one the build doesn't turn on, and isn't
+// parked. Publishing one (its VITE_FLAG_* in the Pages build) takes it out.
 export function unpublishedFeatures(): FeatureName[] {
-  return flagNames.filter((name): name is FeatureName => isFeature(name) && !buildDefaults[name])
+  return flagNames.filter((name): name is FeatureName => isFeature(name) && !isParked(name) && !buildDefaults[name])
 }
 
 const STORAGE_KEY = "salad-bowl:flags"
@@ -101,7 +113,7 @@ function readOverridesAt(key: string, storage: Storage): Partial<Flags> | null {
     const parsed: unknown = JSON.parse(saved)
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null
     return Object.fromEntries(
-      Object.entries(parsed).filter(([name, on]) => isFlagName(name) && typeof on === "boolean"),
+      Object.entries(parsed).filter(([name, on]) => isFlagName(name) && !isParked(name) && typeof on === "boolean"),
     )
   } catch {
     return null
@@ -109,9 +121,9 @@ function readOverridesAt(key: string, storage: Storage): Partial<Flags> | null {
 }
 
 // Overrides in a link: `?flags=phones,-other` turns phones on and other off.
-// `all` turns on every flag there is, so a tester's link stays complete as
-// flags come and go; later parts still apply, so `all,-debug` is every flag
-// but debug. Unknown names are ignored.
+// `all` turns on every flag there is but the parked ones, so a tester's link
+// stays complete as flags come and go; later parts still apply, so
+// `all,-debug` is every flag but debug. Unknown names are ignored.
 const ALL_FLAGS = "all"
 
 function overridesFromUrl(search: string): Partial<Flags> {
@@ -121,7 +133,7 @@ function overridesFromUrl(search: string): Partial<Flags> {
   for (const part of param.split(",")) {
     const name = part.trim().replace(/^-/, "")
     if (name === ALL_FLAGS && !part.trim().startsWith("-")) {
-      for (const flag of flagNames) overrides[flag] = true
+      for (const flag of flagNames) if (!isParked(flag)) overrides[flag] = true
     } else if (isFlagName(name)) {
       overrides[name] = !part.trim().startsWith("-")
     }

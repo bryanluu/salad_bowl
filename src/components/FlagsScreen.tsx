@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { copy } from "../copy/en.ts"
 import DebugLogPanel from "./DebugLogPanel.tsx"
 import {
-  buildDefaults, flags, flagNames, readDraft, readOverrides, saveDraft, saveOverrides, type FlagName, type Flags,
+  buildDefaults, flags, flagNames, isParked, readDraft, readOverrides, saveDraft, saveOverrides, type FlagName, type Flags,
 } from "../flags.ts"
 
 type FlagsScreenProps = {
@@ -66,7 +66,7 @@ function FlagsScreen({
       </header>
       <p className="screen__hint">{copy.flags.hint}</p>
 
-      {flagNames.map((name) => {
+      {flagNames.filter((name) => !isParked(name)).map((name) => {
         const override = draft[name]
         const on = override ?? buildDefaults[name]
         const descriptionId = `flag-${name}-description`
