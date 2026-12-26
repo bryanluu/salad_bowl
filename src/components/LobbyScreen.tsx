@@ -42,7 +42,7 @@ function OwnPrompts({ code, onPendingChange, onSaved }: OwnPromptsProps) {
 
   switch (state.status) {
     case "loading":
-      return <p role="status">{copy.lobby.ownPrompts.loading}</p>
+      return <p className="loading" role="status">{copy.lobby.ownPrompts.loading}</p>
     case "unreachable":
       return (
         <>
