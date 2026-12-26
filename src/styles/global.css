@@ -688,10 +688,16 @@ a.footer__logo {
    Stepper (− value +)
    ------------------------------------------------------------------------- */
 
+/* A pill in three parts: − and + caps around a field the number can be typed
+   into (SB-105). The caps are filled, so they read as buttons; the field looks
+   like the other inputs. A fixed width lines steppers up in a column and
+   leaves room for the hints beside them. */
 .stepper {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  align-items: stretch;
+  flex-shrink: 0;
+  width: var(--stepper-width);
+  height: var(--control-size);
 }
 
 .stepper__btn {
@@ -699,42 +705,104 @@ a.footer__logo {
   align-items: center;
   justify-content: center;
   position: relative;
-  width: var(--control-size);
-  height: var(--control-size);
+  flex-shrink: 0;
+  width: var(--stepper-cap-width);
   font-size: var(--fs-lg);
   line-height: 1;
-  color: var(--color-text);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+  color: var(--color-control-text);
+  background: var(--color-control);
+  border: 1px solid transparent;
 }
 
+.stepper__btn--decrease {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.stepper__btn--increase {
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+
+/* A larger, invisible tap area, grown up, down and outward only, so it never
+   covers the field between the caps. The extra 1px is the border, since
+   inset is measured from inside it. */
 .stepper__btn::before {
-  /* A larger, invisible tap area around the smaller button. The extra 1px
-     is the button's border, since inset is measured from inside it. */
   content: '';
   position: absolute;
-  inset: calc((var(--control-size) - var(--tap-target)) / 2 - 1px);
+  --grow: calc((var(--control-size) - var(--tap-target)) / 2 - 1px);
+}
+
+.stepper__btn--decrease::before {
+  inset: var(--grow) -1px var(--grow) var(--grow);
+}
+
+.stepper__btn--increase::before {
+  inset: var(--grow) var(--grow) var(--grow) -1px;
+}
+
+/* At its limit, a cap loses its fill but keeps the pill's outline. */
+.stepper__btn:disabled {
+  color: var(--color-text-faint);
+  background: transparent;
+  border-color: var(--color-border);
+}
+
+.stepper__btn--decrease:disabled {
+  border-right: none;
+}
+
+.stepper__btn--increase:disabled {
+  border-left: none;
 }
 
 @media (any-hover: hover) {
   :where(:root:not([data-pointer="touch"])) {
     .stepper__btn:hover {
-      border-color: var(--color-text-faint);
+      background: var(--color-control-strong);
     }
   }
 }
 
 .stepper__btn:active {
-  border-color: var(--color-text-faint);
-  transform: scale(0.94);
+  background: var(--color-control-strong);
+}
+
+.stepper__field {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
+  cursor: text;
+}
+
+.stepper__field:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 .stepper__value {
-  min-width: 2ch;
-  text-align: center;
+  width: 3ch;
+  padding: 0;
+  font: inherit;
   font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--color-text);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.stepper__field:has(.stepper__unit) .stepper__value {
+  text-align: right;
+}
+
+.stepper__unit {
+  margin-left: 1px;
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
 }
 
 .field-row {
@@ -753,6 +821,12 @@ a.footer__logo {
   margin-top: calc(var(--space-1) * -1);
   font-size: var(--fs-xs);
   color: var(--color-text-muted);
+}
+
+/* A hint under a stepper's row wraps before the stepper, rather than running
+   on under its buttons. */
+.field-row:has(> .stepper) + .field-row__help {
+  max-width: calc(100% - var(--stepper-width) - var(--space-4));
 }
 
 /* -------------------------------------------------------------------------
@@ -829,6 +903,9 @@ a.footer__logo {
 .checkbox {
   appearance: none;
   -webkit-appearance: none;
+  /* The browser's own margin would sit it 3px in from the + buttons above:
+     without it, every control ends on the same edge. */
+  margin: 0;
   width: var(--control-size-sm);
   height: var(--control-size-sm);
   flex-shrink: 0;
@@ -890,8 +967,80 @@ a.footer__logo {
   text-align: center;
 }
 
-.game-start .logo {
-  max-width: 40%;
+/* The logo's slot: 40% wide, and as tall as the logo (logo.svg's viewBox),
+   before the image has loaded. */
+.game-start__logo {
+  width: 40%;
+  aspect-ratio: 4000 / 4130.4268;
+}
+
+/* -------------------------------------------------------------------------
+   Loading: an image's slot holds its space with a soft pulse, then the
+   image fades in (FadeInImage). Waiting messages get a small spinner.
+   ------------------------------------------------------------------------- */
+
+.image-slot {
+  position: relative;
+  display: block;
+}
+
+.image-slot::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: var(--color-border);
+  opacity: 0;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.image-slot[data-loaded="false"]::before {
+  opacity: 0.5;
+  animation: image-slot-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.image-slot__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: opacity 300ms ease;
+}
+
+.image-slot[data-loaded="false"] .image-slot__img {
+  opacity: 0;
+}
+
+@keyframes image-slot-pulse {
+  from { opacity: 0.25; }
+  to { opacity: 0.6; }
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.loading::before {
+  content: "";
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: loading-spin 0.8s linear infinite;
+}
+
+@keyframes loading-spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-slot[data-loaded="false"]::before,
+  .loading::before {
+    animation: none;
+  }
 }
 
 .game-start__actions {

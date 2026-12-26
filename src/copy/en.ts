@@ -141,6 +141,7 @@ export const copy = {
     },
     teamNamePlaceholder: (teamNumber: number) => `Team ${teamNumber}'s name`,
     timerLabel: "Timer",
+    timerUnit: "s",
     title: "Game setup",
     totalPlayersHelp: (maxTeams: number, minPlayers: number) => `Up to ${maxTeams} teams · min ${minPlayers} players each`,
     totalPlayersLabel: "Total players",
@@ -176,6 +177,7 @@ export const copy = {
   stepper: {
     decreaseLabel: (name: string) => `Decrease ${name}`,
     increaseLabel: (name: string) => `Increase ${name}`,
+    valueLabel: (name: string) => name.charAt(0).toUpperCase() + name.slice(1),
   },
   // The hidden flags page (`?flags`), for testing unreleased features.
   flags: {
