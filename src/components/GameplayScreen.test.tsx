@@ -55,6 +55,7 @@ function buildSnapshot(overrides: Partial<GameplaySnapshot> = {}): GameplaySnaps
     teams: [teamA, teamB],
     round: 1,
     turn: 0,
+    playerUp: [0, 0],
     bowl: ["Banana", "Cherry"],
     currentWord: "Apple",
     wonWords: {},
@@ -103,6 +104,8 @@ function plays(name: SoundName): number {
 
 describe("GameplayScreen", () => {
   beforeEach(() => {
+    // These name teams only; "players" has its own tests below.
+    setFlag("players", false)
     vi.useFakeTimers()
     // pickWord/switchWord draw via Math.random — pinning it to 0 always
     // selects the first word in the bowl, making every draw deterministic.
@@ -656,3 +659,58 @@ describe("GameplayScreen", () => {
   })
 })
 
+
+// SB-72: with the players flag, the curtains and the turn name whose turn
+// it is, by number within the team.
+describe("GameplayScreen players", () => {
+  beforeEach(() => {
+    setFlag("players", true)
+    vi.useFakeTimers()
+    vi.spyOn(Math, "random").mockReturnValue(0)
+    audio = installFakeAudio()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  // Lets the turn run out, then reads who the curtain calls up next.
+  function nextUp(): string {
+    act(() => { vi.advanceTimersByTime(3000) })
+    const prompt = screen.getByText(/ready\?$/).textContent ?? ""
+    pressCurtainButton(turnCurtain.goButton(false))
+    return prompt
+  }
+
+  it("takes turns by team, and by player within each team, wrapping round", () => {
+    // Red Team has 3 players and Blue Team 2: R1 B1 R2 B2 R3 B1 R1.
+    const config = { ...buildConfig(3), teams: [{ ...teamA, players: 3 }, teamB], totalPlayers: 5 }
+    renderWithSound(<GameplayScreen config={config} source={buildSource(["Apple", "Banana"])} onNewGame={vi.fn()} />)
+
+    expect(screen.getByText(roundCurtain.readyPrompt(teamA.name, 1))).toBeInTheDocument()
+    beginRound()
+    expect(screen.getByText(copy.gameplay.turnIndicator(teamA.name, 1))).toBeInTheDocument()
+
+    expect([nextUp(), nextUp(), nextUp(), nextUp(), nextUp(), nextUp()]).toEqual([
+      turnCurtain.readyPrompt(teamB.name, 1),
+      turnCurtain.readyPrompt(teamA.name, 2),
+      turnCurtain.readyPrompt(teamB.name, 2),
+      turnCurtain.readyPrompt(teamA.name, 3),
+      turnCurtain.readyPrompt(teamB.name, 1),
+      turnCurtain.readyPrompt(teamA.name, 1),
+    ])
+  })
+
+  it("carries on from a saved game's players", () => {
+    renderWithSound(<GameplayScreen
+      config={buildConfig(30)}
+      source={buildSource(["Apple", "Banana", "Cherry"])}
+      onNewGame={vi.fn()}
+      initialState={buildSnapshot({ turn: 1, playerUp: [1, 1], turnEnded: true, currentWord: "Apple" })}
+    />)
+
+    expect(screen.getByText(turnCurtain.readyPrompt(teamB.name, 2))).toBeInTheDocument()
+  })
+})

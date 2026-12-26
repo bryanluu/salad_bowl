@@ -20,7 +20,7 @@ import { record } from "../debug/debugLog.ts"
 // made on different days can't pick the same version by accident, the way
 // two branches could both bump a number from 2 to 3. Saves are only checked
 // for an exact match, never compared as older or newer.
-export const SAVE_VERSION = "2026-12-23-full-bowl"
+export const SAVE_VERSION = "2026-12-26-players"
 const STORAGE_KEY = "salad-bowl:game"
 
 // The point in a game we can safely resume from — captured at a curtain,
@@ -32,6 +32,9 @@ export type GameplaySnapshot = {
   round: Round
   // Index into `teams` of the team whose turn is (or is about to be) in play.
   turn: number
+  // For each team in `teams`, the index of its player who plays its next
+  // turn (SB-72). Kept whether or not the players flag shows it.
+  playerUp: number[]
   bowl: Word[]
   currentWord: Word | null
   // Per-team round tally plus the reserved "onTurn" key.
@@ -133,6 +136,12 @@ export function isSavedGame(value: unknown): value is SavedGame {
     || !Number.isInteger(turn)
     || turn < 0
     || turn >= teams.length
+  ) return false
+  const playerUp = game.playerUp
+  if (
+    !Array.isArray(playerUp)
+    || playerUp.length !== teams.length
+    || !playerUp.every((index) => Number.isInteger(index) && index >= 0)
   ) return false
   if (!isStringArray(game.bowl)) return false
   if (!isStringArray(game.sourceWords)) return false

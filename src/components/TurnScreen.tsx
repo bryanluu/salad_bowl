@@ -12,6 +12,8 @@ import { flags } from "../flags.ts"
 type TurnScreenProps = {
   round: Round
   team: Team
+  // The player's number within the team, with the players flag (SB-72).
+  player?: number
   timeLeft: number
   currentWord: Word | undefined
   // Words remaining in the bowl, not counting currentWord. Drives the
@@ -73,7 +75,7 @@ function fitWord(word: string): CSSProperties {
   return { "--longest": longest } as CSSProperties
 }
 
-function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, onWin, onSkipBlocked, swipeCard = flags.swipeCard }: TurnScreenProps) {
+function TurnScreen({ round, team, player, timeLeft, currentWord, bowlLength, onSkip, onWin, onSkipBlocked, swipeCard = flags.swipeCard }: TurnScreenProps) {
   const inPlay = Boolean(currentWord) // only false when bowl is empty
   const [knobOffsetX, setKnobOffsetX] = useState<number | undefined>(undefined)
   const leftPressed = useKeyPress("ArrowLeft")
@@ -395,7 +397,7 @@ function TurnScreen({ round, team, timeLeft, currentWord, bowlLength, onSkip, on
         <span className="timer" aria-label={copy.gameplay.timeRemainingLabel(formatTime(timeLeft))}>{formatTime(timeLeft)}</span>
       </div>
 
-      <p className="turn-indicator">{copy.gameplay.turnIndicator(team.name)}</p>
+      <p className="turn-indicator">{copy.gameplay.turnIndicator(team.name, player)}</p>
 
       {swipeCard
         ? <div className="word-card-stack">

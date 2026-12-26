@@ -151,6 +151,7 @@ function rebuildGame(saved: SavedGame): { source: LocalWordSource, snapshot: Gam
     teams: saved.teams,
     round: saved.round,
     turn: saved.turn,
+    playerUp: saved.playerUp,
     bowl: saved.bowl,
     currentWord: saved.currentWord,
     wonWords: saved.wonWords,

@@ -14,7 +14,7 @@
 // A flag is temporary: once its feature ships, delete the flag and the checks
 // that read it (see "Feature flags" in the README).
 
-export type FlagName = "phones" | "swipeCard" | "flagsShortcut" | "debug" | "editInPlace" | "rankScores" | "abTest"
+export type FlagName = "phones" | "swipeCard" | "flagsShortcut" | "debug" | "editInPlace" | "rankScores" | "abTest" | "players"
 
 export type Flags = Record<FlagName, boolean>
 
@@ -39,6 +39,9 @@ export type Flags = Record<FlagName, boolean>
 //              on or off at random, and the debug log records which (SB-104).
 //              For testing variants with players; not a feature to ship,
 //              and off in development too.
+//   players    each team's players are numbered, and the curtains and the turn
+//              name whose turn it is: Player 2 on Team 1 (SB-72). Teams take
+//              turns, and so do the players within each team.
 export const buildDefaults: Flags = {
   phones: import.meta.env.VITE_FLAG_PHONES === "on",
   swipeCard: import.meta.env.VITE_FLAG_SWIPE_CARD === "on",
@@ -47,6 +50,7 @@ export const buildDefaults: Flags = {
   editInPlace: import.meta.env.VITE_FLAG_EDIT_IN_PLACE === "on",
   rankScores: import.meta.env.VITE_FLAG_RANK_SCORES === "on",
   abTest: import.meta.env.VITE_FLAG_AB_TEST === "on",
+  players: import.meta.env.VITE_FLAG_PLAYERS === "on",
 }
 
 export const flagNames = Object.keys(buildDefaults) as FlagName[]

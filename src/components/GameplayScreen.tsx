@@ -6,6 +6,7 @@ import { pickWord, switchWord } from "../words/pickWord.ts"
 import { shuffle } from "../teams/shuffle.ts"
 import RoundIntroCurtain from "./RoundIntroCurtain.tsx"
 import TurnScreen from "./TurnScreen.tsx"
+import { flags } from "../flags.ts"
 import TurnCurtain from "./TurnCurtain.tsx"
 import ScoreboardScreen from "./ScoreboardScreen.tsx"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
@@ -67,6 +68,11 @@ function GameplayScreen({
       return config.shuffleTeamOrder ? shuffle(config.teams) : [...config.teams]
     })
   const [turn, setTurn] = useState<Turn>(initialState?.turn ?? 0)
+  // For each team (as in `teams`), which of its players plays its next turn.
+  // Each team's players take turns in order, wrapping round, and carry on
+  // into the next round: with 3, 2 and 2 players, A1 B1 C1 A2 B2 C2 A3 B1 C1.
+  const [playerUp, setPlayerUp] = useState<number[]>(
+    () => initialState?.playerUp ?? config.teams.map(() => 0))
   const [wonWords, setWonWords] = useState<WonWords>(initialState?.wonWords ?? {})
   const [{ bowl, currentWord }, setBowlState] =
     useState<BowlState>(function initBowlState(): BowlState {
@@ -96,6 +102,8 @@ function GameplayScreen({
   // Display order follows the (possibly shuffled) team order, not the
   // original config order — the two can differ once shuffleTeamOrder is set.
   const team = teams[turn]
+  // The player's number within the team, shown with the players flag.
+  const player = flags.players ? playerUp[turn] + 1 : undefined
   const roundReadyToStart = bowl.length > 0 && currentWord === undefined
   const inPlay = Boolean(currentWord) // only false when bowl is empty
   const gameEnded = bowl.length === 0 && currentWord === undefined
@@ -196,6 +204,7 @@ function GameplayScreen({
       teams,
       round,
       turn,
+      playerUp,
       bowl,
       currentWord: currentWord ?? null,
       wonWords,
@@ -205,7 +214,7 @@ function GameplayScreen({
     }
     saveGame(save)
     record("checkpoint", { save })
-  }, [turnEnded, roundJustEnded, bowl, currentWord, round, turn, teams, wonWords, scores, config, source])
+  }, [turnEnded, roundJustEnded, bowl, currentWord, round, turn, playerUp, teams, wonWords, scores, config, source])
 
   // Tells App, through storage, whether a reload now would interrupt a turn
   // (losing its progress) or land between turns, on a saved checkpoint.
@@ -215,7 +224,7 @@ function GameplayScreen({
   }, [inTurn])
 
   function startTurn() {
-    record("turn-start", { round, team: team.name })
+    record("turn-start", { round, team: team.name, player: playerUp[turn] + 1 })
     resetTimer()
     startTimer()
     setWonWords({ ...wonWords, onTurn: [] })
@@ -227,7 +236,7 @@ function GameplayScreen({
 
   function startRound() {
     const { word, remaining } = pickWord(source.getWords())
-    record("round-start", { round, team: team.name })
+    record("round-start", { round, team: team.name, player: playerUp[turn] + 1 })
 
     setBowlState({ bowl: remaining, currentWord: word })
     // Full reset, not just onTurn: a new round means no team carries over
@@ -271,9 +280,12 @@ function GameplayScreen({
   // Advances turn order by one, wrapping back to the first team. Team order
   // was fixed once at mount (possibly shuffled), so this only ever walks
   // through that same fixed sequence.
+  // The team that just played also moves on to its next player.
   function advanceTurn() {
     const nextTurn = (turn + 1) % teams.length
     setTurn(nextTurn)
+    setPlayerUp((previous) => previous.map(
+      (index, teamIndex) => teamIndex === turn ? (index + 1) % Math.max(1, teams[teamIndex].players) : index))
   }
 
   function advanceRound() {
@@ -407,6 +419,7 @@ function GameplayScreen({
       <TurnCurtain
         correctCount={(wonWords.onTurn ?? []).length}
         nextTeamName={team.name}
+        nextPlayer={player}
         round={gameEnded ?
           round :
           /* when game hasn't ended, round is the next round, so we decrement */
@@ -421,11 +434,12 @@ function GameplayScreen({
           onHome={gameEnded ? onHome : undefined} />
         :
         (roundReadyToStart ?
-          <RoundIntroCurtain round={round} nextTeamName={team.name} onBegin={startRound} />
+          <RoundIntroCurtain round={round} nextTeamName={team.name} nextPlayer={player} onBegin={startRound} />
           :
           <TurnScreen
             round={round}
             team={team}
+            player={player}
             timeLeft={timeLeft}
             currentWord={currentWord}
             bowlLength={bowl.length}
