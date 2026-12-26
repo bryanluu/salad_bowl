@@ -1,8 +1,9 @@
-import { LogOut, Volume2, VolumeX } from "lucide-react"
+import { CircleHelp, LogOut, Volume2, VolumeX } from "lucide-react"
 import { copy } from "../copy/en.ts"
 import { assetUrl } from "../assets.ts"
 import { useSoundEffects } from "../hooks/useSoundEffects.tsx"
 import { useHoldForFlags } from "../hooks/useHoldForFlags.ts"
+import { useHowToPlay } from "../hooks/useHowToPlay.tsx"
 
 type FooterProps = {
   showLogo: boolean
@@ -12,6 +13,9 @@ type FooterProps = {
   // Where the logo goes when there's no game to quit, like the start screen
   // from the guest page.
   homeHref?: string
+  // Help opens How to play. Off on the start screen, which has its own
+  // How to play link.
+  showHelp?: boolean
 }
 
 function LogoFaces() {
@@ -21,9 +25,10 @@ function LogoFaces() {
   </>
 }
 
-function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
+function Footer({ showLogo, onQuit, homeHref, showHelp = true }: FooterProps) {
   const { soundOn, setSoundOn } = useSoundEffects()
   const holdForFlags = useHoldForFlags()
+  const { showHowToPlay } = useHowToPlay()
   const currentYear = new Date().getFullYear()
 
   return (
@@ -50,6 +55,15 @@ function Footer({ showLogo, onQuit, homeHref }: FooterProps) {
         {/* A grid, so the links' icons line up in one column after their
             text. */}
         <div className="footer__links">
+          {/* The rules, past the start screen: a turn waits while they're
+              open. */}
+          {showHelp &&
+            <button type="button" className="footer__link footer__help" onClick={showHowToPlay}>
+              <span className="footer__label" data-widest={copy.footer.helpLabel}>
+                {copy.footer.helpLabel}
+              </span>
+              <CircleHelp size="1.15em" aria-hidden="true" />
+            </button>}
           <button
             type="button"
             className="footer__link footer__sound"

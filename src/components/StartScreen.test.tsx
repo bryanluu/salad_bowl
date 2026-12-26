@@ -15,6 +15,14 @@ describe("StartScreen", () => {
     expect(screen.getByRole("img", { name: copy.start.logoAlt })).toBeInTheDocument()
   })
 
+  it("opens How to play for new players", () => {
+    renderWithSound(<StartScreen onStart={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole("button", { name: copy.howToPlay.startLink }))
+
+    expect(screen.getByRole("dialog", { name: copy.howToPlay.title })).toBeInTheDocument()
+  })
+
   it("says Play, with no way to join, when phones games are off", () => {
     renderWithSound(<StartScreen onStart={vi.fn()} />)
 
