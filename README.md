@@ -157,8 +157,11 @@ The two-page guide given to playtesters is
 Change the HTML, then render the PDF again and commit both:
 
 ```sh
-PW=$(npm root -g)/playwright node docs/testing-guide/render.cjs
+npm run guide
 ```
+
+It uses the Playwright installed globally (`npm install -g playwright`, then
+`playwright install chromium`), so the project doesn't depend on it.
 
 It uses the Playwright installed globally, so it isn't a dependency of the
 app. Update the guide whenever what testers do changes, like how they open
